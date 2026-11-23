@@ -75,8 +75,7 @@ services:
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
       # Volume mounts from host system
-      - "${DOWNLOADS_DIRECTORY}:/downloads"
-      - "${MOVIE_DIRECTORY}:/movies"
+      - "${DATA_DIRECTORY:?Data directory missing}:/data"  # Single mount for downloads + media, so imports are hardlinks/instant moves
       # Persistent volumes
       - ../storage/radarr/config/:/config/
 
@@ -150,10 +149,7 @@ services:
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
       # Volume mounts from host system
-      - "${DOWNLOADS_DIRECTORY}:/downloads"
-      - "${TV_KIDS_DIRECTORY}:/kids"
-      - "${TV_SHOWS_DIRECTORY}:/shows/"
-      - "${TV_TRASH_DIRECTORY}:/trash"
+      - "${DATA_DIRECTORY:?Data directory missing}:/data"  # Single mount for downloads + media, so imports are hardlinks/instant moves
       # Persistent volumes
       - ../storage/sonarr/config/:/config/
 
@@ -271,8 +267,7 @@ services:
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
       # Volume mounts from host system
-      - "${DOWNLOADS_DIRECTORY}:/downloads"
-      - "${MUSIC_DIRECTORY}:/music"
+      - "${DATA_DIRECTORY:?Data directory missing}:/data"  # Single mount for downloads + media, so imports are hardlinks/instant moves
       # Persistent volumes
       - ../storage/lidarr/config/:/config/
 
@@ -336,8 +331,7 @@ services:
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
       # Volume mounts from host system
-      - "${BOOKS_DIRECTORY}:/books"
-      - "${DOWNLOADS_DIRECTORY}:/downloads"
+      - "${DATA_DIRECTORY:?Data directory missing}:/data"  # Single mount for downloads + media, so imports are hardlinks/instant moves
       # Persistent volumes
       - ../storage/readarr/config/:/config/
 
@@ -369,22 +363,22 @@ services:
       TZ: "${TIMEZONE:?Timezone missing}"
       # Lidarr config
       UN_LIDARR_0_API_KEY: "${LIDARR_API_KEY:?[unpackerr] Lidarr API key missing}"
-      UN_LIDARR_0_PATHS_0: "/downloads/complete/lidarr"
+      UN_LIDARR_0_PATHS_0: "/data/torrents/complete/lidarr"
       UN_LIDARR_0_PROTOCOLS: "torrent,usenet"
       UN_LIDARR_0_URL: "http://lidarr:8686"
       # Radarr config
       UN_RADARR_0_API_KEY: "${RADARR_API_KEY:?[unpackerr] Radarr API key missing}"
-      UN_RADARR_0_PATHS_0: "/downloads/complete/radarr"
+      UN_RADARR_0_PATHS_0: "/data/torrents/complete/radarr"
       UN_RADARR_0_PROTOCOLS: "torrent,usenet"
       UN_RADARR_0_URL: "http://radarr:7878"
       # Readarr config
       UN_READARR_0_API_KEY: "${READARR_API_KEY:?[unpackerr] Readarr API key missing}"
-      UN_READARR_0_PATHS_0: "/downloads/complete/readarr"
+      UN_READARR_0_PATHS_0: "/data/torrents/complete/readarr"
       UN_READARR_0_PROTOCOLS: "torrent,usenet"
       UN_READARR_0_URL: "http://readarr:8787"
       # Sonarr config
       UN_SONARR_0_API_KEY: "${SONARR_API_KEY:?[unpackerr] Sonarr API key missing}"
-      UN_SONARR_0_PATHS_0: "/downloads/complete/sonarr"
+      UN_SONARR_0_PATHS_0: "/data/torrents/complete/sonarr"
       UN_SONARR_0_PROTOCOLS: "torrent,usenet"
       UN_SONARR_0_URL: "http://sonarr:8989"
       # Logging config
@@ -410,6 +404,6 @@ services:
     user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
     volumes:
       # Volume mounts from host system
-      - "${DOWNLOADS_DIRECTORY}:/downloads"
+      - "${DATA_DIRECTORY:?Data directory missing}:/data"  # Single mount for downloads + media, so imports are hardlinks/instant moves
       # Persistent volumes
       - ../storage/unpackerr/config/:/config/

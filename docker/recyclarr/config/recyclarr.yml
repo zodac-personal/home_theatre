@@ -83,6 +83,26 @@ sonarr:
           - name: "Any"
           - name: "SD, else 720p"
 
+      # Language: reject releases not in the series' original language (e.g. FRENCH dubs of English shows)
+      - trash_ids:
+          - ae575f95ab639ba5d15f663bf019e3e8 # Language: Not Original
+        assign_scores_to:
+          - name: "1080p+"
+            score: -10000
+          - name: "1080p"
+            score: -10000
+          - name: "1080p-"
+            score: -10000
+          - name: "1080p, else 720p"
+            score: -10000
+          - name: "1080p, else Any"
+            score: -10000
+          - name: "720p, else 1080p"
+            score: -10000
+          - name: "Any"
+            score: -10000
+          - name: "SD, else 720p"
+            score: -10000
 
 # Configuration specific to Radarr.
 # Only updating the quality definitions for expected file sizes, not worried about custom formats.

@@ -46,6 +46,11 @@ Baseline protections it assumes as already in place everywhere (don't regress th
 `cap_drop: ALL`, `no-new-privileges`, resource limits, log rotation, tmpfs `/tmp`, internal networks for
 DB/cache tiers, TLS 1.3 + Cloudflare Authenticated Origin Pulls.
 
+## IPv6 migration plan
+
+[`ipv6.md`](ipv6.md) is the (not yet started) phased plan for moving public ingress to IPv6 so the static IPv4
+can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBittorrent connectability.
+
 ## Current priorities
 
 In this order, per the owner (2026-09-17) — if asked what to work on, or whether something is worth doing

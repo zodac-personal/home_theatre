@@ -105,7 +105,6 @@ sonarr:
             score: -10000
 
 # Configuration specific to Radarr.
-# Only updating the quality definitions for expected file sizes, not worried about custom formats.
 radarr:
   movies:
     base_url: !env_var RADARR_URL
@@ -116,3 +115,23 @@ radarr:
       preferred_ratio: 0.5
 
     delete_old_custom_formats: true
+
+    # Custom formats from the guide to sync to Radarr
+    # https://trash-guides.info/Radarr/Radarr-collection-of-custom-formats/
+    custom_formats:
+      # Language: reject releases not in the movie's original language (e.g. FRENCH dubs of English movies)
+      # Each profile's 'Language' must be 'Any' in Radarr, or the profile language filters releases first:
+      # https://trash-guides.info/Radarr/Tips/How-to-setup-language-custom-formats/
+      - trash_ids:
+          - d6e9318c875905d6cfb5bee961afcea9 # Language: Not Original
+        assign_scores_to:
+          - name: "1080p+"
+            score: -10000
+          - name: "1080p"
+            score: -10000
+          - name: "1080p, else 720p"
+            score: -10000
+          - name: "4K"
+            score: -10000
+          - name: "Any"
+            score: -10000

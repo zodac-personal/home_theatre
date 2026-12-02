@@ -42,7 +42,8 @@ LLDAP's own login — no Authelia, no rate limit, no security headers, and no `a
 ### 3. Everything is single-factor
 
 - [ ] Enable WebAuthn (`WEBAUTHN_DISABLE`) and move the administrative hostnames to `two_factor`: `traefik.`,
-  `access.`, `log.`, `file.`, `ftp.`
+  `access.`, `log.`, `ftp.` — plus the `filebrowser` OIDC `authorization_policy` (`file.` moved from forward-auth
+  to app-native OIDC, so its factor is now set there, not in `access_control`)
 
 `compose/authelia.yml:60-61` sets `TOTP_DISABLE: "true"` and `WEBAUTHN_DISABLE: "true"`, and every rule in
 `access_control` is `one_factor`. One leaked LDAP password gives an attacker the Traefik dashboard, Dozzle (with

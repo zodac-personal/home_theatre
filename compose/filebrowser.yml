@@ -6,9 +6,8 @@ networks:
 services:
 
   # Documents file browser
-  # TODO: Migrate to https://github.com/gtsteffaniak/filebrowser
   filebrowser:
-    image: filebrowser/filebrowser:v2.63.23  # https://github.com/filebrowser/filebrowser/releases
+    image: gtstef/filebrowser:2.1.0-stable  # https://github.com/gtsteffaniak/filebrowser/releases
     container_name: filebrowser
     hostname: filebrowser
     cap_drop:
@@ -22,15 +21,19 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+      FILEBROWSER_CONFIG: "/home/filebrowser/config/config.yaml"
+      REVERSE_PROXY_HOST_IP: "${REVERSE_PROXY_HOST_IP:?[filebrowser] Reverse proxy host IP missing}"  # Read by config.yaml
       # Authentication config
-      FB_NOAUTH: noauth
+      FILEBROWSER_OIDC_CLIENT_ID: "${FILEBROWSER_OIDC_CLIENT_ID:?[filebrowser] OIDC client ID missing}"
+      FILEBROWSER_OIDC_CLIENT_SECRET: "${FILEBROWSER_OIDC_CLIENT_SECRET:?[filebrowser] OIDC client secret missing}"
+      FILEBROWSER_OIDC_ISSUER_URL: "${FILEBROWSER_OIDC_ISSUER_URL:?[filebrowser] OIDC issuer URL missing}"
     labels:
       # Reverse proxy config
       traefik.enable: "true"
       traefik.http.routers.filebrowser.rule: "Host(`file.${DOMAIN_NAME}`)"
       traefik.http.routers.filebrowser.entrypoints: "websecure"
       traefik.http.routers.filebrowser.tls: "true"
-      traefik.http.routers.filebrowser.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.filebrowser.middlewares: "no-forward-auth@file"
       traefik.http.services.filebrowser.loadbalancer.server.port: "4007"
       # Redirect from 'files' subdomain to 'file' subdomain
       traefik.http.routers.filebrowser-redirect.rule: "Host(`files.${DOMAIN_NAME}`)"
@@ -60,7 +63,9 @@ services:
     user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
     volumes:
       # Volume mounts from host system
-      - "${DOCUMENTS_DIRECTORY}:/srv:ro"
+      - "${DOCUMENTS_DIRECTORY}:/documents:ro"  # Admin-only source
+      # Read-write: filebrowser_users can upload here. Host dir must be writable by the container 'user:'
+      - "${FTP_DIRECTORY:?[filebrowser] Shared directory missing}:/shared"
+      - ../docker/filebrowser/config/config.yaml:/home/filebrowser/config/config.yaml:ro
       # Persistent volumes
-      - ../storage/filebrowser/database/:/database/
-      - ../storage/filebrowser/config/:/config/
+      - ../storage/filebrowser/data/:/home/filebrowser/data/

@@ -36,7 +36,7 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   `CHOWN`/`SETGID`/`SETUID` caps can go). Images that hard-code their own user (embedded DBs especially) keep
   that ID — `uptime-kuma`'s embedded MariaDB only runs as the image's `node` user (`1000`).
 - **Healthcheck** — a `CMD`/`CMD-SHELL` check appropriate to the service, with `interval`/`retries`/
-  `start_period`/`timeout`. This is the intent, not the current reality: `authelia`, `diurnal`, `filebrowser`,
+  `start_period`/`timeout`. This is the intent, not the current reality: `authelia`, `diurnal`,
   `homebox`, `jellystat`, `linkwarden`, `netalert`, `ottrbox`, `sportarr`, and `uptime-kuma` have none in
   Compose (some, like `authelia`, inherit a `HEALTHCHECK` baked into the image). A `depends_on` health
   condition on a service with no healthcheck at all will simply never become "healthy" per Compose, so check

@@ -39,12 +39,13 @@ The following services allow you to login/create an account using the IdP:
 
 - AudioBookShelf
 - Diurnal
+- FileBrowser
 - Homarr
 - Linkwarden
-- Radarr (single user only, see `*_OIDC_USER_IDENTIFIER`)
+- Radarr (single user only)
 - RomM
 - SonarQube
-- Sonarr (single user only, see `*_OIDC_USER_IDENTIFIER`)
+- Sonarr (single user only)
 - Tandoor
 
 ### No Internal Auth
@@ -57,7 +58,6 @@ authentication:
     - Lidarr
     - Prowlarr
     - Readarr
-- File Browser
 - Jellystat
 - NetAlertX
 - Traefik

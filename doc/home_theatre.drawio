@@ -322,7 +322,7 @@
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-30" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="640" y="720" as="geometry" />
         </mxCell>
-        <mxCell id="m3TOI7ntmCoXaSSpGHYj-1" parent="ROIVXRoGKlTalxw2WbaJ-30" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/filebrowser/filebrowser&quot;&gt;File Browser&lt;/a&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;i&gt;File&amp;nbsp;&lt;/i&gt;&lt;/span&gt;&lt;i style=&quot;font-size: 10px; background-color: initial;&quot;&gt;Viewer&lt;/i&gt;" vertex="1">
+        <mxCell id="m3TOI7ntmCoXaSSpGHYj-1" parent="ROIVXRoGKlTalxw2WbaJ-30" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/gtsteffaniak/filebrowser&quot;&gt;File Browser&lt;/a&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;i&gt;File&amp;nbsp;&lt;/i&gt;&lt;/span&gt;&lt;i style=&quot;font-size: 10px; background-color: initial;&quot;&gt;Viewer&lt;/i&gt;" vertex="1">
           <mxGeometry height="40" width="120" as="geometry" />
         </mxCell>
         <mxCell id="m3TOI7ntmCoXaSSpGHYj-2" parent="ROIVXRoGKlTalxw2WbaJ-30" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">

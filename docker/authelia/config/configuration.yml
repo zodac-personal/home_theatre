@@ -141,21 +141,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:traefik_admins" ]
-    # FileBrowser
-    - domain: 'file.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/health'
-        - '^/api/public/(.*)$'
-        - '^/share/(.*)?$'
-        - '^/static/(.*)?$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'file.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
-      subject:
-        - [ "group:filebrowser_admins" ]
     # FTP
     - domain: 'ftp.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -421,6 +406,13 @@ identity_providers:
             subject:
               - [ "group:diurnal_admins" ]
               - [ "group:diurnal_users" ]
+      filebrowser:
+        default_policy: 'deny'
+        rules:
+          - policy: 'one_factor'
+            subject:
+              - [ "group:filebrowser_admins" ]
+              - [ "group:filebrowser_users" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user
       servarr:
         default_policy: 'deny'
@@ -450,6 +442,14 @@ identity_providers:
       diurnal:
         id_token: [
           'alt_emails',
+          'email',
+          'email_verified',
+          'groups',
+          'name',
+          'preferred_username'
+        ]
+      filebrowser:
+        id_token: [
           'email',
           'email_verified',
           'groups',
@@ -725,3 +725,25 @@ identity_providers:
         access_token_signed_response_alg: 'none'
         userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_post'
+      - client_name: 'FileBrowser OIDC'
+        client_id: 'BvRX6ssv5QalexXgi7OxF3vL2rbdJlTlVmF0qDmF'
+        client_secret: '$pbkdf2-sha512$310000$okEiNLEQxrGrMHUDIBIzcw$.bzoAfrlcVaxJa6bZkdwIs6WDYp3XnUA/03br0zz4tY5K94m2Z6kgHUXPgXDZGKfEfUtQ4R0tOV7OdQZkShgew'
+        authorization_policy: 'filebrowser'
+        claims_policy: 'filebrowser'
+        public: 'false'
+        # FileBrowser Quantum doesn't document PKCE support, so it isn't required here
+        require_pkce: 'false'
+        grant_types:
+          - 'authorization_code'
+        redirect_uris:
+          - 'https://file.{{ env "DOMAIN_NAME" }}/api/auth/oidc/callback'
+        response_types:
+          - 'code'
+        scopes:
+          - 'email'
+          - 'groups'
+          - 'openid'
+          - 'profile'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'

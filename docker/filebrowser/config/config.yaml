@@ -1,0 +1,61 @@
+# FileBrowser Quantum configuration
+# Reference: https://filebrowserquantum.com/en/docs/configuration/configuration-overview/
+# '${VAR}' values are expanded from the container environment at startup (v2.0.0 release notes)
+http:
+  port: 80
+  # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
+  trustProxyHeaders: true
+  # Forwarded client IPs are only honoured from these peers (IPs or CIDRs). Traefik runs on the reverse proxy
+  # host and connects to the published port, so the container sees that host's IP
+  trustedProxies:
+    - "${REVERSE_PROXY_HOST_IP}"
+server:
+  # Must be writable and persistent (not tmpfs); also holds the index DB
+  cacheDir: /home/filebrowser/data/tmp
+  database:
+    path: /home/filebrowser/data/database.sqlite
+  # Two sources, so the user/admin boundary is enforced by the mounts, not only by FileBrowser:
+  #   - 'documents': the whole documents folder, mounted read-only, admins only
+  #   - 'shared': only the shared folder, mounted read-write, for filebrowser_users (and admins)
+  # New users (auto-created on first OIDC login) only get sources with 'defaultEnabled: true'
+  # File permissions can't be set per group, so 'defaultPermissions' applies to every new user
+  sources:
+    - name: "documents"
+      path: "/documents" # Tab title uses this path's basename
+      config:
+        # Sources can't be granted per group, so this is enabled for admins by hand in User Management
+        defaultEnabled: false
+        readOnly: true # Blocks changes from the UI/WebDAV/API, on top of the ':ro' mount
+        defaultPermissions:
+          view: true
+          download: true
+    - name: "shared"
+      path: "/shared"
+      config:
+        defaultEnabled: true
+        # 'create' allows uploading new files; no 'modify'/'delete', so normal users can't overwrite,
+        # move or remove existing files. Admins can grant more per user in the UI
+        defaultPermissions:
+          view: true
+          download: true
+          create: true
+frontend:
+  name: "FileBrowser" # Browser tab: '<name> - Files - <folder>'
+auth:
+  methods:
+    password:
+      enabled: false
+    oidc:
+      enabled: true
+      issuerUrl: "${FILEBROWSER_OIDC_ISSUER_URL}"
+      # clientId/clientSecret come from FILEBROWSER_OIDC_CLIENT_ID/FILEBROWSER_OIDC_CLIENT_SECRET
+      scopes: "openid email profile groups"
+      groupsClaim: "groups"
+      adminGroup: "filebrowser_admins"
+      userGroups: # Login allow-list, mirrors the Authelia 'filebrowser' authorization policy
+        - "filebrowser_admins"
+        - "filebrowser_users"
+userDefaults:
+  account:
+    permissions:
+      share: true

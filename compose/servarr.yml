@@ -337,8 +337,7 @@ services:
 
   # Downloaded archive extractor
   unpackerr:
-    # TODO: Upgrade to 1.0.0+: https://unpackerr.zip/docs/install/upgrading/
-    image: golift/unpackerr:0.16.1  # https://hub.docker.com/r/golift/unpackerr/tags
+    image: golift/unpackerr:1.1.0  # https://hub.docker.com/r/golift/unpackerr/tags
     container_name: unpackerr
     hostname: unpackerr
     cap_drop:
@@ -364,25 +363,27 @@ services:
       # Lidarr config
       UN_LIDARR_0_API_KEY: "${LIDARR_API_KEY:?[unpackerr] Lidarr API key missing}"
       UN_LIDARR_0_PATHS_0: "/data/torrents/complete/lidarr"
-      UN_LIDARR_0_PROTOCOLS: "torrent,usenet"
+      UN_LIDARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_LIDARR_0_URL: "http://lidarr:8686"
       # Radarr config
       UN_RADARR_0_API_KEY: "${RADARR_API_KEY:?[unpackerr] Radarr API key missing}"
       UN_RADARR_0_PATHS_0: "/data/torrents/complete/radarr"
-      UN_RADARR_0_PROTOCOLS: "torrent,usenet"
+      UN_RADARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_RADARR_0_URL: "http://radarr:7878"
       # Readarr config
       UN_READARR_0_API_KEY: "${READARR_API_KEY:?[unpackerr] Readarr API key missing}"
       UN_READARR_0_PATHS_0: "/data/torrents/complete/readarr"
-      UN_READARR_0_PROTOCOLS: "torrent,usenet"
+      UN_READARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_READARR_0_URL: "http://readarr:8787"
       # Sonarr config
       UN_SONARR_0_API_KEY: "${SONARR_API_KEY:?[unpackerr] Sonarr API key missing}"
       UN_SONARR_0_PATHS_0: "/data/torrents/complete/sonarr"
-      UN_SONARR_0_PROTOCOLS: "torrent,usenet"
+      UN_SONARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_SONARR_0_URL: "http://sonarr:8989"
       # Logging config
       UN_LOG_FILE: "/config/unpackerr.log"
+      # Web UI config
+      UN_WEBSERVER_LISTEN_ADDR: ""  # v1.0.0+ enables a web UI on :5656 by default; disabled as config is managed by env vars
     healthcheck:
       interval: 30s
       retries: 3

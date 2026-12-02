@@ -189,7 +189,9 @@ Authelia.
   - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs
     group-writable + setgid (host commands above a new `.env.template` variable for it); then the media apps
     already non-root: `navidrome`, `audiobookshelf`, `romm` stack, `jellystat` stack, `unpackerr`, `recyclarr`,
-    `doplarr`, `filebrowser`, `ottrbox`.
+    `doplarr`, `filebrowser`, `ottrbox`. (`unpackerr` creates extracted dirs/files as 755/644 by default, so
+    it also needs group-writable modes, `UN_DIR_MODE`/`UN_FILE_MODE` (confirm names in its docs), for the
+    *arrs to move/delete what it extracts.)
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,

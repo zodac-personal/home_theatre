@@ -11,9 +11,9 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 ## The checklist
 
 - **Pin the image** to an exact version (never `latest`), with a comment linking to its release notes:
-  `image: vabene1111/recipes:2.6.15  # https://github.com/TandoorRecipes/recipes/releases`
+  `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
-  `cap_add` (e.g. Tandoor's `CHOWN`/`SETGID`/`SETUID` for its startup chown), never drop the blanket
+  `cap_add` (e.g. DailyTxT's `CHOWN`/`SETGID`/`SETUID` for its startup chown), never drop the blanket
   `cap_drop`. Known exception: `diurnal-db` is currently missing it (`.claude/SECURITY_TODO.md`, Medium) —
   don't copy that omission into a new service.
 - **`security_opt: [no-new-privileges=true]`** on every service.
@@ -27,7 +27,7 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 - **Explicit non-root `user:`, one ID per app** — see "Container user IDs" below for the convention and the
   ID list. Docker socket access never needs root: `group_add` the host's docker GID instead. Only use
   `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`tunarr` in
-  `emby.yml`: `# root needed for MeiliSearch DB`; `tandoor`: a `# TODO: <upstream PR link>` marking a workaround).
+  `emby.yml`: `# root needed for MeiliSearch DB`).
   Several still run as root with **no** comment (`dash`, `dash-ser`, `reitti-db`, `reitti-tile-cache`) — don't
   treat "this existing service runs as root" as proof it's necessary.
   If a `user:` override causes startup failures, check whether the image expects `PUID`/`PGID` env vars instead
@@ -84,7 +84,7 @@ Rules:
 | `2009`        | `speedtest`, `speedtest-db`                                                       | needs research (linuxserver image)              |
 | `2010`        | `watchstate`                                                                      | planned                                         |
 | **2100–2199** | **Household / tools**                                                             |                                                 |
-| `2100`        | `tandoor`, `tandoor-db`                                                           | needs research (root, upstream TODO)            |
+| `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
 | `2101`        | `homebox`                                                                         | planned                                         |
 | `2102`        | `dailytxt`                                                                        | needs research (root + chown caps)              |
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                           |

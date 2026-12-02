@@ -366,7 +366,12 @@ docker compose down tandoor tandoor-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `tandoor-db`.
-Next, delete the storage for `tandoor-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `tandoor-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`2100`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Tandoor containers:
 
@@ -395,6 +400,7 @@ docker compose down diurnal diurnal-db jellystat jellystat-db linkwarden linkwar
 
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/diurnal-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
+sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/
 docker compose pull
 
 # Start DB containers

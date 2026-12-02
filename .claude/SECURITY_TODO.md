@@ -193,8 +193,8 @@ Authelia.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
-    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `tandoor`, `dailytxt`, `linkwarden`, `reitti` stack,
-    `homarr`, `netalert`.
+    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `dailytxt`, `linkwarden`, `reitti` stack, `homarr`,
+    `netalert`. (`tandoor` done 2026-12-03: since 2.7 it honours `user:`, on `TANDOOR_PORT` 8080.)
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `.env.template` and the docs once nothing uses them.
 
 - [ ] **`diurnal-db` has no `cap_drop: ALL`.** Every other Postgres/PostGIS sidecar in the repo

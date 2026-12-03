@@ -1,0 +1,63 @@
+networks:
+  dozzle-agent:
+    name: dozzle-agent
+    driver: bridge
+
+services:
+
+  # Dozzle agent for the Main host's containers. The hub on SER (compose/dozzle.yml) connects to it on 7007
+  dozzle-agent:
+    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
+    container_name: dozzle-agent
+    hostname: dozzle-agent
+    command: agent
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "128M"
+          pids: 64
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      # Agent config: only a hub presenting this same certificate is accepted (README "Dozzle")
+      DOZZLE_CERT: "/certs/dozzle_cert.pem"
+      DOZZLE_KEY: "/certs/dozzle_key.pem"
+    group_add:
+      - "994"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "/dozzle", "healthcheck" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - dozzle-agent
+    ports:
+      - "${MAIN_HOST_IP:?[dozzle-agent] Main host IP missing}:7007:7007"
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+      # Notification rules pushed by the hub on every connect (alerts are evaluated on the agent), so no need to persist
+      - /data:size=16m,noexec,nosuid,nodev,uid=2005,gid=2005,mode=0700
+    # Dedicated ID 2005 (same on every host, no host account); socket access comes from group_add, not root.
+    # Host setup, from the repo root on Main:
+    #   One-off, and again whenever the agent certificate is regenerated (README "Dozzle"):
+    #     sudo chgrp 2005 docker/dozzle/certs/dozzle_key.pem && sudo chmod 640 docker/dozzle/certs/dozzle_key.pem
+    user: "2005:2005"
+    volumes:
+      # Volume mounts from host system
+      - ../docker/dozzle/certs/dozzle_cert.pem:/certs/dozzle_cert.pem:ro
+      - ../docker/dozzle/certs/dozzle_key.pem:/certs/dozzle_key.pem:ro
+      # Docker socket mount from host system
+      - "${DOCKER_SOCKET}:/var/run/docker.sock"

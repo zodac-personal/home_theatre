@@ -109,7 +109,8 @@ Neither is needed before phase 3.
 
 - The router rule exposes all of Traefik over IPv6, not one app. AOP is the main gate, and it proves "via
   Cloudflare", not "via our zone" (see the limitation in `config_tls.yml`).
-- `.claude/SECURITY_TODO.md` already covers dockerd binding to `0.0.0.0:2376`. IPv6 makes that more important.
+- dockerd on `0.0.0.0:2376` is no longer needed (Dozzle moved to agents, 2026-12-03), but stays open until its override
+  is removed by hand on each host (README "Dozzle"). Do that before step 1.
 - **Emby.** Community threads say proxying your own video through Cloudflare isn't allowed below Enterprise. Emby
   already goes through Cloudflare, so this plan doesn't add the risk. The fallback is a relay on the Oracle VPS over
   an outbound WireGuard link, with its own certificate and hardening.

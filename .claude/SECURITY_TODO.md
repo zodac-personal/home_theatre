@@ -42,8 +42,8 @@ LLDAP's own login — no Authelia, no rate limit, no security headers, and no `a
 ### 3. Everything is single-factor
 
 - [ ] Enable WebAuthn (`WEBAUTHN_DISABLE`) and move the administrative hostnames to `two_factor`: `traefik.`,
-  `access.`, `log.`, `ftp.` — plus the `filebrowser` OIDC `authorization_policy` (`file.` moved from forward-auth
-  to app-native OIDC, so its factor is now set there, not in `access_control`)
+  `access.`, `ftp.` — plus the `filebrowser` and `dozzle` OIDC `authorization_policies` (`file.` and `log.` moved
+  from forward-auth to app-native OIDC, so their factor is now set there, not in `access_control`)
 
 `compose/authelia.yml:60-61` sets `TOTP_DISABLE: "true"` and `WEBAUTHN_DISABLE: "true"`, and every rule in
 `access_control` is `one_factor`. One leaked LDAP password gives an attacker the Traefik dashboard, Dozzle (with
@@ -60,12 +60,10 @@ This is the single highest-value change in the list.
   - `traefik` (SER) — Docker provider; needs only `CONTAINERS=1` (+ the default `EVENTS`/`VERSION`/`PING`).
   - `traefik-kop` (Main) — same read-only needs as Traefik.
   - `autokuma` (Main) and `autokuma-ser` (SER) — read container labels only; same read-only needs.
-  - `dozzle` (SER) — logs need `CONTAINERS=1`; container actions additionally need `POST`/`ALLOW_START`/
-    `ALLOW_STOP`/`ALLOW_RESTARTS` while `DOZZLE_ENABLE_ACTIONS` is on (item 7) — give it its own proxy instance
-    so the others stay read-only.
-  - Dozzle's remote hosts are reached through dockerd's own TLS API on `:2376` (README "Dozzle"), which is the full
-    API by design — see the `deploy-docker-certs.sh` item under Low; a proxy on each remote host is the
-    equivalent fix there.
+  - `dozzle-agent-ser` (SER), `dozzle-agent` (Main and Oracle) — the Dozzle hub itself has no socket (2026-12-03).
+    Logs need `CONTAINERS=1`; container actions additionally need `POST`/`ALLOW_START`/`ALLOW_STOP`/
+    `ALLOW_RESTARTS` while `DOZZLE_ENABLE_ACTIONS` is on (item 7) — give each agent its own proxy instance so the
+    others stay read-only.
 - [x] `traefik` (SER, 2026-11-20): no longer root — runs as a dedicated `2000:2000` with `read_only: true`; socket
   access is via `group_add` only. Still root-equivalent through the socket until the proxy above is in place.
 - [x] `traefik-oracle` (2026-11-19): socket removed entirely — Docker provider replaced by a file provider
@@ -102,14 +100,17 @@ unauthenticated.
 
 ### 7. Dozzle container actions sit behind one factor
 
-- [ ] Either set `DOZZLE_ENABLE_ACTIONS: "false"` or gate `log.${DOMAIN_NAME}` on `two_factor`.
+- [ ] Either set `DOZZLE_ENABLE_ACTIONS: "false"` or move the `dozzle` OIDC `authorization_policy` to `two_factor`.
 
-`compose/dozzle.yml:32` sets `DOZZLE_ENABLE_ACTIONS: "true"`, so `log.${DOMAIN_NAME}` can start, stop and restart
-containers across every host in `DOZZLE_REMOTE_HOSTS`. Combined with item 3, that is one password away from a remote
+`compose/dozzle.yml` sets `DOZZLE_ENABLE_ACTIONS: "true"`, so `log.${DOMAIN_NAME}` can start, stop and restart
+containers on every host with a Dozzle agent (SER, Main and Oracle). Combined with item 3, that is one password away from a remote
 kill switch.
 
 ### 8. The Oracle stack has none of the main stack's protections
 
+- [ ] `dozzle-agent` (Oracle, 2026-12-03) publishes `7007` on `0.0.0.0` so the hub on SER can reach it. It relies on the
+  Oracle security list allowing 7007 from the home IP only, plus the agent's shared custom certificate (README
+  "Dozzle"); if the home IP stops being static (`.claude/ipv6.md`), that allowlist needs revisiting.
 - [ ] Port `config_tls.yml` and `middleware_secure-headers.yml` (at minimum) to the Oracle deployment.
 - [x] `aliasHeadersStrategy: delete` and the encoded backslash/null denial ported to `traefik-oracle.yml` (2026-11-20).
 - [ ] Reconsider publishing Uptime Kuma on `0.0.0.0` alongside 443.
@@ -222,8 +223,8 @@ Authelia.
   confidential clients so it is defence-in-depth, but Homarr already has `require_pkce: 'true'`; extend it to the
   clients whose software supports it.
 - [ ] **`read_only: true` appears exactly once**, on `netalert` (`compose/netalert.yml:64`) — which proves the
-  pattern works here. (Since added to `lldap` (2026-11-19) and `traefik` on SER (2026-11-20).) The stateless services (traefik, traefik-kop, authelia, dozzle, apprise, whisper,
-  flaresolverr) are the easy wins.
+  pattern works here. (Since added to `lldap` (2026-11-19) and `traefik` on SER (2026-11-20).) The stateless services (traefik, traefik-kop, authelia, apprise, whisper,
+  flaresolverr) are the easy wins. (`dozzle` and its agents added 2026-12-03.)
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
   in Sonarr v5, no stable v5 yet), prowlarr
   `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`, sportarr `4.1.7.810-dev`. Pinned, so
@@ -231,9 +232,9 @@ Authelia.
 - [ ] **DailyTxT runs as root with year-long sessions.** `compose/dailytxt.yml:26-27` uses `PUID_ROOT`/`PGID_ROOT`
   (`0:0`) with `CHOWN`/`SETUID`/`SETGID`, `LOGOUT_AFTER_DAYS: "365"`, and `no-forward-auth@file` with no OIDC
   client — a public journal on app-native auth alone. `speedtest` and `emby` are in the same position.
-- [ ] **`deploy-docker-certs.sh:53` binds dockerd to `0.0.0.0:2376`.** mTLS is on, so this is not open, but binding
-  to the LAN IP would keep it off any other interface. `StrictHostKeyChecking=accept-new` on line 22 also makes the
-  first connection to each host trust-on-first-use.
+- [x] **`deploy-docker-certs.sh:53` binds dockerd to `0.0.0.0:2376`.** Resolved (2026-12-03): Dozzle moved to agents
+  and both cert scripts were deleted. The dockerd override still has to be removed on each host by hand (README
+  "Dozzle", "Removing the old remote host setup") — until then 2376 is still listening.
 - [ ] **`.github/workflows/docker.yml:50`** passes `-Dsonar.token=` on the command line, where it lands in process
   args and shell history on the runner. The `SONAR_TOKEN` env var on line 40 is already set and is all the scanner
   needs.

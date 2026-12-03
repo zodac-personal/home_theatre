@@ -77,7 +77,7 @@ Rules:
 | `2002`        | `lldap`, `lldap-db`                                                               | planned                                         |
 | `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | planned                                         |
 | `2004`        | `traefik-kop`                                                                     | planned                                         |
-| `2005`        | `dozzle`                                                                          | planned                                         |
+| `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                            |
 | `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root)    |
 | `2007`        | `apprise`                                                                         | planned                                         |
 | `2008`        | `netalert`                                                                        | needs research (raw-socket caps; may need root) |
@@ -133,7 +133,7 @@ Rules:
 
 ## Read-only root filesystem
 
-`read_only: true` is used on NetAlertX, LLDAP and Traefik (SER) so far, and works well for any stateless service
-(Traefik-kop, Authelia, Dozzle, Apprise, Whisper, FlareSolverr are flagged as easy candidates in
+`read_only: true` is used on NetAlertX, LLDAP, Traefik (SER) and Dozzle (hub + agents) so far, and works well for any
+stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy candidates in
 `.claude/SECURITY_TODO.md`). If you're adding a new stateless service, consider setting it there rather than
 waiting for a follow-up pass.

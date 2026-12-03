@@ -105,18 +105,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:dash_admins" ]
-    # Dozzle
-    - domain: 'log.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/healthcheck'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'log.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
-      subject:
-        - [ "group:dozzle_admins" ]
     # Traefik
     - domain: 'traefik.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -324,6 +312,14 @@ notifier:
     sender: '{{ env "SMTP_FROM_EMAIL_ADDRESS" | lower }}'
     subject: '[{{ env "DOMAIN_NAME" }}] {title}' # {title} is replaced by the text from the notifier.
 
+# Custom user attributes, released to OIDC clients through a claims_policy's custom_claims
+definitions:
+  user_attributes:
+    # Dozzle roles (https://dozzle.dev/guide/authentication/oidc). An empty list is refused by Dozzle, but the
+    # 'dozzle' authorization_policy already denies anyone outside 'dozzle_admins' before that
+    dozzle_roles:
+      expression: '"dozzle_admins" in groups ? ["all"] : []'
+
 # Enable OAuth2 provider for Authelia
 identity_providers:
   oidc:
@@ -413,6 +409,12 @@ identity_providers:
             subject:
               - [ "group:filebrowser_admins" ]
               - [ "group:filebrowser_users" ]
+      dozzle:
+        default_policy: 'deny'
+        rules:
+          - policy: 'one_factor'
+            subject:
+              - [ "group:dozzle_admins" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user
       servarr:
         default_policy: 'deny'
@@ -456,6 +458,21 @@ identity_providers:
           'name',
           'preferred_username'
         ]
+      dozzle:
+        id_token: [
+          'dozzle_roles',
+          'email',
+          'email_verified',
+          'name',
+          'preferred_username'
+        ]
+        custom_claims:
+          dozzle_roles: {}
+    # Custom scopes, for custom_claims above
+    scopes:
+      dozzle_roles:
+        claims:
+          - 'dozzle_roles'
     clients:
       - client_name: 'AudioBookShelf OIDC'
         client_id: '7sVXYwkuBWJ6iDtXlaDPf2R95d2cINSo6T1BIy9f'
@@ -742,6 +759,28 @@ identity_providers:
         scopes:
           - 'email'
           - 'groups'
+          - 'openid'
+          - 'profile'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'
+      - client_name: 'Dozzle OIDC'
+        client_id: 'OICPb6f0uosfFecyzqQUPWQ8vMXRLbCIPb2phbsp'
+        client_secret: '$pbkdf2-sha512$310000$cAx4E.W2Wid7G496j5T8wQ$qjj0j5/wDcaQyy6j0RVtzB4PjnbBGoW0nhHW5e3HHUvhE7SjalwZ4Aw3PQYqmgEwxhFXBesO14pMmDqgPyOpVg'
+        authorization_policy: 'dozzle'
+        claims_policy: 'dozzle'
+        public: 'false'
+        # Dozzle doesn't document PKCE support, so it isn't required here
+        require_pkce: 'false'
+        grant_types:
+          - 'authorization_code'
+        redirect_uris:
+          - 'https://log.{{ env "DOMAIN_NAME" }}/api/auth/callback'
+        response_types:
+          - 'code'
+        scopes:
+          - 'dozzle_roles'
+          - 'email'
           - 'openid'
           - 'profile'
         access_token_signed_response_alg: 'none'

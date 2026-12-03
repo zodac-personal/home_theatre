@@ -6,6 +6,7 @@ include:
   - ./compose/dash.yml
   - ./compose/diurnal.yml
   - ./compose/doplarr.yml
+  - ./compose/dozzle-agent.yml
   - ./compose/emby.yml
   - ./compose/filebrowser.yml
   - ./compose/homebox.yml

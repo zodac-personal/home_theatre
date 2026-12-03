@@ -30,7 +30,6 @@ TODO:
 
 The following services forward username/password information from the user's group in the IdP to the service:
 
-- Dozzle
 - Navidrome
 
 ### OIDC
@@ -39,6 +38,7 @@ The following services allow you to login/create an account using the IdP:
 
 - AudioBookShelf
 - Diurnal
+- Dozzle
 - FileBrowser
 - Homarr
 - Linkwarden
@@ -451,37 +451,36 @@ docker compose -f docker-compose-ser.yml up --build -d authelia authelia-cache l
 
 ### Dozzle
 
-In order for Dozzle to connect to another host, the docker socket needs to be exposed over TCP with TLS enabled. We
-generate the certs with [gen-docker-certs.sh](docker/dozzle/gen-docker-certs.sh). Copying the certs can be done manually
-or with [deploy-docker-certs.sh](docker/dozzle/deploy-docker-certs.sh).
+Dozzle's UI (the hub, on SER) mounts no Docker socket. Every host runs a Dozzle agent instead (`dozzle-agent-ser` on SER,
+`dozzle-agent` on Main and Oracle), which the hub connects to on port 7007. All three agents are in one host group, so the
+UI can merge the logs of every host into a single view. Container actions (restart, etc.) are carried out by the agent on
+the container's own host. Login is OIDC through Authelia, limited to the `dozzle_admins` LLDAP group.
 
-If done manually, ensure all certs for the target systems are stored in `/etc/docker/certs`. Then the following update
-needs to be made to each docker service.
-
-First we must find the service:
-
-```shell
-systemctl status docker | grep "Loaded:"
-```
-
-- Find the path to the service in the output, for example: `/lib/systemd/system/docker.service`
-- Edit the service: `sudo systemctl edit docker.service`
-- Add the following content to the file in the section above the ignored content:
-
-```conf
-[Service]
-ExecStart=
-ExecStart=/usr/bin/dockerd -H fd:// -H tcp://0.0.0.0:2376 --tlsverify --tlscacert=/etc/docker/certs/ca.pem --tlscert=/etc/docker/certs/server-cert.pem --tlskey=/etc/docker/certs/server-key.pem --containerd=/run/containerd/containerd.sock
-```
-
-- Reload the daemon: `sudo systemctl daemon-reload`
-- Restart the docker service `sudo systemctl restart docker.service`
-- Confirm the port is in LISTEN state:
+The hub and agents only trust one shared certificate. Never rely on Dozzle's built-in one, which is the same in every
+install. Generate it once, from the repo root on SER:
 
 ```shell
-sudo netstat -lntp | grep dockerd
-tcp6       0      0 :::2376                 :::*                    LISTEN      1234/dockerd 
+mkdir -p docker/dozzle/certs
+docker run --rm -v "${PWD}/docker/dozzle/certs":/out amir20/dozzle:v11.6.0-alpine generate-certs \
+  --cert-out /out/dozzle_cert.pem --key-out /out/dozzle_key.pem
 ```
+
+- Copy both files to `docker/dozzle/certs/` in the repo on Main and Oracle (`certs/` is gitignored).
+- On every host, run the key permission step documented above the `user:` line of its Dozzle compose file.
+- In the Oracle Cloud console, add an ingress rule to the instance's security list allowing TCP 7007 **only** from the
+  home network's public IP.
+- Restart the hub and all agents together whenever the certificate changes.
+
+#### Removing the old remote host setup
+
+Dozzle used to reach the other hosts through dockerd's own TLS API on port 2376. Once the agents are working, undo that on
+each host that had it:
+
+- Run `sudo systemctl edit docker.service`, delete the `[Service]` block that adds `-H tcp://0.0.0.0:2376`, then
+  `sudo systemctl daemon-reload` and `sudo systemctl restart docker.service` (this restarts every container on the host).
+- Confirm nothing listens on 2376 any more: `sudo ss -lntp | grep 2376` should print nothing.
+- Delete the old certs (`/etc/docker/certs` on each target host, and the client certs on SER), remove any security list
+  rule for 2376 on Oracle, and remove `DOZZLE_REMOTE_HOSTS`/`DOZZLE_DOCKER_CERTS_DIRECTORY` from `.env`.
 
 ### Homarr
 

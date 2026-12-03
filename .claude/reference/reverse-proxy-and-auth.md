@@ -36,7 +36,7 @@ markers in `README.md` itself (e.g. the Basic Auth section), so cross-check agai
 and `configuration.yml` rather than trusting the README table alone for a service you haven't touched before:
 
 - **`authelia-forward-auth@file`** — the service has no login of its own (or none that should be trusted
-  alone); Authelia is the only gate. Use for admin-only surfaces (Traefik dashboard, Dozzle, the *arr admin
+  alone); Authelia is the only gate. Use for admin-only surfaces (Traefik dashboard, the *arr admin
   UIs where nothing else guards them).
 - **`no-forward-auth@file`** — the service has its own credible login (OIDC via Authelia, or basic auth
   forwarded from the IdP) and doesn't need a second forward-auth hop in front of it.

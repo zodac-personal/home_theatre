@@ -2,18 +2,26 @@ networks:
   dozzle:
     name: dozzle
     driver: bridge
+  dozzle-agent-ser:
+    name: dozzle-agent-ser
+    driver: bridge
+    internal: true
 
 services:
 
-  # Docker log viewer
-  # TODO: Test alpine version, `amir20/dozzle:v10.10.0-alpine`
+  # Docker log viewer (hub). Reads no Docker socket itself: every host, SER included, is reached through a Dozzle agent
+  # (dozzle-agent-ser below, compose/dozzle-agent.yml on Main, compose/dozzle-agent-oracle.yml on Oracle), all in one
+  # host group so the UI can merge logs across hosts. Container actions run on the agent of the host that owns the
+  # container. See README "Dozzle" for the shared agent certificate.
   dozzle:
-    # TODO: Next upgrade adds OIDC, verify this https://dozzle.dev/guide/authentication/oauth
-    image: amir20/dozzle:v10.10.0  # https://github.com/amir20/dozzle/releases
+    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
     container_name: dozzle
     hostname: dozzle
     cap_drop:
       - ALL
+    depends_on:
+      dozzle-agent-ser:
+        condition: service_healthy  # The hub exits at startup if it can't reach any agent
     deploy:
       resources:
         limits:
@@ -23,17 +31,20 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      # Authentication config
-      DOZZLE_AUTH_PROVIDER: "forward-proxy"
-      DOZZLE_AUTH_LOGOUT_URL: "${DOZZLE_LOGOUT_URL}"
-      # Hosts config
-      DOZZLE_HOSTNAME: "${REVERSE_PROXY_HOST_NAME:?[dozzle] Hostname missing}"
-      DOZZLE_REMOTE_HOST: "${DOZZLE_REMOTE_HOSTS}"
+      # Authentication config (OIDC via Authelia: only 'dozzle_admins' get in, see the 'Dozzle OIDC' client)
+      DOZZLE_AUTH_PROVIDER: "oidc"
+      DOZZLE_AUTH_OIDC_ISSUER: "${DOZZLE_OIDC_ISSUER_URL:?[dozzle] OIDC issuer URL missing}"
+      DOZZLE_AUTH_OIDC_CLIENT_ID: "${DOZZLE_OIDC_CLIENT_ID:?[dozzle] OIDC client ID missing}"
+      DOZZLE_AUTH_OIDC_CLIENT_SECRET: "${DOZZLE_OIDC_CLIENT_SECRET:?[dozzle] OIDC client secret missing}"
+      DOZZLE_AUTH_OIDC_SCOPES: "dozzle_roles"  # Added to openid/profile/email; carries the 'dozzle_roles' claim
+      DOZZLE_AUTH_LOGOUT_URL: "${DOZZLE_LOGOUT_URL}"  # Also ends the Authelia session on logout
+      # Agent config: 'address|name|group' - one group so all hosts can be merged into a single log view
+      DOZZLE_REMOTE_AGENT: "dozzle-agent-ser:7007|SER|All,${MAIN_HOST_IP:?[dozzle] Main host IP missing}:7007|Main|All,${ORACLE_HOST_IP:?[dozzle] Oracle host IP missing}:7007|Oracle|All"
+      DOZZLE_CERT: "/certs/dozzle_cert.pem"
+      DOZZLE_KEY: "/certs/dozzle_key.pem"
       # UI config
       DOZZLE_ENABLE_ACTIONS: "true"
       DOZZLE_NO_ANALYTICS: "true"
-    group_add:
-      - "989"  # `getent group docker`
     healthcheck:
       interval: 30s
       retries: 3
@@ -47,7 +58,7 @@ services:
       traefik.http.routers.dozzle.rule: "Host(`log.${DOMAIN_NAME}`)"
       traefik.http.routers.dozzle.entrypoints: "websecure"
       traefik.http.routers.dozzle.tls: "true"
-      traefik.http.routers.dozzle.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.dozzle.middlewares: "no-forward-auth@file"
       # Redirect from 'logs' subdomain to 'log' subdomain
       traefik.http.routers.dozzle-redirect.rule: "Host(`logs.${DOMAIN_NAME}`)"
       traefik.http.routers.dozzle-redirect.entryPoints: "websecure"
@@ -66,16 +77,78 @@ services:
         max-file: "3"
     networks:
       - dozzle
+      - dozzle-agent-ser
     ports:
       - "${REVERSE_PROXY_HOST_IP}:5005:8080"
+    read_only: true
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
     tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    # Dedicated ID 2005 (same on every host, no host account).
+    # Host setup, from the repo root on SER:
+    #   One-off:
+    #     sudo mkdir -p storage/dozzle/data && sudo chown -R 2005:2005 storage/dozzle/data
+    #   One-off, and again whenever the agent certificate is regenerated (README "Dozzle"):
+    #     sudo chgrp 2005 docker/dozzle/certs/dozzle_key.pem && sudo chmod 640 docker/dozzle/certs/dozzle_key.pem
+    user: "2005:2005"
     volumes:
       # Volume mounts from host system
-      - "${DOZZLE_DOCKER_CERTS_DIRECTORY}:/certs:ro"
+      - ../docker/dozzle/certs/dozzle_cert.pem:/certs/dozzle_cert.pem:ro
+      - ../docker/dozzle/certs/dozzle_key.pem:/certs/dozzle_key.pem:ro
+      # Persistent volumes (notification rules, per-user settings, OIDC sessions)
+      - ../storage/dozzle/data/:/data/
+
+  # Dozzle agent for SER's own containers. Only reachable by the hub, over an internal network with no published port
+  dozzle-agent-ser:
+    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
+    container_name: dozzle-agent-ser
+    hostname: dozzle-agent-ser
+    command: agent
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "128M"
+          pids: 64
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      # Agent config
+      DOZZLE_CERT: "/certs/dozzle_cert.pem"
+      DOZZLE_KEY: "/certs/dozzle_key.pem"
+    group_add:
+      - "989"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "/dozzle", "healthcheck" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - dozzle-agent-ser
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+      # Notification rules pushed by the hub on every connect (alerts are evaluated on the agent), so no need to persist
+      - /data:size=16m,noexec,nosuid,nodev,uid=2005,gid=2005,mode=0700
+    # Dedicated ID 2005, shared with the hub; socket access comes from group_add, not root.
+    # Host setup: the certificate key step above `dozzle`'s `user:` line covers this container too.
+    user: "2005:2005"
+    volumes:
+      # Volume mounts from host system
+      - ../docker/dozzle/certs/dozzle_cert.pem:/certs/dozzle_cert.pem:ro
+      - ../docker/dozzle/certs/dozzle_key.pem:/certs/dozzle_key.pem:ro
       # Docker socket mount from host system
       - "${DOCKER_SOCKET}:/var/run/docker.sock"

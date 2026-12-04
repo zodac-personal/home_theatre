@@ -9,7 +9,10 @@ Emby runs on **Main** (`compose/emby.yml`, included by `docker-compose.yml`). Th
 (`MBBackup`) runs nightly at 00:10 (local time) into `storage/emby/backup/`:
 
 - `Emby Server Databases - <date> 00.10.0/`: dated database sets (`library.db` holds the library *and* every
-  user's watch history). These are the **recovery points**. Only the last few are kept (the plugin's retention setting).
+  user's watch history). These are the **recovery points**. The last **14** are kept (the plugin's retention setting,
+  `BackupRetention` in `storage/emby/config/plugins/configurations/MBBackup.xml`; raised from 5 on 2026-12-04 so a
+  dropout noticed late still has a good point). From 2026-12-13 (once the new
+  retention has filled up), fewer than 14 sets means the backups have stopped or the setting has changed: say so.
 - `embyserver-backup-full/`: config, users and plugin settings, **overwritten every night**.
 
 ## Ground rules

@@ -233,8 +233,8 @@ Authelia.
   (`0:0`) with `CHOWN`/`SETUID`/`SETGID`, `LOGOUT_AFTER_DAYS: "365"`, and `no-forward-auth@file` with no OIDC
   client — a public journal on app-native auth alone. `speedtest` and `emby` are in the same position.
 - [x] **`deploy-docker-certs.sh:53` binds dockerd to `0.0.0.0:2376`.** Resolved (2026-12-03): Dozzle moved to agents
-  and both cert scripts were deleted. The dockerd override still has to be removed on each host by hand (README
-  "Dozzle", "Removing the old remote host setup") — until then 2376 is still listening.
+  and both cert scripts were deleted. On 2026-12-04 the dockerd override, the server certs and the CA/client certs
+  were removed from every host, and Oracle's 2376 security-list rule was deleted, so nothing listens on 2376.
 - [ ] **`.github/workflows/docker.yml:50`** passes `-Dsonar.token=` on the command line, where it lands in process
   args and shell history on the runner. The `SONAR_TOKEN` env var on line 40 is already set and is all the scanner
   needs.

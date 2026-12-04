@@ -471,17 +471,6 @@ docker run --rm -v "${PWD}/docker/dozzle/certs":/out amir20/dozzle:v11.6.0-alpin
   home network's public IP.
 - Restart the hub and all agents together whenever the certificate changes.
 
-#### Removing the old remote host setup
-
-Dozzle used to reach the other hosts through dockerd's own TLS API on port 2376. Once the agents are working, undo that on
-each host that had it:
-
-- Run `sudo systemctl edit docker.service`, delete the `[Service]` block that adds `-H tcp://0.0.0.0:2376`, then
-  `sudo systemctl daemon-reload` and `sudo systemctl restart docker.service` (this restarts every container on the host).
-- Confirm nothing listens on 2376 any more: `sudo ss -lntp | grep 2376` should print nothing.
-- Delete the old certs (`/etc/docker/certs` on each target host, and the client certs on SER), remove any security list
-  rule for 2376 on Oracle, and remove `DOZZLE_REMOTE_HOSTS`/`DOZZLE_DOCKER_CERTS_DIRECTORY` from `.env`.
-
 ### Homarr
 
 #### Initial Setup

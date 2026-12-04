@@ -52,7 +52,8 @@ Rejected:
   A hard-coded AAAA would have broken, so DDNS is required.
 - All Docker networks on Main are IPv4-only.
 - Main has no active firewall service (nftables, ufw and firewalld are inactive), and several host services
-  listen on every IPv6 address, including the Docker API on 2376. The router may be its only IPv6 firewall.
+  listen on every IPv6 address. The router may be its only IPv6 firewall. (The Docker API on 2376 was one of them
+  until it was removed on 2026-12-04. The Dozzle agent that replaced it binds 7007 to Main's IPv4 LAN address only.)
 
 ## Not verified
 
@@ -71,8 +72,8 @@ IPv4 stays as the rollback until phase 8: if an app fails, point its CNAME back 
   *Gate:* everything still works.
 - [ ] **1. Open IPv6.** Allow inbound TCP 443 to SER only, limited to Cloudflare's IPv6 ranges if the router can.
   Never use "exposed host" or disable the IPv6 firewall. Create `origin6`.
-  *Gate:* from outside over IPv6, SER:443 demands a client certificate, and no port on Main is reachable (2376,
-  plus everything `ss -ltn` shows on a wildcard address).
+  *Gate:* from outside over IPv6, SER:443 demands a client certificate, and no port on Main is reachable (everything
+  `ss -ltn` shows on a wildcard address).
 - [ ] **2. Canary.** Move `dash.`. It is low-stakes, behind Authelia, and covers a local (`/ser`) and a cross-host
   (`/main`) backend.
   *Gate:* one week with both monitors green, and `sudo tcpdump -ni any 'ip6 and tcp port 443'` on SER shows traffic.
@@ -109,8 +110,6 @@ Neither is needed before phase 3.
 
 - The router rule exposes all of Traefik over IPv6, not one app. AOP is the main gate, and it proves "via
   Cloudflare", not "via our zone" (see the limitation in `config_tls.yml`).
-- dockerd on `0.0.0.0:2376` is no longer needed (Dozzle moved to agents, 2026-12-03), but stays open until its override
-  is removed by hand on each host (README "Dozzle"). Do that before step 1.
 - **Emby.** Community threads say proxying your own video through Cloudflare isn't allowed below Enterprise. Emby
   already goes through Cloudflare, so this plan doesn't add the risk. The fallback is a relay on the Oracle VPS over
   an outbound WireGuard link, with its own certificate and hardening.

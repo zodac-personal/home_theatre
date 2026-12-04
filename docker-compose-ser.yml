@@ -9,4 +9,3 @@ include:
   - ./compose/netalert.yml
   - ./compose/speedtest.yml
   - ./compose/traefik.yml
-  - ./compose/watchstate.yml

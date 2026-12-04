@@ -183,7 +183,7 @@ Authelia.
   commands written above its `user:` line. Phases, lowest risk first:
   - [x] Phase 0 — `traefik` (SER), `traefik-oracle` (2000).
   - [ ] Phase 1 — platform services already non-root: `authelia` stack, `lldap` stack, `traefik-provider`,
-    `autokuma`/`autokuma-ser`, `traefik-kop`, `dozzle`, `apprise`, `watchstate`; plus host-setup comments for
+    `autokuma`/`autokuma-ser`, `traefik-kop`, `dozzle`, `apprise`; plus host-setup comments for
     `uptime-kuma` (already on its image-fixed ID).
   - [ ] Phase 2 — household/tools already non-root: `homebox`, `diurnal` stack, `sonarqube` stack, `whisper`,
     `flaresolverr`.

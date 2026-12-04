@@ -512,20 +512,6 @@
         <mxCell id="ZHVau_gpumx4E9w_0-pG-5" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="Internet" vertex="1">
           <mxGeometry height="30" width="60" x="130.31" y="90" as="geometry" />
         </mxCell>
-        <mxCell id="L6m80jQgylzgtWpYlu2N-1" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="120" x="400.63" y="480" as="geometry" />
-        </mxCell>
-        <mxCell id="L6m80jQgylzgtWpYlu2N-2" parent="L6m80jQgylzgtWpYlu2N-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;" value="&lt;a href=&quot;https://github.com/arabcoders/watchstate&quot;&gt;WatchState&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Emby Watched Data&lt;/sub&gt;&lt;/i&gt;" vertex="1">
-          <mxGeometry height="40" width="120" as="geometry" />
-        </mxCell>
-        <mxCell id="L6m80jQgylzgtWpYlu2N-4" edge="1" parent="1" source="L6m80jQgylzgtWpYlu2N-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="0rjydeuM3OXjqDoLz8A_-4">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="461" y="580" />
-              <mxPoint x="250" y="580" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
         <mxCell id="i6Ztm92oaQVUvdZmO5BK-4" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="240.63" y="480" as="geometry" />
         </mxCell>

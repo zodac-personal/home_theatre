@@ -480,13 +480,13 @@ the following environment
 variable:
 
 ```yaml
-AUTH_PROVIDER: "oidc"
+AUTH_PROVIDERS: "oidc"
 ```
 
 To:
 
 ```yaml
-AUTH_PROVIDER: "credentials,oidc"
+AUTH_PROVIDERS: "credentials,oidc"
 ```
 
 You will be asked to define a group used by your IdP (like Authelia or Authentik). You can use **homarr_admins** (or

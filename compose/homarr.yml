@@ -7,8 +7,7 @@ services:
 
   # Homepage
   homarr:
-    # TODO: Upgrade to v2.0.0+
-    image: ghcr.io/homarr-labs/homarr:v1.77.2  # https://github.com/homarr-labs/homarr/releases
+    image: ghcr.io/homarr-labs/homarr:v2.15.0  # https://github.com/homarr-labs/homarr/releases
     container_name: homarr
     hostname: homarr
     cap_add:
@@ -45,7 +44,6 @@ services:
       # AUTH_PROVIDERS: "oidc,credentials"
       # AUTH_OIDC_AUTO_LOGIN: "false"
       BASE_URL: "${HOMARR_BASE_URL:?[homarr] Base URL missing}"
-      NEXTAUTH_URL: "${HOMARR_BASE_URL:?[homarr] Base URL missing}"
       # Secrets config
       SECRET_ENCRYPTION_KEY: "${HOMARR_SECRET_KEY:?[homarr] Secret key missing}"
     healthcheck:

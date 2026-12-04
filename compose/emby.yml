@@ -75,6 +75,7 @@ services:
       - ../storage/emby/config/:/config/
       - ../storage/emby/backup/:/backup/
 
+  # TODO: Add Dispatcharr to manage m3u/epg files (from my IPTV subscription, and from tunarr)
   # Custom channel maker
   tunarr:
     image: chrisbenincasa/tunarr:2026.10.4  # https://github.com/chrisbenincasa/tunarr/releases

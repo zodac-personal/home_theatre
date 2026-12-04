@@ -5,9 +5,8 @@ networks:
 
 services:
 
-  # Indexer (Torrents + Usenet)
+  # Indexer (Torrents)
   prowlarr:
-    # TODO: Wait for v3 release notes before going back to nightly builds
     image: linuxserver/prowlarr:2.7.0  # https://hub.docker.com/r/linuxserver/prowlarr/tags?name=nightly
     container_name: prowlarr
     hostname: prowlarr

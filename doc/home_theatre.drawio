@@ -557,6 +557,32 @@
         <mxCell id="dozzleAgent-oracle" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;" value="&lt;a href=&quot;https://dozzle.dev/guide/agent&quot;&gt;Dozzle Agent&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Docker Log Agent&lt;/sub&gt;&lt;/i&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="1490" y="300" as="geometry" />
         </mxCell>
+        <mxCell id="dozzleAgentEdge-ser" edge="1" parent="1" source="beeUFlDvooX-L1BY4JcO-7" target="dozzleAgent-ser" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="910" y="310" />
+              <mxPoint x="910" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dozzleAgentEdge-main" edge="1" parent="1" source="beeUFlDvooX-L1BY4JcO-7" target="dozzleAgent-main" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="300" />
+              <mxPoint x="940" y="580" />
+              <mxPoint x="1300" y="580" />
+              <mxPoint x="1300" y="820" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dozzleAgentEdge-oracle" edge="1" parent="1" source="beeUFlDvooX-L1BY4JcO-7" target="dozzleAgent-oracle" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1420" y="290" />
+              <mxPoint x="1420" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="i6Ztm92oaQVUvdZmO5BK-18" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="640" y="680" as="geometry" />
         </mxCell>

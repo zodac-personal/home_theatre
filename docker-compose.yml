@@ -2,7 +2,6 @@ include:
   - ./compose/audiobookshelf.yml
   - ./compose/autokuma.yml
   - ./compose/bazarr.yml
-  - ./compose/dailytxt.yml
   - ./compose/dash.yml
   - ./compose/diurnal.yml
   - ./compose/doplarr.yml

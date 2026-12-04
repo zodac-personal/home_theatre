@@ -196,7 +196,7 @@ Authelia.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
-    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `dailytxt`, `linkwarden`, `reitti` stack, `homarr`,
+    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `linkwarden`, `reitti` stack, `homarr`,
     `netalert`. (`tandoor` done 2026-12-03: since 2.7 it honours `user:`, on `TANDOOR_PORT` 8080.)
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `.env.template` and the docs once nothing uses them.
 
@@ -229,9 +229,9 @@ Authelia.
   in Sonarr v5, no stable v5 yet), prowlarr
   `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`, sportarr `4.1.7.810-dev`. Pinned, so
   reproducible — but these are unreviewed builds sitting behind the API bypass in item 9.
-- [ ] **DailyTxT runs as root with year-long sessions.** `compose/dailytxt.yml:26-27` uses `PUID_ROOT`/`PGID_ROOT`
-  (`0:0`) with `CHOWN`/`SETUID`/`SETGID`, `LOGOUT_AFTER_DAYS: "365"`, and `no-forward-auth@file` with no OIDC
-  client — a public journal on app-native auth alone. `speedtest` and `emby` are in the same position.
+- [x] **DailyTxT runs as root with year-long sessions.** Resolved (2026-12-04): DailyTxT was removed, replaced by
+  Diurnal (OIDC through Authelia). `speedtest` and `emby` were noted as being in the same position (root, app-native
+  auth alone) and still are.
 - [x] **`deploy-docker-certs.sh:53` binds dockerd to `0.0.0.0:2376`.** Resolved (2026-12-03): Dozzle moved to agents
   and both cert scripts were deleted. On 2026-12-04 the dockerd override, the server certs and the CA/client certs
   were removed from every host, and Oracle's 2376 security-list rule was deleted, so nothing listens on 2376.

@@ -37,7 +37,7 @@ DDNS has one record to maintain.
 
 Rejected:
 
-- **IPv6 to the containers.** It doesn't help with CGNAT. Bazarr, Jellystat, RomM, DailyTxT, Tunarr, Whisper and
+- **IPv6 to the containers.** It doesn't help with CGNAT. Bazarr, Jellystat, RomM, Tunarr, Whisper and
   FlareSolverr listen on IPv4 only, and Navidrome, Radarr and Sonarr trust SER's IPv4 `/32` as their proxy.
 - **Unproxied AAAA records.** IPv4-only clients fail, and Traefik refuses clients without Cloudflare's certificate.
 

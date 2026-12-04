@@ -13,8 +13,8 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 - **Pin the image** to an exact version (never `latest`), with a comment linking to its release notes:
   `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
-  `cap_add` (e.g. DailyTxT's `CHOWN`/`SETGID`/`SETUID` for its startup chown), never drop the blanket
-  `cap_drop`. Known exception: `diurnal-db` is currently missing it (`.claude/SECURITY_TODO.md`, Medium) —
+  `cap_add` (e.g. the linuxserver images' `CHOWN`/`SETGID`/`SETUID` for their startup chown, as in
+  `compose/prowlarr.yml`), never drop the blanket `cap_drop`. Known exception: `diurnal-db` is currently missing it (`.claude/SECURITY_TODO.md`, Medium) —
   don't copy that omission into a new service.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
@@ -86,7 +86,7 @@ Rules:
 | **2100–2199** | **Household / tools**                                                             |                                                 |
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
 | `2101`        | `homebox`                                                                         | planned                                         |
-| `2102`        | `dailytxt`                                                                        | needs research (root + chown caps)              |
+| `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                               |
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                           |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                           |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | planned                                         |

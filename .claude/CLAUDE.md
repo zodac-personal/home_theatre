@@ -3,7 +3,7 @@
 @../ai-sandbox/rules/CLAUDE.md
 
 A self-hosted homelab: Docker Compose stacks for media (`*arr` suite, Emby, Navidrome, AudiobookShelf, RomM,
-...), household apps (Tandoor recipes, Homebox, DailyTxT, Linkwarden, ...), and the platform services that
+...), household apps (Tandoor recipes, Homebox, Diurnal, Linkwarden, ...), and the platform services that
 tie them together (Traefik, Authelia, LLDAP, monitoring), spread across three hosts. `README.md` has the full
 service catalogue and auth-integration matrix — start there for "what does this app do / how do I use it".
 

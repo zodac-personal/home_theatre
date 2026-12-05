@@ -43,7 +43,7 @@ The following services allow you to login/create an account using the IdP:
 - Homarr
 - Linkwarden
 - Radarr (single user only)
-- RomM
+- RomM (except its emulator streaming paths, `/streaming/` and `/streaming-retro/`, which are behind Authelia forward-auth)
 - SonarQube
 - Sonarr (single user only)
 - Tandoor
@@ -119,6 +119,58 @@ root@homebox:/# tar -czf homebox.tar.gz /data/
 These attachments will unfortunately have to be manually added to each item (as of v0.9.0). In addition, an export of
 all items must be done by going
 to **Tools**> **Import/Export**> **Export Inventory**.
+
+- `romm`
+
+RomM has no built-in backup, so take a full one by hand before any upgrade (and before changing its storage, IDs or
+emulator streaming). This covers the database dump, all RomM storage (app data, cache, the raw PostgreSQL cluster
+and both webstations' emulator configs/firmware/keys), the saves directory, the config and `.env`. The ROM library
+itself is mounted read-only into RomM, so it isn't touched and isn't included. Run from the repo root on Main:
+
+```bash
+source .env
+BACKUP="backup_romm_$(date +%Y%m%d_%H%M)"  # 'backup_*' is gitignored
+mkdir "${BACKUP}" && chmod 700 "${BACKUP}"
+
+# Database dump, taken while running (fails loudly if the DB isn't up)
+docker compose exec -T romm-db pg_dump -U ${ROMM_DB_USER} -d ${ROMM_DB_NAME} -cC > "${BACKUP}/romm.sql"
+
+# Stop everything RomM-related so the file copies are consistent (services that don't exist yet are skipped)
+docker compose stop romm romm-webstation romm-webstation-retro romm-cache romm-db
+
+# Files (sudo, as they're owned by the container's user), keeping ownership and permissions
+sudo tar -czpf "${BACKUP}/storage.tar.gz" storage/romm*
+sudo tar -czpf "${BACKUP}/saves.tar.gz" -C "$(dirname "${ROM_SAVES_DIRECTORY}")" "$(basename "${ROM_SAVES_DIRECTORY}")"
+cp docker/romm/config/config.yml .env "${BACKUP}/"
+sudo chown -R "$(id -u):$(id -g)" "${BACKUP}"
+
+# Check the backup is complete and readable before going any further
+ls -lah "${BACKUP}"  # -a, or the .env copy doesn't show
+grep -c "CREATE TABLE" "${BACKUP}/romm.sql"
+grep -c "PostgreSQL database dump complete" "${BACKUP}/romm.sql"  # 1 if pg_dump finished, 0 if the dump was cut short
+tar -tzf "${BACKUP}/storage.tar.gz" | cut -d/ -f2 | sort -u
+tar -tzf "${BACKUP}/saves.tar.gz" | wc -l
+
+# Bring RomM back up (skip this if you're about to upgrade it)
+docker compose start romm-db romm-cache romm
+```
+
+The backup holds `.env`, so it contains secrets: keep it off shared storage, and delete it once it's no longer needed.
+
+To roll back to a backup, stop the stack, put the files back, check out the compose/config files from the commit that
+matches the backup, then start it again:
+
+```bash
+source .env
+BACKUP="backup_romm_YYYYMMDD_HHMM"
+docker compose down romm romm-webstation romm-webstation-retro romm-cache romm-db
+sudo rm -rf storage/romm storage/romm-cache storage/romm-db storage/romm-webstation storage/romm-webstation-retro
+sudo tar -xzpf "${BACKUP}/storage.tar.gz"
+sudo rm -rf "${ROM_SAVES_DIRECTORY}"
+sudo tar -xzpf "${BACKUP}/saves.tar.gz" -C "$(dirname "${ROM_SAVES_DIRECTORY}")"
+git checkout <commit-before-the-change> -- compose/romm.yml docker/romm/config/config.yml
+docker compose up -d romm-db romm-cache romm --wait
+```
 
 #### No Backups
 
@@ -306,7 +358,12 @@ docker compose down romm romm-db romm-cache
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `romm-db`.
-Next, delete the storage for `romm-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `romm-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`2215`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 2215 -g 2215 ./storage/romm-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining RomM containers:
 
@@ -401,6 +458,7 @@ docker compose down diurnal diurnal-db jellystat jellystat-db linkwarden linkwar
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/diurnal-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
 sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/
+sudo install -d -o 2215 -g 2215 ./storage/romm-db/
 docker compose pull
 
 # Start DB containers
@@ -581,6 +639,76 @@ access_log /dev/stdout romm_log if=$loggable;
 exit
 docker restart romm
 ```
+
+#### Emulator Streaming
+
+RomM streams real emulators into its player from two
+[LinuxServer webstation](https://docs.linuxserver.io/images/docker-webstation/) containers (a Selkies desktop plus the
+[romm-broker](https://romm-streaming.github.io/romm-broker/)), defined in `compose/romm.yml` and wired up in the
+`streaming` block of `docker/romm/config/config.yml`. Each container streams one session at a time:
+
+| Container               | Path                          | Platforms                                                 |
+|-------------------------|-------------------------------|-----------------------------------------------------------|
+| `romm-webstation-retro` | `game.<domain>/streaming-retro/` | PS1, PSP, DS, N64                                      |
+| `romm-webstation`       | `game.<domain>/streaming/`    | PS2, GameCube, Wii, Xbox, PS3, Xbox 360, Switch, 3DS (and retro overflow) |
+
+- Retro games use the retro container first, and fall back to the modern one only when it's busy (a pool). While a
+  retro game is running there, a PS2-or-newer game can't start.
+- Both share the host's AMD GPU through `/dev/dri` (Mesa rendering, VA-API H.264/H.265 encoding).
+- The browser reaches them on RomM's own origin through Traefik, behind Authelia forward-auth (`romm_admins`, plus
+  `romm_users` once set up). RomM talks to them directly over the `romm` network with the shared
+  `ROMM_STREAMING_BROKER_SECRET`, not through Traefik.
+- Each container has its own `/config` (`storage/romm-webstation*`), so per-container settings (controller mappings,
+  emulator preferences) need setting in both for the pooled retro platforms. Saves live in RomM, not in the containers.
+
+##### First-Time Setup
+
+Open `https://game.<domain>/streaming/` (and `/streaming-retro/`) as a member of `romm_admins` to get the desktop.
+Your BIOS/firmware dumps are visible read-only in the emulators' file dialogs under `/romm/library/<Console>/bios/`.
+
+| Platform (emulator)   | Container | One-time setup                                                                                      |
+|-----------------------|-----------|-----------------------------------------------------------------------------------------------------|
+| PS2 (PCSX2)           | modern    | Run the first-run wizard and select the BIOS. Set memory card slot 1 to the **Folder** type        |
+| GameCube/Wii (Dolphin)| modern    | None                                                                                                |
+| Xbox (xemu)           | modern    | Set the MCPX boot ROM, flash BIOS and HDD image (default `/config/xemu/xbox_hdd.qcow2`), relaunch   |
+| PS3 (RPCS3)           | modern    | **File > Install Firmware** (`PS3UPDAT.PUP`); bind the Savestate shortcut to `ctrl+s`               |
+| Xbox 360 (Xenia)      | modern    | Launch once from the desktop and **create a profile** (without one, launches stall and saves fail)  |
+| Switch (Eden)         | modern    | **Tools > Install decryption keys**, then **Install firmware**                                      |
+| 3DS (Azahar)          | modern    | None                                                                                                |
+| PS1 (DuckStation)     | both      | None: the BIOS is copied from RomM's firmware (`PS/bios`) at launch                                 |
+| PSP, N64 (RetroArch)  | both      | None                                                                                                |
+| DS (RetroArch)        | both      | None (optional `bios7.bin`/`bios9.bin`/firmware in `DS/bios` are copied at launch)                  |
+
+Once every emulator is set up, open streaming to all RomM users: uncomment `group:romm_users` in the RomM streaming
+rule in `docker/authelia/config/configuration.yml`, then restart Authelia on SER. To lock the desktop down further
+afterwards, add `DISABLE_TERMINALS: "true"` to both webstations (set it back temporarily for future emulator
+maintenance).
+
+##### Validation
+
+GPU acceleration, from Main:
+
+```bash
+docker compose logs romm-webstation | grep -i -E 'gpu|dri|vaapi|encoder'
+docker exec romm-webstation vainfo --display drm --device /dev/dri/renderD128 | grep -E 'H264|HEVC'
+```
+
+Expect `VAEntrypointEncSlice` for H.264 and HEVC (the RX 6700 XT has no AV1 encoder). In the desktop, open a terminal
+and run `vkcube`: it should name the AMD GPU (`RADV NAVI22`). `llvmpipe` means software rendering (see below). In the
+Selkies sidebar, use the H.264 (VA-API) encoder, and avoid "FullColor 4:4:4", which AMD can't hardware-encode.
+
+Per platform: launch a game from its RomM page, play, make an in-game save, use **Save & exit**, check the save appears
+in the game's save data, then relaunch and check it restores. Then check the pool: with a PS1 game running, a second
+PS1 game should land on the modern container, and a third concurrent launch should be refused.
+
+##### Troubleshooting
+
+- `vkcube` shows `llvmpipe`: the container can't open the render node. Check `ls -l /dev/dri` on Main, and add the
+  host's `render` and `video` GIDs to the container (`group_add`, as `tunarr` does in `compose/emby.yml`).
+- The player is blank: usually an expired Authelia session (the login portal can't be shown inside RomM's frame).
+  Open `https://game.<domain>/streaming/` directly, sign in, then retry.
+- An emulator won't start: check `docker compose logs romm-webstation`. Upstream warns that extra security settings
+  can stop emulators from launching; if a hardening setting is the cause, relax only that one and comment why.
 
 ### SonarQube
 

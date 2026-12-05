@@ -11,9 +11,7 @@ services:
 
   # Video Game ROM Manager
   romm:
-    # TODO: Implement emulator streaming: https://docs.romm.app/latest/using/emulator-streaming/
-    # TODO: v5.3.0 changes config file: https://github.com/rommapp/romm/releases#release-5.3.0
-    image: rommapp/romm:5.2.0  # https://github.com/rommapp/romm/releases
+    image: rommapp/romm:5.5.0-beta.3  # https://github.com/rommapp/romm/releases
     container_name: romm
     hostname: romm
     cap_drop:
@@ -26,12 +24,13 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1"
-          memory: "2048M"
-          pids: 256
+          cpus: "2"
+          memory: "3072M"
+          pids: 512
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+      ROMM_BASE_URL: "https://game.${DOMAIN_NAME}"
       # Authentication config
       DISABLE_SETUP_WIZARD: "true"  # Set to 'true' for initial set-up
       DISABLE_USERPASS_LOGIN: "true"  # Set to 'true' for initial set-up
@@ -49,10 +48,13 @@ services:
       ROMM_SESSION_SECURE_COOKIE: "true"
       # Task config
       ENABLE_RESCAN_ON_FILESYSTEM_CHANGE: "true"
+      ENABLE_SCHEDULED_CLEANUP_ORPHANED_RESOURCES: "true"  # Removes covers/screenshots left behind by deleted ROMs
       ENABLE_SCHEDULED_CONVERT_IMAGES_TO_WEBP: "true"
       ENABLE_SCHEDULED_RESCAN: "true"
       ENABLE_SCHEDULED_RETROACHIEVEMENTS_PROGRESS_SYNC: "true"
-      ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA: "false"
+      ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA: "true"
+      ENABLE_SCHEDULED_UPDATE_SWITCH_TITLEDB: "true"
+      SCAN_WORKERS: "2"  # Upstream default is 4; sized to the 2 CPUs above
       # Cache config
       REDIS_HOST: "romm-cache"
       REDIS_PORT: "6379"
@@ -63,13 +65,18 @@ services:
       DB_PORT: "${ROMM_DB_PORT:?[romm] Database port missing}"
       DB_PASSWD: "${ROMM_DB_PASSWORD:?[romm] Database password missing}"
       DB_USER: "${ROMM_DB_USER:?[romm] Database user missing}"
-      # External systems config
+      # External systems config (https://docs.romm.app/latest/Getting-Started/Metadata-Providers/)
+      CSDB_API_ENABLED: "false"
       FLASHPOINT_API_ENABLED: "true"
-      HASHEOUS_API_ENABLED: "true"    # https://docs.romm.app/latest/Getting-Started/Metadata-Providers/#hasheous
+      HASHEOUS_API_ENABLED: "true"
       HLTB_API_ENABLED: "true"
-      LAUNCHBOX_API_ENABLED: "false"  # https://docs.romm.app/latest/Getting-Started/Metadata-Providers/#launchbox
-      PLAYMATCH_API_ENABLED: "true"   # https://docs.romm.app/latest/Getting-Started/Metadata-Providers/#playmatch
+      LAUNCHBOX_API_ENABLED: "true"
+      PLAYMATCH_API_ENABLED: "true"
+      POUET_API_ENABLED: "false"
+      STEAM_API_ENABLED: "true"   # PC platforms only
+      TGDB_API_ENABLED: "true"
       # External systems credentials
+      DEMOZOO_API_KEY: "${DEMOZOO_API_KEY:?[romm] Demozoo API key missing}"  # Setting the key is what enables Demozoo (since 5.5.0)
       IGDB_CLIENT_ID: "${TWITCH_CLIENT_ID:?[romm] Twitch client ID missing}"
       IGDB_CLIENT_SECRET: "${TWITCH_CLIENT_SECRET:?[romm] Twitch client secret missing}"
       MOBYGAMES_API_KEY: "${MOBYGAMES_API_KEY:-}"
@@ -77,6 +84,8 @@ services:
       SCREENSCRAPER_USER: "${SCREENSCRAPER_USER:-}"
       SCREENSCRAPER_PASSWORD: "${SCREENSCRAPER_PASSWORD:-}"
       STEAMGRIDDB_API_KEY: "${STEAMGRIDDB_API_KEY:-}"  # Not picked up in scanners, only for manual image searches
+      # Emulator streaming config (the containers themselves are defined in docker/romm/config/config.yml)
+      STREAMING_BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm] Streaming broker secret missing}"
       # Logging config
       FORCE_COLOR: "true"
       LOGLEVEL: "INFO"
@@ -87,7 +96,7 @@ services:
     healthcheck:
       interval: 30s
       retries: 3
-      start_period: 30s
+      start_period: 30s  # The first start after an upgrade runs DB migrations, which upstream warns can take ~20 minutes
       test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/api/heartbeat" ]
       timeout: 5s
     labels:
@@ -124,20 +133,190 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+      # 5.5's s6-overlay needs /run owned by the container user when not root, and runs its init from there, so
+      # it needs an explicit `exec` (Docker tmpfs mounts default to noexec): https://github.com/just-containers/s6-overlay#notes
+      - /run:size=16m,uid=2215,gid=2215,mode=755,exec,nosuid,nodev
+    # Dedicated ID 2215 (same on every host, no host account), shared with romm-db, romm-cache, and both
+    # webstations (which take it as PUID/PGID rather than `user:`).
+    # Host setup, from the repo root on Main, after `source .env`:
+    #   One-off, with the romm stack stopped:
+    #     sudo chown -R 2215:2215 storage/romm storage/romm-cache
+    #     sudo install -d -o 2215 -g 2215 storage/romm-webstation storage/romm-webstation-retro
+    #   The saves dir only needs to be writable by 2215 (chown it too if it's local; on an NFS share that squashes
+    #   root, chown is refused, so it relies on the share's permissions/mapping instead). Check with real writes
+    #   that change nothing (0 = good); not `test -w`, which a Synology NFS share answers "no" for files RomM
+    #   itself writes (their "Linux mode", non-ACL, permissions) even though writing to them works:
+    #     docker run --rm --user 2215:2215 -v "${ROM_SAVES_DIRECTORY}:/saves" alpine sh -c 'find /saves -type f | while IFS= read -r f; do : 2>/dev/null >> "$f" || echo "$f"; done; find /saves -type d | while IFS= read -r d; do touch "$d/.romm-w" 2>/dev/null && rm "$d/.romm-w" || echo "$d"; done' | wc -l
+    #   The ROM library is mounted read-only and only needs to be readable by 2215; check with (0 = good):
+    #     docker run --rm --user 2215:2215 -v "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/library:ro" alpine sh -c 'find /library -type f ! -exec test -r {} \; -print 2>&1 | wc -l'
+    #   Whenever storage/romm-db is deleted (PostgreSQL major upgrade), recreate it before starting romm-db:
+    #     sudo install -d -o 2215 -g 2215 storage/romm-db
+    user: "2215:2215"
     volumes:
       # Volume mounts from host system
       - "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/romm/library:ro"
       - "${ROM_SAVES_DIRECTORY}:/romm/assets"
-      - "../docker/romm/config/:/romm/config"
+      - "../docker/romm/config/:/romm/config:ro"  # Tracked in git: change config.yml here, not in RomM's UI
       # Persistent volumes
       - ../storage/romm/resources/:/romm/resources/  # Resources (covers, screenshots, etc.) that are fetched externally
-      - ../storage/romm/redis/:/redis-data/          # Cached data for background tasks
-      - ../storage/romm/data/:/romm/          # Cached data for background tasks
+      - ../storage/romm/redis/:/redis-data/          # Unused (external cache), but stops the image's VOLUME creating anonymous volumes
+      - ../storage/romm/data/:/romm/                 # RomM base path (anything not covered by the mounts above)
+
+  # Emulator streaming for RomM (Selkies desktop + romm-broker): PS2 and newer, plus overflow for the retro platforms.
+  # Reached by the browser at game.<domain>/streaming/ (same origin as RomM, so RomM can embed it), and by RomM
+  # server-to-server at http://romm-webstation:3000.
+  # https://docs.romm.app/latest/using/emulator-streaming/ | https://romm-streaming.github.io/romm-broker/
+  romm-webstation:
+    image: lscr.io/linuxserver/webstation:romm-v0.16.0-ls53  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
+    container_name: romm-webstation
+    hostname: romm-webstation
+    cap_add:  # LinuxServer init starts as root, chown's /config to PUID/PGID, then drops to that user
+      - CHOWN
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: "12288M"
+          pids: 4096
+    devices:
+      - /dev/dri:/dev/dri  # AMD GPU: Mesa (RADV/radeonsi) rendering + VA-API H.264/H.265 encoding
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PUID: "2215"  # Same ID as romm; LinuxServer's non-root (user:) mode isn't supported for this image
+      PGID: "2215"
+      # Streaming config
+      SUBFOLDER: "/streaming/"  # Must match the Traefik PathPrefix and this container's entry in config.yml
+      BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm-webstation] Streaming broker secret missing}"
+      BROKER_CSP_ENFORCE: "true"
+      BROKER_FRAME_ANCESTORS: "'self'"  # Only RomM (same origin) may embed the player
+      # GPU config (the same render node for rendering and encoding gives zero-copy encoding)
+      DRINODE: "/dev/dri/renderD128"
+      DRI_NODE: "/dev/dri/renderD128"
+      LIBVA_DRIVER_NAME: "radeonsi"
+      # Hardening config
+      DISABLE_SUDO: "true"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 2m
+      test: [ "CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/streaming/api/health" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.http.routers.romm-streaming.rule: "Host(`game.${DOMAIN_NAME}`) && PathPrefix(`/streaming/`)"
+      traefik.http.routers.romm-streaming.entrypoints: "websecure"
+      traefik.http.routers.romm-streaming.tls: "true"
+      traefik.http.routers.romm-streaming.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.romm-streaming.observability.accessLogs: "false"  # Session tokens are sent as ?token=...
+      traefik.http.services.romm-streaming.loadbalancer.server.port: "4015"
+      # Monitor config
+      kuma.romm-webstation.http.name: "RomM Webstation (Emulator Streaming)"
+      kuma.romm-webstation.http.url: "${ROMM_WEBSTATION_MONITOR_URL:?[romm-webstation] Monitor URL missing}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - romm
+    ports:
+      - "${MAIN_HOST_IP}:4015:3000"  # HTTP for Traefik only; 3001 (self-signed HTTPS) is deliberately not published
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    shm_size: "1gb"
+    tmpfs:
+      - /tmp:size=4g,exec,nosuid,nodev  # Explicit exec (Docker's tmpfs default is noexec): the AppImage emulators unpack and run from /tmp
+    volumes:
+      # Volume mounts from host system
+      - "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/romm/library:ro"  # Same path as in romm; BIOS dumps are under bios/
+      # Persistent volumes
+      - ../storage/romm-webstation/:/config/  # Emulator configs, firmware, keys, broker save exports/imports
+
+  # Emulator streaming for RomM: retro platforms (PS1, PSP, DS, N64), so a retro session doesn't block a modern one.
+  # Same image and settings as romm-webstation; only the subfolder, port, storage and limits differ.
+  romm-webstation-retro:
+    image: lscr.io/linuxserver/webstation:romm-v0.16.0-ls53  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
+    container_name: romm-webstation-retro
+    hostname: romm-webstation-retro
+    cap_add:  # LinuxServer init starts as root, chown's /config to PUID/PGID, then drops to that user
+      - CHOWN
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "3"
+          memory: "4096M"
+          pids: 2048
+    devices:
+      - /dev/dri:/dev/dri  # Shared with romm-webstation: render nodes are multi-client and AMD has no encode-session cap
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PUID: "2215"  # Same ID as romm; LinuxServer's non-root (user:) mode isn't supported for this image
+      PGID: "2215"
+      # Streaming config
+      SUBFOLDER: "/streaming-retro/"  # Must match the Traefik PathPrefix and this container's entry in config.yml
+      BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm-webstation-retro] Streaming broker secret missing}"
+      BROKER_CSP_ENFORCE: "true"
+      BROKER_FRAME_ANCESTORS: "'self'"  # Only RomM (same origin) may embed the player
+      # GPU config (the same render node for rendering and encoding gives zero-copy encoding)
+      DRINODE: "/dev/dri/renderD128"
+      DRI_NODE: "/dev/dri/renderD128"
+      LIBVA_DRIVER_NAME: "radeonsi"
+      # Hardening config
+      DISABLE_SUDO: "true"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 2m
+      test: [ "CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/streaming-retro/api/health" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.http.routers.romm-streaming-retro.rule: "Host(`game.${DOMAIN_NAME}`) && PathPrefix(`/streaming-retro/`)"
+      traefik.http.routers.romm-streaming-retro.entrypoints: "websecure"
+      traefik.http.routers.romm-streaming-retro.tls: "true"
+      traefik.http.routers.romm-streaming-retro.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.romm-streaming-retro.observability.accessLogs: "false"  # Session tokens are sent as ?token=...
+      traefik.http.services.romm-streaming-retro.loadbalancer.server.port: "4022"
+      # Monitor config
+      kuma.romm-webstation-retro.http.name: "RomM Webstation Retro (Emulator Streaming)"
+      kuma.romm-webstation-retro.http.url: "${ROMM_WEBSTATION_RETRO_MONITOR_URL:?[romm-webstation-retro] Monitor URL missing}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - romm
+    ports:
+      - "${MAIN_HOST_IP}:4022:3000"  # HTTP for Traefik only; 3001 (self-signed HTTPS) is deliberately not published
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    shm_size: "1gb"
+    tmpfs:
+      - /tmp:size=2g,exec,nosuid,nodev  # Explicit exec, as for romm-webstation
+    volumes:
+      # Volume mounts from host system
+      - "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/romm/library:ro"  # Same path as in romm; BIOS dumps are under bios/
+      # Persistent volumes
+      - ../storage/romm-webstation-retro/:/config/  # Emulator configs, firmware, broker save exports/imports
 
   # External cache for RomM (used due to an issue with the internal valkey)
   romm-cache:
-    image: valkey/valkey:9.1.3-alpine  # https://hub.docker.com/r/valkey/valkey
+    image: valkey/valkey:9.2.1-alpine  # https://hub.docker.com/r/valkey/valkey
     container_name: romm-cache
     hostname: romm-cache
     cap_drop:
@@ -168,14 +347,15 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "999:1000"  # valkey user
+    # Same ID as romm; host setup is above romm's user: line
+    user: "2215:2215"
     volumes:
       # Persistent volumes
       - ../storage/romm-cache/data/:/data
 
   # Database for RomM
   romm-db:
-    image: postgres:18.6-alpine  # https://hub.docker.com/_/postgres
+    image: postgres:19.0-alpine  # https://hub.docker.com/_/postgres
     container_name: romm-db
     hostname: romm-db
     cap_drop:
@@ -217,8 +397,9 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+      - /var/run/postgresql:uid=2215,gid=2215,mode=775  # Giving access to startup root execution
+    # Same ID as romm; host setup is above romm's user: line
+    user: "2215:2215"
     volumes:
       # Persistent volumes
       - ../storage/romm-db/:/var/lib/postgresql/

@@ -19,7 +19,13 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another
-  ephemeral/writable path (e.g. Postgres containers also tmpfs `/var/run/postgresql`).
+  ephemeral/writable path (e.g. Postgres containers also tmpfs `/var/run/postgresql`). Known exception: the
+  two RomM webstations (`compose/romm.yml`) mount it with an explicit `exec` (leaving `noexec` out isn't
+  enough: Docker's tmpfs default is `noexec`), because their AppImage emulators unpack and run from `/tmp`;
+  they also take `PUID`/`PGID` instead of `user:` (LinuxServer's non-root mode isn't supported for the image).
+  Images built on s6-overlay (e.g. RomM 5.5+) and run with `user:` also need a `/run` tmpfs owned by that UID
+  (`uid=`/`gid=`, `mode=755`, explicit `exec`: s6 runs its init from there), or they refuse to start with
+  "/run belongs to uid 0".
 - **`deploy.resources.limits`** — set `cpus`, `memory`, and `pids` sized to what the service actually needs;
   copy from a comparable existing service rather than guessing generously.
 - **`logging: {driver: json-file, options: {max-size, max-file}}`** — no unbounded log growth. `10m`/`3` for
@@ -106,7 +112,7 @@ Rules:
 | `2212`        | `navidrome`                                                                       | planned                                         |
 | `2213`        | `audiobookshelf`                                                                  | planned                                         |
 | `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)           |
-| `2215`        | `romm`, `romm-db`, `romm-cache`                                                   | planned                                         |
+| `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                            |
 | `2216`        | `jellystat`, `jellystat-db`                                                       | planned                                         |
 | `3000`        | Shared **media group** (GID only)                                                 | planned                                         |
 

@@ -1,3 +1,7 @@
+# RomM configuration: https://docs.romm.app/latest/reference/configuration-file/
+# Example for the pinned version: https://github.com/rommapp/romm/blob/5.5.0-beta.3/examples/config.example.yml
+# Mounted read-only (it's tracked in git), so edit it here rather than in RomM's UI.
+
 exclude:
   platforms: [ ]
   roms:
@@ -16,11 +20,17 @@ exclude:
         - xml
       names: [ ]
 
+# Library layout, relative to ROM_GAMES_AND_BIOS_PARENT_DIRECTORY: one folder per console (named as in
+# system.platforms below), each holding 'roms' and 'bios' (see .env.template).
+# Replaces filesystem.roms_folder/firmware_folder, which 5.3.0+ refuses to start with.
+# https://docs.romm.app/latest/getting-started/folder-structure/#custom-library-structure
 filesystem:
-  firmware_folder: bios
-  roms_folder: roms
+  structure:
+    default: "{platform}/roms/{game}"
+    firmware: "{platform}/bios"
 
 system:
+  # [platform folder name]: [RomM platform slug]
   platforms:
     3DS: 3ds
     DS: nds
@@ -43,42 +53,102 @@ system:
     XBox360: xbox360
   versions: { }
 
-gamelist:
-  export:
-    local_video: true
+sorting:
+  articles:  # Leading words ignored when sorting titles ("The Legend of Zelda" sorts under L); English is the default
+    - the
+    - a
+    - an
 
-# Metadata priority during scans
 scan:
-  export:
-    gamelist_xml: true
+  # Metadata priority during scans (earlier entries win)
   priority:
     metadata:
       - "gamelist"   # ES-DE gamelist.xml
       - "igdb"       # IGDB
+      - "moby"       # MobyGames
       - "ra"         # RetroAchievements
+      - "launchbox"  # LaunchBox
       - "hasheous"   # Hasheous
       - "flashpoint" # Flashpoint Project
+      - "steam"      # Steam (PC platforms only)
+      - "tgdb"       # TheGamesDB
+      - "demozoo"    # Demozoo
+      - "pouet"      # Pouët
+      - "csdb"       # CSDb
       - "hltb"       # HowLongToBeat
       - "ss"         # Screenscraper
     artwork:
       - "gamelist"   # ES-DE gamelist.xml
+      - "sgdb"       # SteamGridDB
       - "igdb"       # IGDB
+      - "moby"       # MobyGames
       - "ra"         # RetroAchievements
+      - "launchbox"  # LaunchBox
+      - "libretro"   # Libretro thumbnails
       - "hasheous"   # Hasheous
       - "flashpoint" # Flashpoint Project
+      - "steam"      # Steam (PC platforms only)
+      - "tgdb"       # TheGamesDB
       - "hltb"       # HowLongToBeat
       - "ss"         # Screenscraper
-    media:
-      - "box2d"
-      - "screenshot"
-      - "manual"
-      - "title_screen"
-      - "marquee"
-    region: # Cover art and game title (only used by Screenscraper)
+    region: # Cover art and game title (used by IGDB, Screenscraper and LaunchBox)
       - "eu"
       - "wor"
       - "us"
       - "ss"
       - "jp"
-    language: # Cover art and game title (only used by Screenscraper)
+    language: # Descriptions (only used by Screenscraper)
       - "en"
+  # Media assets to download (only used by Screenscraper and ES-DE gamelist.xml)
+  media:
+    - "box2d"
+    - "screenshot"
+    - "manual"
+    - "title_screen"
+    - "marquee"
+  # Auto-export gamelist.xml (ES-DE/Batocera/RetroBat) after each scan
+  gamelist:
+    export: true
+
+# Emulator streaming: https://docs.romm.app/latest/using/emulator-streaming/
+# Each entry is one webstation container (compose/romm.yml); a container streams one session at a time.
+# The broker secret comes from STREAMING_BROKER_SECRET (.env), so it never lands in this tracked file.
+# A platform listed on both containers forms a pool: RomM takes the first free container in list order, and every
+# entry for a pooled platform must use the same emulator (and memory_card_sync).
+streaming:
+  enabled: true
+  containers:
+    # Listed first, so retro games prefer it and only overflow onto the modern container when it's busy
+    - protocol: webstation
+      label: "Webstation (Retro)"
+      host: /streaming-retro                         # Browser-facing: same origin as RomM, via Traefik + Authelia
+      subfolder: /streaming-retro                    # Matches the container's SUBFOLDER
+      broker_host: http://romm-webstation-retro:3000 # Server-to-server over the 'romm' network
+      platforms:
+        psx: duckstation
+        psp: retroarch:ppsspp  # The broker's recommended way to run PSP
+        nds: retroarch         # melondsds core
+        n64: retroarch         # mupen64plus_next core
+    - protocol: webstation
+      label: "Webstation"
+      host: /streaming
+      subfolder: /streaming
+      broker_host: http://romm-webstation:3000
+      platforms:
+        ps2:
+          emulator: pcsx2
+          memory_card_sync: true  # Needs PCSX2's slot 1 memory card set to the "Folder" type
+        ngc:
+          emulator: dolphin
+          memory_card_sync: true
+        wii: dolphin
+        xbox: xemu
+        ps3: rpcs3
+        xbox360: xenia
+        switch: eden
+        3ds: azahar
+        # Pooled with the retro container: these must match its entries exactly
+        psx: duckstation
+        psp: retroarch:ppsspp
+        nds: retroarch
+        n64: retroarch

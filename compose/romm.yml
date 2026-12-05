@@ -170,8 +170,10 @@ services:
     image: lscr.io/linuxserver/webstation:romm-v0.16.0-ls53  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation
     hostname: romm-webstation
-    cap_add:  # LinuxServer init starts as root, chown's /config to PUID/PGID, then drops to that user
+    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chowns it, then drops to PUID
       - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
       - SETGID
       - SETUID
     cap_drop:
@@ -212,7 +214,10 @@ services:
       traefik.http.routers.romm-streaming.rule: "Host(`game.${DOMAIN_NAME}`) && PathPrefix(`/streaming/`)"
       traefik.http.routers.romm-streaming.entrypoints: "websecure"
       traefik.http.routers.romm-streaming.tls: "true"
-      traefik.http.routers.romm-streaming.middlewares: "authelia-forward-auth@file"
+      # Not Authelia forward-auth: RomM embeds this in a frame, where Authelia's login page can't load once its session
+      # has lapsed. Access is gated upstream's way instead: RomM-issued per-session tokens, BROKER_SECRET on the
+      # broker API, rate-limiting here, and no access logs (https://github.com/romm-streaming/romm-broker/blob/master/SECURITY.md)
+      traefik.http.routers.romm-streaming.middlewares: "no-forward-auth@file"
       traefik.http.routers.romm-streaming.observability.accessLogs: "false"  # Session tokens are sent as ?token=...
       traefik.http.services.romm-streaming.loadbalancer.server.port: "4015"
       # Monitor config
@@ -245,8 +250,10 @@ services:
     image: lscr.io/linuxserver/webstation:romm-v0.16.0-ls53  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation-retro
     hostname: romm-webstation-retro
-    cap_add:  # LinuxServer init starts as root, chown's /config to PUID/PGID, then drops to that user
+    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chowns it, then drops to PUID
       - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
       - SETGID
       - SETUID
     cap_drop:
@@ -287,7 +294,7 @@ services:
       traefik.http.routers.romm-streaming-retro.rule: "Host(`game.${DOMAIN_NAME}`) && PathPrefix(`/streaming-retro/`)"
       traefik.http.routers.romm-streaming-retro.entrypoints: "websecure"
       traefik.http.routers.romm-streaming-retro.tls: "true"
-      traefik.http.routers.romm-streaming-retro.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.romm-streaming-retro.middlewares: "no-forward-auth@file"  # See romm-streaming
       traefik.http.routers.romm-streaming-retro.observability.accessLogs: "false"  # Session tokens are sent as ?token=...
       traefik.http.services.romm-streaming-retro.loadbalancer.server.port: "4022"
       # Monitor config

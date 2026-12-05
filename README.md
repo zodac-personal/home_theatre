@@ -43,7 +43,7 @@ The following services allow you to login/create an account using the IdP:
 - Homarr
 - Linkwarden
 - Radarr (single user only)
-- RomM (except its emulator streaming paths, `/streaming/` and `/streaming-retro/`, which are behind Authelia forward-auth)
+- RomM
 - SonarQube
 - Sonarr (single user only)
 - Tandoor
@@ -655,16 +655,20 @@ RomM streams real emulators into its player from two
 - Retro games use the retro container first, and fall back to the modern one only when it's busy (a pool). While a
   retro game is running there, a PS2-or-newer game can't start.
 - Both share the host's AMD GPU through `/dev/dri` (Mesa rendering, VA-API H.264/H.265 encoding).
-- The browser reaches them on RomM's own origin through Traefik, behind Authelia forward-auth (`romm_admins`, plus
-  `romm_users` once set up). RomM talks to them directly over the `romm` network with the shared
-  `ROMM_STREAMING_BROKER_SECRET`, not through Traefik.
+- The browser reaches them on RomM's own origin through Traefik, with the same middleware as RomM itself (rate-limit
+  and secure headers, no forward-auth: RomM shows them in a frame, where Authelia's login page can't load). Access is
+  gated by RomM: it signs users in, then hands the browser a per-session token, and only admins can open a desktop.
+  RomM talks to them directly over the `romm` network with the shared `ROMM_STREAMING_BROKER_SECRET`, not through
+  Traefik. Access logs are off for these paths, as the session tokens are in the URL.
 - Each container has its own `/config` (`storage/romm-webstation*`), so per-container settings (controller mappings,
   emulator preferences) need setting in both for the pooled retro platforms. Saves live in RomM, not in the containers.
 
 ##### First-Time Setup
 
-Open `https://game.<domain>/streaming/` (and `/streaming-retro/`) as a member of `romm_admins` to get the desktop.
-Your BIOS/firmware dumps are visible read-only in the emulators' file dialogs under `/romm/library/<Console>/bios/`.
+As a RomM admin, open RomM's **Administration > Streaming**, which lists both containers, and use **Open desktop** on
+the one you want (opening `/streaming/` directly only shows "No Active Session"). A desktop takes the container's
+single session like a game does, so use **End desktop session** when you're done. Your BIOS/firmware dumps are
+visible read-only in the emulators' file dialogs under `/romm/library/<Console>/bios/`.
 
 | Platform (emulator)   | Container | One-time setup                                                                                      |
 |-----------------------|-----------|-----------------------------------------------------------------------------------------------------|
@@ -679,10 +683,9 @@ Your BIOS/firmware dumps are visible read-only in the emulators' file dialogs un
 | PSP, N64 (RetroArch)  | both      | None                                                                                                |
 | DS (RetroArch)        | both      | None (optional `bios7.bin`/`bios9.bin`/firmware in `DS/bios` are copied at launch)                  |
 
-Once every emulator is set up, open streaming to all RomM users: uncomment `group:romm_users` in the RomM streaming
-rule in `docker/authelia/config/configuration.yml`, then restart Authelia on SER. To lock the desktop down further
-afterwards, add `DISABLE_TERMINALS: "true"` to both webstations (set it back temporarily for future emulator
-maintenance).
+Who can stream is set by RomM's own permissions (**Administration > Users**, the **Streaming** entity of each
+permission group). To lock the desktop down further once the emulators are set up, add `DISABLE_TERMINALS: "true"` to
+both webstations (set it back temporarily for future emulator maintenance).
 
 ##### Validation
 
@@ -703,10 +706,11 @@ PS1 game should land on the modern container, and a third concurrent launch shou
 
 ##### Troubleshooting
 
-- `vkcube` shows `llvmpipe`: the container can't open the render node. Check `ls -l /dev/dri` on Main, and add the
-  host's `render` and `video` GIDs to the container (`group_add`, as `tunarr` does in `compose/emby.yml`).
-- The player is blank: usually an expired Authelia session (the login portal can't be shown inside RomM's frame).
-  Open `https://game.<domain>/streaming/` directly, sign in, then retry.
+- `vkcube` shows `llvmpipe`: the container can't open the render node. Check `ls -l /dev/dri` on Main, and that the
+  log has `adding /dev/dri/renderD128 to video group ...` (LinuxServer's init grants the device's group to the
+  emulator user itself, so `group_add` doesn't help here).
+- `/streaming/` shows RomM's 404 page: the trailing `/` is missing (the router matches `/streaming/`). With it, and
+  no session running, "No Active Session" is expected: sessions are only started from RomM.
 - An emulator won't start: check `docker compose logs romm-webstation`. Upstream warns that extra security settings
   can stop emulators from launching; if a hardening setting is the cause, relax only that one and comment why.
 

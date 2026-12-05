@@ -175,21 +175,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:navidrome_admins" ]
-    # RomM emulator streaming (only these paths; the rest of game.* is RomM's own OIDC login, not forward-auth)
-    - domain: 'game.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/streaming(-retro)?/api/health$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'game.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/streaming(-retro)?/.*$'
-      policy: 'one_factor'
-      subject:
-        - [ "group:romm_admins" ]
-        # Uncomment once the emulators are set up (README: RomM > Emulator Streaming): the desktop is admin-only until then
-        # - [ "group:romm_users" ]
     # Uptime-Kuma
     - domain: 'monitor.{{ env "DOMAIN_NAME" }}'
       resources:

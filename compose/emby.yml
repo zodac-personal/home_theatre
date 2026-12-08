@@ -159,13 +159,16 @@ services:
     # as root to create its app user, rewrite /etc files and prepare /data (owned by 2217, hence DAC_OVERRIDE/FOWNER
     # alongside CHOWN/SETGID/SETUID), then runs nginx/uWSGI/Daphne as that user.
     # Host setup, from the repo root on Main, one-off before the first start (and whenever a directory is deleted):
-    #   sudo install -d -o 2217 -g 2217 storage/dispatcharr storage/dispatcharr-cache storage/dispatcharr-db
+    #   sudo install -d -o 2217 -g 2217 storage/dispatcharr storage/dispatcharr-cache storage/dispatcharr-db storage/dispatcharr-media
     #   The Django secret key must exist before the first start and be owned by 2217: otherwise this container
     #   creates it as root (mode 600) and dispatcharr-celery, running as 2217, can't read it:
     #     docker run --rm --user 2217:2217 -v ./storage/dispatcharr:/data alpine sh -c 'umask 077 && head -c 48 /dev/urandom | base64 | tr -d "\n" > /data/jwt'
     volumes:
       # Persistent volumes
       - ../storage/dispatcharr/:/data/
+      # Downloaded EPG/M3U cache. Written by dispatcharr-celery, cleaned up by this container; the image keeps it in
+      # root-owned /app, which only this container (starting as root) could create
+      - ../storage/dispatcharr-media/:/app/media/
 
   # Background worker for Dispatcharr (M3U/EPG refreshes, EPG matching, scheduled tasks)
   dispatcharr-celery:
@@ -233,6 +236,9 @@ services:
     volumes:
       # Persistent volumes
       - ../storage/dispatcharr/:/data/
+      # Downloaded EPG/M3U cache, shared with dispatcharr (see there): without it this container, running as 2217,
+      # can't create /app/media in the image's root-owned /app
+      - ../storage/dispatcharr-media/:/app/media/
 
   # Database for Dispatcharr
   dispatcharr-db:

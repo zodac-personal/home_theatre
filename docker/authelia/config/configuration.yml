@@ -302,6 +302,17 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:servarr_admins" ]
+    # Dispatcharr (Emby reads its M3U/EPG/stream output over the Docker network, so nothing else needs a bypass)
+    - domain: 'dispatcharr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api/core/version/$'
+      policy: 'bypass'
+      methods:
+        - 'GET'
+    - domain: 'dispatcharr.{{ env "DOMAIN_NAME" }}'
+      policy: 'one_factor'
+      subject:
+        - [ "group:dispatcharr_admins" ]
 
 notifier:
   smtp:

@@ -116,6 +116,7 @@ Rules:
 | `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)           |
 | `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                            |
 | `2216`        | `jellystat`, `jellystat-db`                                                       | planned                                         |
+| `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                            |
 | `3000`        | Shared **media group** (GID only)                                                 | planned                                         |
 
 ## Networking
@@ -142,7 +143,8 @@ Rules:
 ## Read-only root filesystem
 
 `read_only: true` is used on NetAlertX, LLDAP, Traefik (SER), Dozzle (hub + agents), and RomM's database and cache
-(`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`) so far,
+(`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`) and
+Dispatcharr's (`dispatcharr-db`, `dispatcharr-cache`, same reason) so far,
 and works well for any stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy
 candidates in `.claude/SECURITY_TODO.md`). If you're adding a new stateless service, consider setting it there rather
 than waiting for a follow-up pass.

@@ -2,6 +2,10 @@ networks:
   emby:
     name: emby
     driver: bridge
+  dispatcharr-internal:
+    name: dispatcharr-internal
+    driver: bridge
+    internal: true  # No egress: backing services talk only to their application
 
 services:
 
@@ -75,7 +79,246 @@ services:
       - ../storage/emby/config/:/config/
       - ../storage/emby/backup/:/backup/
 
-  # TODO: Add Dispatcharr to manage m3u/epg files (from my IPTV subscription, and from tunarr)
+  # IPTV channel manager: merges the IPTV provider's and Tunarr's M3U/EPG, and exposes a curated subset to Emby
+  dispatcharr:
+    image: ghcr.io/dispatcharr/dispatcharr:0.34.1  # https://github.com/Dispatcharr/Dispatcharr/releases
+    container_name: dispatcharr
+    hostname: dispatcharr
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    depends_on:
+      dispatcharr-cache:
+        condition: service_healthy
+      dispatcharr-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: "2048M"
+          pids: 512
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PUID: "2217"
+      PGID: "2217"
+      DISPATCHARR_ENV: "modular"
+      DISPATCHARR_LOG_LEVEL: "info"
+      # Only Traefik (on the SER host) may assert a signed-in user through Authelia's Remote-User header; see the
+      # README for turning on Settings > Reverse Proxy Auth
+      DISPATCHARR_TRUSTED_PROXIES: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}"
+      # Database config
+      POSTGRES_HOST: "dispatcharr-db"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: "dispatcharr"
+      POSTGRES_USER: "dispatcharr"
+      POSTGRES_PASSWORD: "${DISPATCHARR_DB_PASSWORD:?[dispatcharr] Database password missing}"
+      # Cache config
+      REDIS_HOST: "dispatcharr-cache"
+      REDIS_PORT: "6379"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 60s
+      test: [ "CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:9191/api/core/version/" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.http.routers.dispatcharr.rule: "Host(`dispatcharr.${DOMAIN_NAME}`)"
+      traefik.http.routers.dispatcharr.entrypoints: "websecure"
+      traefik.http.routers.dispatcharr.tls: "true"
+      traefik.http.routers.dispatcharr.middlewares: "authelia-forward-auth@file"
+      traefik.http.services.dispatcharr.loadbalancer.server.port: "9191"
+      # Monitor config
+      kuma.dispatcharr.http.name: "Dispatcharr (IPTV Channel Manager)"
+      kuma.dispatcharr.http.url: "${DISPATCHARR_MONITOR_URL:?[dispatcharr] Monitor URL missing}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - emby  # Reaches Tunarr and the IPTV provider; Emby reads its M3U/EPG output here
+      - dispatcharr-internal
+    ports:
+      - "${MAIN_HOST_IP}:9191:9191"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=256m,noexec,nosuid,nodev
+    # Dedicated ID 2217 (same on every host, no host account), shared with dispatcharr-celery, dispatcharr-db and
+    # dispatcharr-cache. This container takes it as PUID/PGID rather than `user:`: the image's entrypoint must start
+    # as root to create its app user, rewrite /etc files and prepare /data (owned by 2217, hence DAC_OVERRIDE/FOWNER
+    # alongside CHOWN/SETGID/SETUID), then runs nginx/uWSGI/Daphne as that user.
+    # Host setup, from the repo root on Main, one-off before the first start (and whenever a directory is deleted):
+    #   sudo install -d -o 2217 -g 2217 storage/dispatcharr storage/dispatcharr-cache storage/dispatcharr-db
+    #   The Django secret key must exist before the first start and be owned by 2217: otherwise this container
+    #   creates it as root (mode 600) and dispatcharr-celery, running as 2217, can't read it:
+    #     docker run --rm --user 2217:2217 -v ./storage/dispatcharr:/data alpine sh -c 'umask 077 && head -c 48 /dev/urandom | base64 | tr -d "\n" > /data/jwt'
+    volumes:
+      # Persistent volumes
+      - ../storage/dispatcharr/:/data/
+
+  # Background worker for Dispatcharr (M3U/EPG refreshes, EPG matching, scheduled tasks)
+  dispatcharr-celery:
+    image: ghcr.io/dispatcharr/dispatcharr:0.34.1  # https://github.com/Dispatcharr/Dispatcharr/releases
+    container_name: dispatcharr-celery
+    hostname: dispatcharr-celery
+    cap_drop:
+      - ALL
+    depends_on:
+      dispatcharr:
+        condition: service_started
+      dispatcharr-cache:
+        condition: service_healthy
+      dispatcharr-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: "2048M"
+          pids: 512
+    entrypoint: [ "/app/docker/entrypoint.celery.sh" ]
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      DISPATCHARR_ENV: "modular"
+      DISPATCHARR_LOG_LEVEL: "info"
+      DJANGO_SETTINGS_MODULE: "dispatcharr.settings"
+      PYTHONUNBUFFERED: "1"
+      # Reaches the web container for DVR recordings
+      DISPATCHARR_WEB_HOST: "dispatcharr"
+      DISPATCHARR_PORT: "9191"
+      # Database config
+      POSTGRES_HOST: "dispatcharr-db"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: "dispatcharr"
+      POSTGRES_USER: "dispatcharr"
+      POSTGRES_PASSWORD: "${DISPATCHARR_DB_PASSWORD:?[dispatcharr-celery] Database password missing}"
+      # Cache config
+      REDIS_HOST: "dispatcharr-cache"
+      REDIS_PORT: "6379"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - emby  # Downloads the M3U/EPG sources (IPTV provider and Tunarr)
+      - dispatcharr-internal
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=256m,noexec,nosuid,nodev
+    # Same ID as dispatcharr; host setup is above dispatcharr's PUID/PGID comment. Its entrypoint never switches
+    # user, so a plain `user:` works here (Celery's "SecurityWarning" at startup only means 2217 has no passwd entry)
+    user: "2217:2217"
+    volumes:
+      # Persistent volumes
+      - ../storage/dispatcharr/:/data/
+
+  # Database for Dispatcharr
+  dispatcharr-db:
+    image: postgres:17.12-alpine  # https://hub.docker.com/_/postgres (major must match the pg_dump bundled in Dispatcharr's image)
+    container_name: dispatcharr-db
+    hostname: dispatcharr-db
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "512M"
+          pids: 256
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PGTZ: "${TIMEZONE:?Timezone missing}"
+      POSTGRES_INITDB_ARGS: "--set=log_timezone=${TIMEZONE:?Timezone missing}"
+      # Database config
+      POSTGRES_DB: "dispatcharr"
+      POSTGRES_PASSWORD: "${DISPATCHARR_DB_PASSWORD:?[dispatcharr-db] Database password missing}"
+      POSTGRES_USER: "dispatcharr"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    expose:
+      - "5432"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "pg_isready", "--host", "localhost", "-U", "dispatcharr", "-d", "dispatcharr" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - dispatcharr-internal
+    read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    shm_size: "256m"  # Dispatcharr's connection pool exhausts Docker's 64MB default: https://github.com/Dispatcharr/Dispatcharr/issues/1345
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /var/run/postgresql:uid=2217,gid=2217,mode=775
+    # Same ID as dispatcharr; host setup is above dispatcharr's PUID/PGID comment
+    user: "2217:2217"
+    volumes:
+      # Persistent volumes
+      - ../storage/dispatcharr-db/:/var/lib/postgresql/data/
+
+  # Cache for Dispatcharr
+  dispatcharr-cache:
+    image: valkey/valkey:9.2.1-alpine  # https://hub.docker.com/r/valkey/valkey
+    container_name: dispatcharr-cache
+    hostname: dispatcharr-cache
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "256M"
+          pids: 128
+    environment:
+      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning --timeout 300"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "valkey-cli", "ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - dispatcharr-internal
+    read_only: true  # Only writes are its snapshots in /data and /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Same ID as dispatcharr; host setup is above dispatcharr's PUID/PGID comment
+    user: "2217:2217"
+    volumes:
+      # Persistent volumes
+      - ../storage/dispatcharr-cache/:/data
+
   # Custom channel maker
   tunarr:
     image: chrisbenincasa/tunarr:2026.10.4  # https://github.com/chrisbenincasa/tunarr/releases

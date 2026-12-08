@@ -187,8 +187,9 @@ services:
     deploy:
       resources:
         limits:
+          # A 200MB+ M3U import peaked at the old 2048M (its group scan alone is ~1.2GB)
           cpus: "2"
-          memory: "2048M"
+          memory: "3072M"
           pids: 512
     entrypoint: [ "/app/docker/entrypoint.celery.sh" ]
     environment:
@@ -250,8 +251,9 @@ services:
     deploy:
       resources:
         limits:
+          # Import writes + the 256m shm count here; reached ~63% of the old 512M on a 200MB+ M3U
           cpus: "0.5"
-          memory: "512M"
+          memory: "1024M"
           pids: 256
     environment:
       # Base config
@@ -302,11 +304,13 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.25"
-          memory: "256M"
+          cpus: "0.5"
+          memory: "1024M"
           pids: 128
     environment:
-      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning --timeout 300"
+      # No snapshots: it only holds Celery's queue and transient state, which Dispatcharr clears at startup anyway, and a
+      # snapshot's fork can double memory use mid-import. Sized for a 200MB+ M3U import, which got 256M OOM-killed
+      VALKEY_EXTRA_FLAGS: "--save '' --appendonly no --loglevel warning --timeout 300"
     healthcheck:
       interval: 30s
       retries: 3

@@ -1,5 +1,5 @@
 # RomM configuration: https://docs.romm.app/latest/reference/configuration-file/
-# Example for the pinned version: https://github.com/rommapp/romm/blob/5.5.0-beta.3/examples/config.example.yml
+# Example for the pinned version: https://github.com/rommapp/romm/blob/5.5.1/examples/config.example.yml
 # Mounted read-only (it's tracked in git), so edit it here rather than in RomM's UI.
 
 exclude:
@@ -121,7 +121,7 @@ streaming:
     # Listed first, so retro games prefer it and only overflow onto the modern container when it's busy
     - protocol: webstation
       label: "Webstation (Retro)"
-      host: /streaming-retro                         # Browser-facing: same origin as RomM, via Traefik + Authelia
+      host: /streaming-retro                         # Browser-facing: same origin as RomM, via Traefik
       subfolder: /streaming-retro                    # Matches the container's SUBFOLDER
       broker_host: http://romm-webstation-retro:3000 # Server-to-server over the 'romm' network
       platforms:

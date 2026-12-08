@@ -40,6 +40,12 @@ and `configuration.yml` rather than trusting the README table alone for a servic
   UIs where nothing else guards them).
 - **`no-forward-auth@file`** — the service has its own credible login (OIDC via Authelia, or basic auth
   forwarded from the IdP) and doesn't need a second forward-auth hop in front of it.
+- Known exception: the RomM webstation routers (`/streaming/` and `/streaming-retro/` on RomM's hostname,
+  `compose/romm.yml`) use `no-forward-auth@file` with no login of their own. RomM shows them in a frame, where
+  Authelia's login page can't load, so they follow upstream's model instead: RomM signs the user in and hands the
+  browser a per-session token, the broker API needs the shared broker secret, and access logs are off as the
+  tokens are in the URL. Don't "fix" this by adding forward-auth: it breaks every launch once Authelia's session
+  lapses.
 - Every router should have *one* of these. A router with neither is a gap — see
   `.claude/SECURITY_TODO.md` #2 (LLDAP's admin UI) for what that looks like in practice, and #5/#6 for routers
   that picked `no-forward-auth@file` without actually having a login worth trusting.

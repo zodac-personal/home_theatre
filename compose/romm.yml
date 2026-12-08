@@ -11,7 +11,7 @@ services:
 
   # Video Game ROM Manager
   romm:
-    image: rommapp/romm:5.5.0-beta.3  # https://github.com/rommapp/romm/releases
+    image: rommapp/romm:5.5.1  # https://github.com/rommapp/romm/releases
     container_name: romm
     hostname: romm
     cap_drop:
@@ -55,6 +55,10 @@ services:
       ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA: "true"
       ENABLE_SCHEDULED_UPDATE_SWITCH_TITLEDB: "true"
       SCAN_WORKERS: "2"  # Upstream default is 4; sized to the 2 CPUs above
+      # Storage config
+      # Upload staging plus the download-zip and conversion caches, which default to /tmp/romm and can reach several
+      # GB (a resumed download of a multi-file game is zipped there first); the 64m /tmp tmpfs below can't hold them
+      ROMM_TMP_PATH: "/romm/tmp"
       # Cache config
       REDIS_HOST: "romm-cache"
       REDIS_PORT: "6379"
@@ -133,9 +137,6 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      # 5.5's s6-overlay needs /run owned by the container user when not root, and runs its init from there, so
-      # it needs an explicit `exec` (Docker tmpfs mounts default to noexec): https://github.com/just-containers/s6-overlay#notes
-      - /run:size=16m,uid=2215,gid=2215,mode=755,exec,nosuid,nodev
     # Dedicated ID 2215 (same on every host, no host account), shared with romm-db, romm-cache, and both
     # webstations (which take it as PUID/PGID rather than `user:`).
     # Host setup, from the repo root on Main, after `source .env`:
@@ -167,10 +168,10 @@ services:
   # server-to-server at http://romm-webstation:3000.
   # https://docs.romm.app/latest/using/emulator-streaming/ | https://romm-streaming.github.io/romm-broker/
   romm-webstation:
-    image: lscr.io/linuxserver/webstation:romm-v0.16.0-ls53  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
+    image: lscr.io/linuxserver/webstation:romm-v0.17.0-ls57  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation
     hostname: romm-webstation
-    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chowns it, then drops to PUID
+    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID
       - CHOWN
       - DAC_OVERRIDE
       - FOWNER
@@ -201,7 +202,16 @@ services:
       DRI_NODE: "/dev/dri/renderD128"
       LIBVA_DRIVER_NAME: "radeonsi"
       # Hardening config
-      DISABLE_SUDO: "true"
+      DISABLE_SUDO: "true"  # Also part of HARDEN_DESKTOP; kept so it stays on if that's commented out for maintenance
+      # Disables terminals and xdg-open, turns off Selkies file transfers, printing and command messages, and hides the
+      # right-click switch into desktop mode, so a player can't turn a game session into a shell. Comment it out
+      # temporarily for emulator maintenance that needs a terminal or file uploads (https://docs.linuxserver.io/selkies/user-guide/security/)
+      HARDEN_DESKTOP: "true"
+      # Solo play only: no one else can join a session through the broker's Player/Viewer invite links, and Selkies' own
+      # view-only sharing links are off (its player 2-4 links are left alone, as local extra gamepads may rely on them)
+      BROKER_MAX_ROOM_VIEWERS: "0"  # The room's seat limit for everyone but the host (default 32)
+      SELKIES_ENABLE_SHARED: "false"
+      SELKIES_UI_SIDEBAR_SHOW_SHARING: "false|locked"
     healthcheck:
       interval: 30s
       retries: 3
@@ -215,7 +225,7 @@ services:
       traefik.http.routers.romm-streaming.entrypoints: "websecure"
       traefik.http.routers.romm-streaming.tls: "true"
       # Not Authelia forward-auth: RomM embeds this in a frame, where Authelia's login page can't load once its session
-      # has lapsed. Access is gated upstream's way instead: RomM-issued per-session tokens, BROKER_SECRET on the
+      # has lapsed. Access is gated to upstream instead: RomM-issued per-session tokens, BROKER_SECRET on the
       # broker API, rate-limiting here, and no access logs (https://github.com/romm-streaming/romm-broker/blob/master/SECURITY.md)
       traefik.http.routers.romm-streaming.middlewares: "no-forward-auth@file"
       traefik.http.routers.romm-streaming.observability.accessLogs: "false"  # Session tokens are sent as ?token=...
@@ -247,10 +257,10 @@ services:
   # Emulator streaming for RomM: retro platforms (PS1, PSP, DS, N64), so a retro session doesn't block a modern one.
   # Same image and settings as romm-webstation; only the subfolder, port, storage and limits differ.
   romm-webstation-retro:
-    image: lscr.io/linuxserver/webstation:romm-v0.16.0-ls53  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
+    image: lscr.io/linuxserver/webstation:romm-v0.17.0-ls57  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation-retro
     hostname: romm-webstation-retro
-    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chowns it, then drops to PUID
+    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID
       - CHOWN
       - DAC_OVERRIDE
       - FOWNER
@@ -281,7 +291,16 @@ services:
       DRI_NODE: "/dev/dri/renderD128"
       LIBVA_DRIVER_NAME: "radeonsi"
       # Hardening config
-      DISABLE_SUDO: "true"
+      DISABLE_SUDO: "true"  # Also part of HARDEN_DESKTOP; kept so it stays on if that's commented out for maintenance
+      # Disables terminals and xdg-open, turns off Selkies file transfers, printing and command messages, and hides the
+      # right-click switch into desktop mode, so a player can't turn a game session into a shell. Comment it out
+      # temporarily for emulator maintenance that needs a terminal or file uploads (https://docs.linuxserver.io/selkies/user-guide/security/)
+      HARDEN_DESKTOP: "true"
+      # Solo play only: no one else can join a session through the broker's Player/Viewer invite links, and Selkies' own
+      # view-only sharing links are off (its player 2-4 links are left alone, as local extra gamepads may rely on them)
+      BROKER_MAX_ROOM_VIEWERS: "0"  # The room's seat limit for everyone but the host (default 32)
+      SELKIES_ENABLE_SHARED: "false"
+      SELKIES_UI_SIDEBAR_SHOW_SHARING: "false|locked"
     healthcheck:
       interval: 30s
       retries: 3
@@ -349,6 +368,7 @@ services:
         max-file: "3"
     networks:
       - romm-internal
+    read_only: true  # Only writes are its snapshots in /data and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
@@ -399,6 +419,7 @@ services:
         max-file: "3"
     networks:
       - romm-internal
+    read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

@@ -139,7 +139,7 @@ docker compose exec -T romm-db pg_dump -U ${ROMM_DB_USER} -d ${ROMM_DB_NAME} -cC
 docker compose stop romm romm-webstation romm-webstation-retro romm-cache romm-db
 
 # Files (sudo, as they're owned by the container's user), keeping ownership and permissions
-sudo tar -czpf "${BACKUP}/storage.tar.gz" storage/romm*
+sudo tar -czpf "${BACKUP}/storage.tar.gz" --exclude=storage/romm/data/tmp storage/romm*  # tmp: RomM's rebuildable caches
 sudo tar -czpf "${BACKUP}/saves.tar.gz" -C "$(dirname "${ROM_SAVES_DIRECTORY}")" "$(basename "${ROM_SAVES_DIRECTORY}")"
 cp docker/romm/config/config.yml .env "${BACKUP}/"
 sudo chown -R "$(id -u):$(id -g)" "${BACKUP}"
@@ -660,6 +660,9 @@ RomM streams real emulators into its player from two
   gated by RomM: it signs users in, then hands the browser a per-session token, and only admins can open a desktop.
   RomM talks to them directly over the `romm` network with the shared `ROMM_STREAMING_BROKER_SECRET`, not through
   Traefik. Access logs are off for these paths, as the session tokens are in the URL.
+- Sessions are solo: the room's **Player Invite Link** / **Viewer Invite Link** can't seat anyone
+  (`BROKER_MAX_ROOM_VIEWERS: "0"`), and Selkies' own view-only sharing links are off. The room still shows the invite
+  tile, as there's no setting to hide it. Remove those three settings from both webstations to allow guests.
 - Each container has its own `/config` (`storage/romm-webstation*`), so per-container settings (controller mappings,
   emulator preferences) need setting in both for the pooled retro platforms. Saves live in RomM, not in the containers.
 
@@ -673,7 +676,7 @@ visible read-only in the emulators' file dialogs under `/romm/library/<Console>/
 | Platform (emulator)   | Container | One-time setup                                                                                      |
 |-----------------------|-----------|-----------------------------------------------------------------------------------------------------|
 | PS2 (PCSX2)           | modern    | Run the first-run wizard and select the BIOS. Set memory card slot 1 to the **Folder** type        |
-| GameCube/Wii (Dolphin)| modern    | None                                                                                                |
+| GameCube/Wii (Dolphin)| modern    | GameCube: none. Wii: set Wii Remotes 1-4 to **Emulated**, with devices `SDL/0`-`SDL/3` (see below)  |
 | Xbox (xemu)           | modern    | Set the MCPX boot ROM, flash BIOS and HDD image (default `/config/xemu/xbox_hdd.qcow2`), relaunch   |
 | PS3 (RPCS3)           | modern    | **File > Install Firmware** (`PS3UPDAT.PUP`); bind the Savestate shortcut to `ctrl+s`               |
 | Xbox 360 (Xenia)      | modern    | Launch once from the desktop and **create a profile** (without one, launches stall and saves fail)  |
@@ -683,25 +686,47 @@ visible read-only in the emulators' file dialogs under `/romm/library/<Console>/
 | PSP, N64 (RetroArch)  | both      | None                                                                                                |
 | DS (RetroArch)        | both      | None (optional `bios7.bin`/`bios9.bin`/firmware in `DS/bios` are copied at launch)                  |
 
+Controllers: every browser gamepad (DualSense, Xbox, Switch Pro, ...) reaches the emulators as the same virtual Xbox
+360 pad, numbered by player, so each emulator's mapping is set once per container in the desktop and works for every
+user and controller. Desktop sessions and game launches share it. The broker binds Dolphin's GameCube pads itself
+(`SDL/<n>/Xbox 360 Controller`), but not its Wii Remotes: in **Controllers**, set each Wii Remote to **Emulated Wii
+Remote**, then **Configure** it with that device, its buttons, the pointer (e.g. on the right stick) and the
+**Extension** (Nunchuk or Classic Controller, depending on the game). A player who wants different buttons can remap
+them in the room's **Controls** panel, which only affects their own controller and resets with each session.
+
 Who can stream is set by RomM's own permissions (**Administration > Users**, the **Streaming** entity of each
-permission group). To lock the desktop down further once the emulators are set up, add `DISABLE_TERMINALS: "true"` to
-both webstations (set it back temporarily for future emulator maintenance).
+permission group). Both webstations set `HARDEN_DESKTOP`, as anyone holding a session's mouse and keyboard could
+otherwise switch it to the desktop and open a terminal. It disables terminals and `xdg-open`, turns off Selkies' file
+transfers, and hides the right-click switch into desktop mode; RomM's **Open desktop** still works for admins. For
+emulator maintenance that needs a terminal or file uploads, comment it out on that container and run
+`docker compose up -d <container>`, then put it back. Files can also be placed from Main under
+`storage/romm-webstation*/` (owned by `2215`).
+
+RetroAchievements can't be earned per user while streaming yet. An account logged into an emulator inside a container
+would be used by everyone who plays there, so leave the emulators logged out. Per-user logins are planned upstream:
+RomM sends the signed-in user's login with each session ([romm#5049](https://github.com/rommapp/romm/pull/5049)), and
+the broker passes it to the emulator ([romm-broker#173](https://github.com/romm-streaming/romm-broker/pull/173) for
+RetroArch, [#116](https://github.com/romm-streaming/romm-broker/issues/116) for DuckStation). Each user's
+RetroAchievements username in their RomM profile still syncs the progress they've made elsewhere.
 
 ##### Validation
 
-GPU acceleration, from Main:
+GPU acceleration, from Main, once a game or the desktop has been opened on each container:
 
 ```bash
-docker compose logs romm-webstation | grep -i -E 'gpu|dri|vaapi|encoder'
-docker exec romm-webstation vainfo --display drm --device /dev/dri/renderD128 | grep -E 'H264|HEVC'
+docker compose logs romm-webstation romm-webstation-retro | grep -E 'Render node|Renderer:|video group'
 ```
 
-Expect `VAEntrypointEncSlice` for H.264 and HEVC (the RX 6700 XT has no AV1 encoder). In the desktop, open a terminal
-and run `vkcube`: it should name the AMD GPU (`RADV NAVI22`). `llvmpipe` means software rendering (see below). In the
-Selkies sidebar, use the H.264 (VA-API) encoder, and avoid "FullColor 4:4:4", which AMD can't hardware-encode.
+Expect `Render node 0 encodes H264, H265 on vaapi` (hardware encoding; the RX 6700 XT has no AV1 encoder) and
+`Renderer: GL on /dev/dri/renderD128` (hardware rendering) from each container. `llvmpipe` anywhere means software
+rendering (see below). In the Selkies sidebar, use the H.264 (VA-API) encoder, and avoid "FullColor 4:4:4", which AMD
+can't hardware-encode.
 
 Per platform: launch a game from its RomM page, play, make an in-game save, use **Save & exit**, check the save appears
-in the game's save data, then relaunch and check it restores. Then check the pool: with a PS1 game running, a second
+in the game's save data, then relaunch and check it restores. **Save & exit** also leaves a save state under
+**States**. On PS2 and GameCube (`memory_card_sync`), in-game saves live on the whole memory card instead, which RomM
+keeps as its own library: it shows under **Memory card** / **Manage memory cards** on the game's streaming screen,
+not under **Saves**. Then check the pool: with a PS1 game running, a second
 PS1 game should land on the modern container, and a third concurrent launch should be refused.
 
 ##### Troubleshooting
@@ -711,7 +736,14 @@ PS1 game should land on the modern container, and a third concurrent launch shou
   emulator user itself, so `group_add` doesn't help here).
 - `/streaming/` shows RomM's 404 page: the trailing `/` is missing (the router matches `/streaming/`). With it, and
   no session running, "No Active Session" is expected: sessions are only started from RomM.
-- An emulator won't start: check `docker compose logs romm-webstation`. Upstream warns that extra security settings
+- A session shows a white screen in your usual browser profile but works in a private window, with 404s for
+  `/streaming/stream/assets/...` in the console: the browser is still using a cached copy of the Selkies page from
+  before a webstation image upgrade, which points at asset files that no longer exist. In DevTools, go to
+  **Application** and unregister the site's service workers and delete its **Cache storage**. If that isn't enough,
+  tick **Disable cache** in **Network** and reload once.
+- An emulator won't start: check `docker compose logs romm-webstation` (or `romm-webstation-retro`), then the
+  emulator's own output, which the broker keeps in `/config/<emulator>.log` (e.g.
+  `storage/romm-webstation-retro/duckstation.log`). Upstream warns that extra security settings
   can stop emulators from launching; if a hardening setting is the cause, relax only that one and comment why.
 
 ### SonarQube

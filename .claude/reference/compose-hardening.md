@@ -14,8 +14,8 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
   `cap_add` (e.g. the linuxserver images' `CHOWN`/`SETGID`/`SETUID` for their startup chown, as in
-  `compose/prowlarr.yml`), never drop the blanket `cap_drop`. Known exception: `diurnal-db` is currently missing it (`.claude/SECURITY_TODO.md`, Medium) —
-  don't copy that omission into a new service.
+  `compose/prowlarr.yml`), never drop the blanket `cap_drop`. Known exception: `diurnal-db` is currently missing it
+  (`.claude/SECURITY_TODO.md`, Medium) — don't copy that omission into a new service.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another
@@ -23,9 +23,11 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   two RomM webstations (`compose/romm.yml`) mount it with an explicit `exec` (leaving `noexec` out isn't
   enough: Docker's tmpfs default is `noexec`), because their AppImage emulators unpack and run from `/tmp`;
   they also take `PUID`/`PGID` instead of `user:` (LinuxServer's non-root mode isn't supported for the image).
-  Images built on s6-overlay (e.g. RomM 5.5+) and run with `user:` also need a `/run` tmpfs owned by that UID
-  (`uid=`/`gid=`, `mode=755`, explicit `exec`: s6 runs its init from there), or they refuse to start with
-  "/run belongs to uid 0".
+  Images built on s6-overlay and run with `user:` under `no-new-privileges` need a `/run` they can write, or they
+  refuse to start with "/run belongs to uid 0". RomM 5.5.1+ ships one (world-writable, so s6 runs in single-uid
+  mode), so it needs nothing extra; for an image that doesn't, mount a `/run` tmpfs owned by that UID (`uid=`/`gid=`,
+  `mode=755`, explicit `exec`: s6 runs its init from there). A `/tmp` tmpfs is too small for apps that cache large
+  files there: RomM's `ROMM_TMP_PATH` points its download/conversion caches at a volume instead.
 - **`deploy.resources.limits`** — set `cpus`, `memory`, and `pids` sized to what the service actually needs;
   copy from a comparable existing service rather than guessing generously.
 - **`logging: {driver: json-file, options: {max-size, max-file}}`** — no unbounded log growth. `10m`/`3` for
@@ -139,7 +141,8 @@ Rules:
 
 ## Read-only root filesystem
 
-`read_only: true` is used on NetAlertX, LLDAP, Traefik (SER) and Dozzle (hub + agents) so far, and works well for any
-stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy candidates in
-`.claude/SECURITY_TODO.md`). If you're adding a new stateless service, consider setting it there rather than
-waiting for a follow-up pass.
+`read_only: true` is used on NetAlertX, LLDAP, Traefik (SER), Dozzle (hub + agents), and RomM's database and cache
+(`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`) so far,
+and works well for any stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy
+candidates in `.claude/SECURITY_TODO.md`). If you're adding a new stateless service, consider setting it there rather
+than waiting for a follow-up pass.

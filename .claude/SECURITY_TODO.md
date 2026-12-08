@@ -225,7 +225,8 @@ Authelia.
   clients whose software supports it.
 - [ ] **`read_only: true` appears exactly once**, on `netalert` (`compose/netalert.yml:64`) — which proves the
   pattern works here. (Since added to `lldap` (2026-11-19) and `traefik` on SER (2026-11-20).) The stateless services (traefik, traefik-kop, authelia, apprise, whisper,
-  flaresolverr) are the easy wins. (`dozzle` and its agents added 2026-12-03.)
+  flaresolverr) are the easy wins. (`dozzle` and its agents added 2026-12-03; `romm-db` and `romm-cache` 2026-12-08,
+  the first database and cache to go read-only, so the other `*-db`/`*-cache` services can follow the same pattern.)
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
   in Sonarr v5, no stable v5 yet), prowlarr
   `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`, sportarr `4.1.7.810-dev`. Pinned, so

@@ -207,6 +207,13 @@ services:
       # Cache config
       REDIS_HOST: "dispatcharr-cache"
       REDIS_PORT: "6379"
+    # Both workers (default and dvr) must answer through Valkey; `inspect ping` alone succeeds if either one replies
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 120s  # Waits for the web container's migrations before starting
+      test: [ "CMD-SHELL", "celery -A dispatcharr inspect ping --destination \"default@$${HOSTNAME},dvr@$${HOSTNAME}\" --timeout 5 2>/dev/null | grep -q '2 nodes online'" ]
+      timeout: 15s
     logging:
       driver: json-file
       options:

@@ -725,10 +725,10 @@ RomM streams real emulators into its player from two
 [romm-broker](https://romm-streaming.github.io/romm-broker/)), defined in `compose/romm.yml` and wired up in the
 `streaming` block of `docker/romm/config/config.yml`. Each container streams one session at a time:
 
-| Container               | Path                          | Platforms                                                 |
-|-------------------------|-------------------------------|-----------------------------------------------------------|
-| `romm-webstation-retro` | `game.<domain>/streaming-retro/` | PS1, PSP, DS, N64                                      |
-| `romm-webstation`       | `game.<domain>/streaming/`    | PS2, GameCube, Wii, Xbox, PS3, Xbox 360, Switch, 3DS (and retro overflow) |
+| Container               | Path                             | Platforms                                                                 |
+|-------------------------|----------------------------------|---------------------------------------------------------------------------|
+| `romm-webstation-retro` | `game.<domain>/streaming-retro/` | PS1, PSP, DS, N64                                                         |
+| `romm-webstation`       | `game.<domain>/streaming/`       | PS2, GameCube, Wii, Xbox, PS3, Xbox 360, Switch, 3DS (and retro overflow) |
 
 - Retro games use the retro container first, and fall back to the modern one only when it's busy (a pool). While a
   retro game is running there, a PS2-or-newer game can't start.
@@ -751,18 +751,18 @@ the one you want (opening `/streaming/` directly only shows "No Active Session")
 single session like a game does, so use **End desktop session** when you're done. Your BIOS/firmware dumps are
 visible read-only in the emulators' file dialogs under `/romm/library/<Console>/bios/`.
 
-| Platform (emulator)   | Container | One-time setup                                                                                      |
-|-----------------------|-----------|-----------------------------------------------------------------------------------------------------|
-| PS2 (PCSX2)           | modern    | Run the first-run wizard and select the BIOS. Set memory card slot 1 to the **Folder** type        |
-| GameCube/Wii (Dolphin)| modern    | GameCube: none. Wii: set Wii Remotes 1-4 to **Emulated**, with devices `SDL/0`-`SDL/3` (see below)  |
-| Xbox (xemu)           | modern    | Set the MCPX boot ROM, flash BIOS and HDD image (default `/config/xemu/xbox_hdd.qcow2`), relaunch   |
-| PS3 (RPCS3)           | modern    | **File > Install Firmware** (`PS3UPDAT.PUP`); bind the Savestate shortcut to `ctrl+s`               |
-| Xbox 360 (Xenia)      | modern    | Launch once from the desktop and **create a profile** (without one, launches stall and saves fail)  |
-| Switch (Eden)         | modern    | **Tools > Install decryption keys**, then **Install firmware**                                      |
-| 3DS (Azahar)          | modern    | None                                                                                                |
-| PS1 (DuckStation)     | both      | None: the BIOS is copied from RomM's firmware (`PS/bios`) at launch                                 |
-| PSP, N64 (RetroArch)  | both      | None                                                                                                |
-| DS (RetroArch)        | both      | None (optional `bios7.bin`/`bios9.bin`/firmware in `DS/bios` are copied at launch)                  |
+| Platform (emulator)    | Container | One-time setup                                                                                     |
+|------------------------|-----------|----------------------------------------------------------------------------------------------------|
+| PS2 (PCSX2)            | modern    | Run the first-run wizard and select the BIOS. Set memory card slot 1 to the **Folder** type        |
+| GameCube/Wii (Dolphin) | modern    | GameCube: none. Wii: set Wii Remotes 1-4 to **Emulated**, with devices `SDL/0`-`SDL/3` (see below) |
+| Xbox (xemu)            | modern    | Set the MCPX boot ROM, flash BIOS and HDD image (default `/config/xemu/xbox_hdd.qcow2`), relaunch  |
+| PS3 (RPCS3)            | modern    | **File > Install Firmware** (`PS3UPDAT.PUP`); bind the Savestate shortcut to `ctrl+s`              |
+| Xbox 360 (Xenia)       | modern    | Launch once from the desktop and **create a profile** (without one, launches stall and saves fail) |
+| Switch (Eden)          | modern    | **Tools > Install decryption keys**, then **Install firmware**                                     |
+| 3DS (Azahar)           | modern    | None                                                                                               |
+| PS1 (DuckStation)      | both      | None: the BIOS is copied from RomM's firmware (`PS/bios`) at launch                                |
+| PSP, N64 (RetroArch)   | both      | None                                                                                               |
+| DS (RetroArch)         | both      | None (optional `bios7.bin`/`bios9.bin`/firmware in `DS/bios` are copied at launch)                 |
 
 Controllers: every browser gamepad (DualSense, Xbox, Switch Pro, ...) reaches the emulators as the same virtual Xbox
 360 pad, numbered by player, so each emulator's mapping is set once per container in the desktop and works for every

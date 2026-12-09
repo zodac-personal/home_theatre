@@ -559,20 +559,31 @@ Authelia (`dispatcharr_admins` LLDAP group).
     - The IPTV provider's M3U (or Xtream Codes login) and EPG. Set its maximum streams to the subscription's
       connection limit, and use the group filters to drop unwanted groups at import.
     - Tunarr's M3U and XMLTV, at `http://tunarr:8000/...` (copy the paths from Tunarr's web UI).
-5. Under **Channels**, create a channel profile (e.g. `emby`) holding only the channels Emby should show, and match
-   their EPG data.
+5. Under **Channels**, add the channels Emby should show (optionally in a channel profile, e.g. `emby`), then select
+   them and use **Auto-Match EPG**. A channel only gets guide data automatically if its `tvg-id` exactly matches an
+   entry from an EPG source that had already loaded; Dispatcharr ignores the guide URL embedded in an M3U, so each
+   provider's XMLTV must be added as its own EPG source.
+6. After matching, refresh each EPG source. Programme listings are only parsed for EPG entries mapped to a channel, so
+   until a refresh the guide shows "no program data".
 
 #### Emby
 
 In Emby, under **Live TV**, replace the existing IPTV and Tunarr sources with:
 
-- A **M3U Tuner** with the URL `http://dispatcharr:9191/output/m3u/<profile>`, and its simultaneous stream limit set to
-  `0` (Dispatcharr enforces the provider's limit itself).
-- A **XmlTV** guide provider with the URL `http://dispatcharr:9191/output/epg/<profile>`.
+- A **M3U Tuner** with the URL `http://dispatcharr:9191/output/m3u` (all channels) or `.../output/m3u/<profile>`, and
+  its simultaneous stream limit set to `0` (Dispatcharr enforces the provider's limit itself).
+- A **XmlTV** guide provider with the URL `http://dispatcharr:9191/output/epg` (or `.../output/epg/<profile>`).
 
 Both are read over the Docker `emby` network. Dispatcharr only serves its M3U/EPG output to private networks by
 default (**Settings**> **Network Access**), so keep that default. Switching sources rebuilds Emby's channel list,
 so guide mappings, favourites and scheduled recordings tied to the old channels need redoing.
+
+If Emby's guide refresh then fails with `OutOfMemoryException` (reading the old tuners' stored channels) or a
+`NullReferenceException` in `LiveTvManager`, restart Emby. Emby 4.11 no longer keeps its tuners in
+`./storage/emby/config/config/livetv.xml`, but still loads stale tuners from it: with Emby stopped, move that file aside.
+
+Subtitles pass through when the source carries them (DVB subtitle tracks reach Emby with the default **Proxy** stream
+profile). Most IPTV and web-restreamed channels carry none.
 
 ### Dozzle
 

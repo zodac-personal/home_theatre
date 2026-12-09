@@ -11,7 +11,7 @@ services:
 
   # Media Server
   emby:
-    image: emby/embyserver:4.11.0.13  # https://hub.docker.com/r/emby/embyserver/tags
+    image: emby/embyserver:4.11.0.22  # https://hub.docker.com/r/emby/embyserver/tags
     container_name: emby
     hostname: emby
     cap_add:

@@ -1452,6 +1452,13 @@
           "options": {}
         },
         {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value( #A)?$",
+            "renamePattern": "Attempts"
+          }
+        },
+        {
           "id": "organize",
           "options": {
             "excludeByName": {
@@ -1461,8 +1468,7 @@
               "user": "User",
               "client_ip": "IP",
               "geoip_country_name": "Country",
-              "geoip_city_name": "City",
-              "Value": "Attempts"
+              "geoip_city_name": "City"
             }
           }
         },

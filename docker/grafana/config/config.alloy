@@ -155,11 +155,22 @@ loki.process "authelia" {
 	forward_to = [loki.write.loki.receiver]
 
 	// Only failed login attempts are kept: everything else is already in Dozzle, and successful logins are only logged
-	// at debug level. Covers 'Unsuccessful 1FA authentication attempt by user ...' and the 2FA equivalents
+	// at debug level. Covers 'Unsuccessful 1FA authentication attempt by user ...' and the 2FA equivalents.
+	//
+	// A username that does not exist is logged as two lines: "Unsuccessful 1FA authentication attempt by user ''" (Authelia
+	// blanks the name on purpose) and "Error occurred getting details for user with username input '<name>' which usually
+	// indicates they do not exist". The second is kept instead of the first, so the attempt is counted once, with the
+	// name that was tried
 	stage.match {
-		selector            = `{job="authelia"} !~ "Unsuccessful .*authentication attempt by user"`
+		selector            = `{job="authelia"} !~ "Unsuccessful .*authentication attempt by user|Error occurred getting details for user with username input"`
 		action              = "drop"
 		drop_counter_reason = "not_a_failed_login"
+	}
+
+	stage.match {
+		selector            = `{job="authelia"} |= "authentication attempt by user ''"`
+		action              = "drop"
+		drop_counter_reason = "unknown_user_duplicate"
 	}
 
 	// Authelia's text log format is logfmt: time="..." level=error msg="..." remote_ip=...
@@ -173,6 +184,17 @@ loki.process "authelia" {
 	stage.regex {
 		source     = "msg"
 		expression = `by user '(?P<user>[^']*)'`
+	}
+
+	stage.regex {
+		source     = "msg"
+		expression = `username input '(?P<user>.*)' which usually indicates`
+	}
+
+	// Never leave user unset: the dashboard would show the series as 'Value'
+	stage.template {
+		source   = "user"
+		template = `{{ if .user }}{{ .user }}{{ else }}(unknown){{ end }}`
 	}
 
 	stage.template {

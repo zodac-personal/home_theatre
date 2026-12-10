@@ -54,10 +54,12 @@ services:
       # Built-in admin: unusable through the UI (login form and basic auth are off), kept only as a break-glass account
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?[grafana] Admin password missing}"
       GF_SECURITY_COOKIE_SECURE: "true"
+      # Traefik's secure-headers@file already sends "X-XSS-Protection: 0"; Grafana's own value is deprecated
+      GF_SECURITY_X_XSS_PROTECTION: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_BASIC_ENABLED: "false"
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
-      GF_AUTH_OAUTH_AUTO_LOGIN: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
       GF_AUTH_SIGNOUT_REDIRECT_URL: "https://auth.${DOMAIN_NAME}/logout"  # Also ends the Authelia session on logout
       # Authentication config (OIDC via Authelia, see the 'Grafana OIDC' client), per Authelia's Grafana guide:
       # https://www.authelia.com/integration/openid-connect/clients/grafana/

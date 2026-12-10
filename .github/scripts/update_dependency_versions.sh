@@ -11,6 +11,9 @@
 #                   `FROM image:tag` within its major, and every package in its BEGIN/END DEBIAN PACKAGES
 #                   block, by the submodule's `sandbox.sh update-versions --project-only` - resolved
 #                   against the (just updated) base's Debian release, the one the sandbox actually runs
+#                 - The draw.io image the architecture-diagram skill exports with (DRAWIO_IMAGE in
+#                   .claude/skills/architecture-diagram/export_png.sh): to the highest vX.Y.Z tag within its
+#                   major, with its digest - best-effort: a failed lookup leaves the pin unchanged
 #               Then builds the sandbox image, to prove the new pins still install (Debian drops a
 #               superseded package version from its repositories, so a dead pin fails the next build).
 #
@@ -97,6 +100,35 @@ echo "🔍 Updating the pins in ${SANDBOX_DOCKERFILE}..."
 "${AI_SANDBOX_DIR}/sandbox.sh" update-versions --project-only
 if [[ "$(sha256sum "${SANDBOX_DOCKERFILE}" | cut -d' ' -f1)" != "${dockerfile_before}" ]]; then
     UPDATE_SUMMARY+=("${SANDBOX_DOCKERFILE}: pins updated (see git diff)")
+fi
+
+# ── 2b. The draw.io image (architecture-diagram skill) ─────────────────────────
+# Its export script pins `DRAWIO_IMAGE="image:vX.Y.Z@sha256:..."`, which update-versions doesn't know: moved to the
+# highest stable vX.Y.Z tag within its major, with that tag's digest, both from Docker Hub. Best-effort, like
+# ai-sandbox's GitHub/lint-image lookups: a failed lookup is warned and leaves the pin unchanged.
+DRAWIO_EXPORT_SCRIPT=".claude/skills/architecture-diagram/export_png.sh"
+echo
+echo "🔍 Updating the draw.io image in ${DRAWIO_EXPORT_SCRIPT}..."
+drawio_pin=$(grep -oP '^DRAWIO_IMAGE="\K[^"]+' "${DRAWIO_EXPORT_SCRIPT}")
+drawio_repo="${drawio_pin%%:*}"
+drawio_tag="${drawio_pin#*:}"
+drawio_tag="${drawio_tag%%@*}"
+drawio_major="${drawio_tag%%.*}"
+drawio_latest=$(curl -fsSL --connect-timeout 10 --max-time 60 \
+        "https://hub.docker.com/v2/repositories/${drawio_repo}/tags?page_size=100&ordering=last_updated" \
+    | jq -r --arg major "${drawio_major}" \
+        '.results[] | select(.name | test("^" + $major + "\\.[0-9]+\\.[0-9]+$")) | "\(.name) \(.digest)"' \
+    | sort -V | tail -n1) || drawio_latest=""
+drawio_new_tag="${drawio_latest%% *}"
+drawio_new_digest="${drawio_latest#* }"
+if [[ -z "${drawio_latest}" || ! "${drawio_new_digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "⚠️ Could not resolve ${drawio_repo}'s latest ${drawio_major}.x tag - left at ${drawio_tag}"
+elif [[ "${drawio_repo}:${drawio_new_tag}@${drawio_new_digest}" == "${drawio_pin}" ]]; then
+    echo "  ${drawio_repo} already on ${drawio_tag} (up-to-date)"
+else
+    sed -i "s|^DRAWIO_IMAGE=\".*\"|DRAWIO_IMAGE=\"${drawio_repo}:${drawio_new_tag}@${drawio_new_digest}\"|" "${DRAWIO_EXPORT_SCRIPT}"
+    UPDATE_SUMMARY+=("${drawio_repo}: ${drawio_tag} → ${drawio_new_tag}")
+    echo "✅ ${drawio_repo} moved to ${drawio_new_tag}"
 fi
 
 # ── 3. The guard: the deployed stack is untouched ─────────────────────────────

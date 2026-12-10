@@ -36,10 +36,8 @@ services:
         limits:
           cpus: "1"
           memory: "1024M"
-          # Grafana starts a separate backend process (~10-15 threads each) for every bundled data source plugin
-          # (Loki, Prometheus, CloudWatch, ...): ~190 threads at idle, more under query load. At 256 the Loki
-          # plugin could fail to start, which the UI reports as "Loki plugin failed: Could not load plugin".
-          pids: 1024
+          # Grafana runs a separate backend process for each bundled data source plugin: ~320M at idle
+          pids: 256
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
@@ -50,6 +48,9 @@ services:
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana-dashboards/traefik-traffic.json"
+      # Grafana otherwise downloads and auto-updates a list of plugins from grafana.com on every start, outside the
+      # pinned image version. The Loki data source and every panel used here ship with the image.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
       # Built-in admin: unusable through the UI (login form and basic auth are off), kept only as a break-glass account
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?[grafana] Admin password missing}"
       GF_SECURITY_COOKIE_SECURE: "true"

@@ -187,6 +187,7 @@ services:
           pids: 128
     environment:
       TZ: "${TIMEZONE:?Timezone missing}"
+      HOME_IP_PREFIXES: "${HOME_IP_PREFIXES:-}"  # Tags your own traffic as origin=home, see config.alloy
     group_add:
       - "989"   # `getent group docker`: reads Authelia's container logs through the Docker API
       - "2000"  # traefik: reads the access log (group-readable, see the host setup above traefik's `user:` line)

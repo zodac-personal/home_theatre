@@ -2,9 +2,13 @@
 // Component reference: https://grafana.com/docs/alloy/latest/reference/components/
 //
 // What ends up in Loki:
-//   labels (indexed, low cardinality): job, service, status_class (traefik); job (authelia)
+//   labels (indexed, low cardinality): job, origin, service, status_class (traefik); job, origin (authelia)
 //   structured metadata (per line):    client_ip, geoip_* (both); user (authelia)
 //   log line:                          the original JSON (traefik) / logfmt (authelia) line, unchanged
+//
+// origin is 'home' for client IPs starting with one of the HOME_IP_PREFIXES in .env (comma separated, e.g. your home
+// IPv6 /64 as '2001:db8:1:2:' and/or your public IPv4), 'external' for everything else. The dashboard hides home
+// traffic by default. Nothing is dropped, so your own access is still there to look at.
 
 logging {
 	level  = "warn"
@@ -43,6 +47,7 @@ loki.process "traefik_access" {
 			service_name = "ServiceName",
 			status       = "DownstreamStatus",
 			client_host  = "ClientHost",
+			path         = "RequestPath",
 			cf_ip        = `"request_Cf-Connecting-Ip"`,
 		}
 	}
@@ -61,10 +66,23 @@ loki.process "traefik_access" {
 		template = `{{ if .cf_ip }}{{ .cf_ip }}{{ else }}{{ regexReplaceAll ".*,\\s*" .client_host "" }}{{ end }}`
 	}
 
-	// 'emby@redis' -> 'emby'; requests no router matched have no service
+	// 'emby@redis' -> 'emby'. A router with no explicit traefik.http.services.<name> label gets a service Traefik names
+	// '<compose service>-<compose project>' ('authelia-home-theatre@docker' -> 'authelia'). Requests no router matched
+	// have no service
 	stage.template {
 		source   = "service"
-		template = `{{ if .service_name }}{{ regexReplaceAll "@.*$" .service_name "" }}{{ else }}unmatched{{ end }}`
+		template = `{{ if .service_name }}{{ regexReplaceAll "(-home-theatre)?@.*$" .service_name "" }}{{ else }}unmatched{{ end }}`
+	}
+
+	// Sets home_ip when client_ip starts with one of HOME_IP_PREFIXES (literal prefixes; '.' is escaped)
+	stage.regex {
+		source     = "client_ip"
+		expression = string.format("^(?P<home_ip>%s)", string.replace(string.replace(string.replace(coalesce(sys.env("HOME_IP_PREFIXES"), "none"), " ", ""), ".", "\\."), ",", "|"))
+	}
+
+	stage.template {
+		source   = "origin"
+		template = `{{ if .home_ip }}home{{ else }}external{{ end }}`
 	}
 
 	// 404 -> '4xx'
@@ -81,9 +99,19 @@ loki.process "traefik_access" {
 
 	stage.labels {
 		values = {
+			origin       = "",
 			service      = "",
 			status_class = "",
 		}
+	}
+
+	// The dashboard itself refreshes every minute with ~20 API queries, and Uptime Kuma polls /api/health: keep Grafana's
+	// page loads and logins, drop its API and static-asset requests
+	stage.drop {
+		source              = "service,path"
+		separator           = ";"
+		expression          = "^grafana;/(api|apis|public|avatar)/"
+		drop_counter_reason = "grafana_api_or_asset"
 	}
 
 	stage.structured_metadata {
@@ -150,6 +178,23 @@ loki.process "authelia" {
 	stage.template {
 		source   = "client_ip"
 		template = `{{ .remote_ip }}`
+	}
+
+	// Sets home_ip when client_ip starts with one of HOME_IP_PREFIXES (literal prefixes; '.' is escaped)
+	stage.regex {
+		source     = "client_ip"
+		expression = string.format("^(?P<home_ip>%s)", string.replace(string.replace(string.replace(coalesce(sys.env("HOME_IP_PREFIXES"), "none"), " ", ""), ".", "\\."), ",", "|"))
+	}
+
+	stage.template {
+		source   = "origin"
+		template = `{{ if .home_ip }}home{{ else }}external{{ end }}`
+	}
+
+	stage.labels {
+		values = {
+			origin = "",
+		}
 	}
 
 	stage.geoip {

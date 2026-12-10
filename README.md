@@ -615,7 +615,10 @@ The traffic dashboard at `access.<domain>`: Grafana, Loki, Alloy and MaxMind's G
 them to Loki, which keeps 13 months. The **Traefik traffic** dashboard is provisioned from
 `docker/grafana/config/dashboards/` and is the home page. It shows requests per day and per service, a map and table by
 country, active visitors (distinct IPs per service in the last 15 minutes), client IPs, and Authelia's failed logins.
-Every panel follows the **Service**, **Status** and **IP** filters at the top.
+Every panel follows the **Traffic**, **Service**, **Status** and **IP** filters at the top. **Traffic** hides your own
+requests by default: client IPs starting with one of the `HOME_IP_PREFIXES` in `.env` (e.g. your home IPv6 /64) are
+tagged as home traffic, and switching to **Include home** shows them. Grafana's own API and asset requests (the
+dashboard's refreshes, Uptime Kuma's health check) aren't stored at all.
 
 Login is OIDC through Authelia: `grafana_admins` get Grafana's Admin role and `grafana_users` get Viewer. The
 dashboard can't be saved from the UI. To change it, edit it in the UI, export it as JSON, and replace the file.

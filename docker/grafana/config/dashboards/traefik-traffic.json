@@ -54,6 +54,22 @@
       },
       {
         "type": "custom",
+        "name": "origin",
+        "label": "Traffic",
+        "query": "External only : external,Include home : .+",
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "External only",
+          "value": "external"
+        },
+        "options": [],
+        "hide": 0,
+        "description": "Home = client IPs matching HOME_IP_PREFIXES in .env (your own devices)"
+      },
+      {
+        "type": "custom",
         "name": "status",
         "label": "Status",
         "query": "Successful (1xx-3xx) : [123]xx,Failed (4xx-5xx) : [45]xx",
@@ -133,7 +149,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -185,7 +201,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"4xx|5xx\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"4xx|5xx\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -237,7 +253,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "count(sum by (client_ip) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
+          "expr": "count(sum by (client_ip) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -289,7 +305,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "count(sum by (client_ip) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m])))",
+          "expr": "count(sum by (client_ip) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m])))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -341,7 +357,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "count(sum by (geoip_country_code) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | geoip_country_code != \"\" [$__range])))",
+          "expr": "count(sum by (geoip_country_code) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | geoip_country_code != \"\" [$__range])))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -393,7 +409,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"authelia\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"authelia\", origin=~\"$origin\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -445,7 +461,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum by (service) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__interval]))",
+          "expr": "sum by (service) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__interval]))",
           "queryType": "range",
           "editorMode": "code",
           "legendFormat": "{{service}}"
@@ -508,7 +524,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sort_desc(sum by (service) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
+          "expr": "sort_desc(sum by (service) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
           "queryType": "instant",
           "editorMode": "code",
           "legendFormat": "{{service}}"
@@ -562,7 +578,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum by (status_class) (count_over_time({job=\"traefik\", service=~\"$service\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__auto]))",
+          "expr": "sum by (status_class) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__auto]))",
           "queryType": "range",
           "editorMode": "code",
           "legendFormat": "{{status_class}}"
@@ -698,7 +714,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum by (geoip_location_latitude, geoip_location_longitude, geoip_city_name, geoip_country_name) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | geoip_location_latitude != \"\" [$__range]))",
+          "expr": "sum by (geoip_location_latitude, geoip_location_longitude, geoip_city_name, geoip_country_name) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | geoip_location_latitude != \"\" [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -829,7 +845,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum by (geoip_country_name, geoip_country_code) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | geoip_country_code != \"\" [$__range]))",
+          "expr": "sum by (geoip_country_name, geoip_country_code) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | geoip_country_code != \"\" [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -950,7 +966,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "count by (service) (sum by (service, client_ip) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m])))",
+          "expr": "count by (service) (sum by (service, client_ip) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m])))",
           "queryType": "range",
           "editorMode": "code",
           "legendFormat": "{{service}}"
@@ -961,7 +977,7 @@
             "uid": "loki"
           },
           "refId": "B",
-          "expr": "count(sum by (client_ip) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m])))",
+          "expr": "count(sum by (client_ip) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m])))",
           "queryType": "range",
           "editorMode": "code",
           "legendFormat": "All services"
@@ -1025,7 +1041,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sort_desc(count by (service) (sum by (service, client_ip) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m]))))",
+          "expr": "sort_desc(count by (service) (sum by (service, client_ip) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [15m]))))",
           "queryType": "instant",
           "editorMode": "code",
           "legendFormat": "{{service}}"
@@ -1092,7 +1108,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "topk(500, sum by (client_ip, geoip_country_name, geoip_city_name) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
+          "expr": "topk(500, sum by (client_ip, geoip_country_name, geoip_city_name) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -1201,7 +1217,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "topk(500, sum by (client_ip, service) (count_over_time({job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
+          "expr": "topk(500, sum by (client_ip, service) (count_over_time({job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range])))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -1308,7 +1324,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "{job=\"traefik\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | json | line_format \"{{.client_ip}} [{{.geoip_country_code}}] {{.RequestMethod}} {{.RequestHost}}{{.RequestPath}} -> {{.DownstreamStatus}} ({{.service}})\"",
+          "expr": "{job=\"traefik\", origin=~\"$origin\", service=~\"$service\", status_class=~\"$status\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" | json | line_format \"{{.client_ip}} [{{.geoip_country_code}}] {{.RequestMethod}} {{.RequestHost}}{{.RequestPath}} -> {{.DownstreamStatus}} ({{.service}})\"",
           "queryType": "range",
           "editorMode": "code"
         }
@@ -1357,7 +1373,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum by (user) (count_over_time({job=\"authelia\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__auto]))",
+          "expr": "sum by (user) (count_over_time({job=\"authelia\", origin=~\"$origin\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__auto]))",
           "queryType": "range",
           "editorMode": "code",
           "legendFormat": "{{user}}"
@@ -1419,7 +1435,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum by (user, client_ip, geoip_country_name, geoip_city_name) (count_over_time({job=\"authelia\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
+          "expr": "sum by (user, client_ip, geoip_country_name, geoip_city_name) (count_over_time({job=\"authelia\", origin=~\"$origin\"} | client_ip=~\"$ip\" | client_ip!~\"^(?:$exclude_ip)$\" [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }

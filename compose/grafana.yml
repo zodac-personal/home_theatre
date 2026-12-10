@@ -1,0 +1,255 @@
+networks:
+  grafana:
+    name: grafana
+    driver: bridge
+  grafana-internal:
+    name: grafana-internal
+    driver: bridge
+    internal: true  # No egress: Loki and Alloy talk only to Grafana and each other
+
+# Traffic dashboard for Traefik (requests per service, geography, active visitors, client IPs) and Authelia (failed
+# logins), using Grafana's standard log stack: https://grafana.com/docs/loki/latest/get-started/overview/
+#   grafana-geoip -> keeps MaxMind's GeoLite2-City database current (MaxMind's own updater image)
+#   grafana-alloy -> tails Traefik's access log and Authelia's container logs, adds GeoIP fields, pushes to Loki
+#   grafana-loki  -> stores the logs (13 months, see docker/grafana/config/loki.yml)
+#   grafana       -> dashboards, provisioned from docker/grafana/config/ (OIDC login via Authelia)
+#
+# All four share dedicated ID 2010 (same on every host, no host account).
+# Host setup, from the repo root on SER:
+#   One-off:
+#     sudo mkdir -p storage/grafana/data storage/grafana-loki/data storage/grafana-alloy/data storage/grafana-geoip/data
+#     sudo chown -R 2010:2010 storage/grafana storage/grafana-loki storage/grafana-alloy storage/grafana-geoip
+services:
+
+  # Dashboards
+  grafana:
+    image: grafana/grafana:13.4.0  # https://github.com/grafana/grafana/releases
+    container_name: grafana
+    hostname: grafana
+    cap_drop:
+      - ALL
+    depends_on:
+      grafana-loki:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "512M"
+          pids: 256
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      GF_SERVER_ROOT_URL: "https://access.${DOMAIN_NAME:?[grafana] Domain name missing}"
+      GF_LOG_MODE: "console"  # Docker's json-file driver owns the logs, so nothing is written to /var/log/grafana
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana-dashboards/traefik-traffic.json"
+      # Built-in admin: unusable through the UI (login form and basic auth are off), kept only as a break-glass account
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?[grafana] Admin password missing}"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_OAUTH_AUTO_LOGIN: "true"
+      GF_AUTH_SIGNOUT_REDIRECT_URL: "https://auth.${DOMAIN_NAME}/logout"  # Also ends the Authelia session on logout
+      # Authentication config (OIDC via Authelia, see the 'Grafana OIDC' client), per Authelia's Grafana guide:
+      # https://www.authelia.com/integration/openid-connect/clients/grafana/
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: "Authelia"
+      GF_AUTH_GENERIC_OAUTH_ICON: "signin"
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "${GRAFANA_OIDC_CLIENT_ID:?[grafana] OIDC client ID missing}"
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "${GRAFANA_OIDC_CLIENT_SECRET:?[grafana] OIDC client secret missing}"
+      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email groups"
+      GF_AUTH_GENERIC_OAUTH_EMPTY_SCOPES: "false"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: "https://auth.${DOMAIN_NAME}/api/oidc/authorization"
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: "https://auth.${DOMAIN_NAME}/api/oidc/token"
+      GF_AUTH_GENERIC_OAUTH_API_URL: "https://auth.${DOMAIN_NAME}/api/oidc/userinfo"
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: "preferred_username"
+      GF_AUTH_GENERIC_OAUTH_GROUPS_ATTRIBUTE_PATH: "groups"
+      GF_AUTH_GENERIC_OAUTH_NAME_ATTRIBUTE_PATH: "name"
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTH_STYLE: "InHeader"
+      # 'grafana_admins' can edit; 'grafana_users' (the only other group the 'grafana' policy lets in) can only view
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(groups[*], 'grafana_admins') && 'Admin' || 'Viewer'"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: [ "CMD-SHELL", "wget -qO - http://127.0.0.1:3000/api/health | grep -q '\"database\"\\s*:\\s*\"ok\"'" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.docker.network: "grafana"
+      traefik.http.routers.grafana.rule: "Host(`access.${DOMAIN_NAME}`)"
+      traefik.http.routers.grafana.entrypoints: "websecure"
+      traefik.http.routers.grafana.tls: "true"
+      traefik.http.routers.grafana.middlewares: "no-forward-auth@file"  # Own login: OIDC via Authelia
+      traefik.http.services.grafana.loadbalancer.server.port: "3000"
+      # Monitor config
+      kuma.grafana.http.name: "Grafana (Traffic Dashboard)"
+      kuma.grafana.http.url: "${GRAFANA_MONITOR_URL:?[grafana] Monitor URL missing}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - grafana  # Also needs egress, to reach Authelia's token/userinfo endpoints
+      - grafana-internal
+    expose:
+      - "3000"
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    user: "2010:2010"  # Host setup: see the top of this file
+    volumes:
+      # Volume mounts from host system
+      # Only these two, so the image's other (empty) provisioning directories stay in place: Grafana logs an error for each one that is missing
+      - ../docker/grafana/config/provisioning/datasources/:/etc/grafana/provisioning/datasources/:ro
+      - ../docker/grafana/config/provisioning/dashboards/:/etc/grafana/provisioning/dashboards/:ro
+      - ../docker/grafana/config/dashboards/:/var/lib/grafana-dashboards/:ro
+      # Persistent volumes (SQLite DB: users, preferences; plugins)
+      - ../storage/grafana/data/:/var/lib/grafana/
+
+  # Log store
+  grafana-loki:
+    image: grafana/loki:3.7.11  # https://github.com/grafana/loki/releases
+    container_name: grafana-loki
+    hostname: grafana-loki
+    command: [ "-config.file=/etc/loki/loki.yml" ]
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "1024M"
+          pids: 256
+    expose:
+      - "3100"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 60s  # /ready stays 503 until the ingester has joined its (in-memory) ring
+      test: [ "CMD", "/usr/bin/loki", "-health" ]  # Built-in check against http://localhost:3100/ready (distroless image, no shell)
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - grafana-internal
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    user: "2010:2010"  # Host setup: see the top of this file
+    volumes:
+      # Volume mounts from host system
+      - ../docker/grafana/config/loki.yml:/etc/loki/loki.yml:ro
+      # Persistent volumes (chunks, index, WAL, compactor)
+      - ../storage/grafana-loki/data/:/loki/
+
+  # Log collector
+  grafana-alloy:
+    image: grafana/alloy:v1.22.0  # https://github.com/grafana/alloy/releases
+    container_name: grafana-alloy
+    hostname: grafana-alloy
+    command: [ "run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data", "--disable-reporting" ]
+    cap_drop:
+      - ALL
+    depends_on:
+      grafana-geoip:
+        condition: service_healthy  # The GeoIP database must exist before Alloy loads its pipeline
+      grafana-loki:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"
+          pids: 128
+    environment:
+      TZ: "${TIMEZONE:?Timezone missing}"
+    group_add:
+      - "989"   # `getent group docker`: reads Authelia's container logs through the Docker API
+      - "2000"  # traefik: reads the access log (group-readable, see the host setup above traefik's `user:` line)
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      # No curl/wget in the image, so bash's /dev/tcp makes the request to Alloy's own /-/ready endpoint
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - grafana-internal
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    user: "2010:2010"  # Host setup: see the top of this file
+    volumes:
+      # Volume mounts from host system
+      - ../docker/grafana/config/config.alloy:/etc/alloy/config.alloy:ro
+      # Docker socket mount from host system
+      - "${DOCKER_SOCKET}:/var/run/docker.sock"
+      # Persistent volumes (read positions, so a restart neither re-sends nor skips lines)
+      - ../storage/grafana-alloy/data/:/var/lib/alloy/data/
+      - ../storage/grafana-geoip/data/:/geoip/:ro
+      - ../storage/traefik/logs/access/:/var/log/traefik/access/:ro
+
+  # GeoIP database updater: https://dev.maxmind.com/geoip/updating-databases/#using-docker
+  # Alloy opens the database only when it starts, so it uses a refreshed copy after its next restart
+  grafana-geoip:
+    image: ghcr.io/maxmind/geoipupdate:v8.0.0  # https://github.com/maxmind/geoipupdate/releases
+    container_name: grafana-geoip
+    hostname: grafana-geoip
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "128M"
+          pids: 64
+    environment:
+      # Free GeoLite account: https://www.maxmind.com/en/geolite2/signup, then "Manage License Keys"
+      GEOIPUPDATE_ACCOUNT_ID: "${GEOIPUPDATE_ACCOUNT_ID:?[grafana-geoip] MaxMind account ID missing}"
+      GEOIPUPDATE_LICENSE_KEY: "${GEOIPUPDATE_LICENSE_KEY:?[grafana-geoip] MaxMind license key missing}"
+      GEOIPUPDATE_EDITION_IDS: "GeoLite2-City"
+      GEOIPUPDATE_FREQUENCY: "72"  # Hours; MaxMind publishes GeoLite updates twice a week
+    # Healthcheck baked into the image (/usr/bin/healthcheck.sh: healthy once every edition has been checked recently)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - grafana  # Needs egress, to download from MaxMind
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user (update state for the healthcheck)
+    user: "2010:2010"  # Host setup: see the top of this file
+    volumes:
+      # Persistent volumes
+      - ../storage/grafana-geoip/data/:/usr/share/GeoIP/

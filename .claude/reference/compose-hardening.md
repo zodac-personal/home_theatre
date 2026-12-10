@@ -90,7 +90,7 @@ Rules:
 | `2007`        | `apprise`                                                                         | planned                                         |
 | `2008`        | `netalert`                                                                        | needs research (raw-socket caps; may need root) |
 | `2009`        | `speedtest`, `speedtest-db`                                                       | needs research (linuxserver image)              |
-| `2010`        | *(free: was `watchstate`, removed)*                                               | -                                               |
+| `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                            |
 | **2100–2199** | **Household / tools**                                                             |                                                 |
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
 | `2101`        | `homebox`                                                                         | planned                                         |

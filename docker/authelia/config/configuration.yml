@@ -117,18 +117,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:traefik_admins" ]
-    # Traefik Dashboard
-    - domain: 'access.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/api/logs/status?$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'access.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
-      subject:
-        - [ "group:traefik_admins" ]
     # FTP
     - domain: 'ftp.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -426,6 +414,13 @@ identity_providers:
           - policy: 'one_factor'
             subject:
               - [ "group:dozzle_admins" ]
+      grafana:
+        default_policy: 'deny'
+        rules:
+          - policy: 'one_factor'
+            subject:
+              - [ "group:grafana_admins" ]
+              - [ "group:grafana_users" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user
       servarr:
         default_policy: 'deny'
@@ -792,6 +787,29 @@ identity_providers:
         scopes:
           - 'dozzle_roles'
           - 'email'
+          - 'openid'
+          - 'profile'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'
+      # https://www.authelia.com/integration/openid-connect/clients/grafana/ - Grafana reads 'groups' from the userinfo
+      # endpoint (GF_AUTH_GENERIC_OAUTH_API_URL), so no claims_policy is needed
+      - client_name: 'Grafana OIDC'
+        client_id: 'OpUYQfmjVibP7OyLWdsCb8Ob2smPHlCsq750Gi7j'
+        client_secret: '$pbkdf2-sha512$310000$P18ZnM3ByO7fNKFU/GOKzQ$Spdth5K3P54iETB4XMCMFk.TToObmY296GuhRkda3Ms1BhHb6paGWHcsjIjI5HACLHqIZqZbx40HHn8JMra5QQ'
+        authorization_policy: 'grafana'
+        public: 'false'
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
+        grant_types:
+          - 'authorization_code'
+        redirect_uris:
+          - 'https://access.{{ env "DOMAIN_NAME" }}/login/generic_oauth'
+        response_types:
+          - 'code'
+        scopes:
+          - 'email'
+          - 'groups'
           - 'openid'
           - 'profile'
         access_token_signed_response_alg: 'none'

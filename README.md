@@ -41,6 +41,7 @@ The following services allow you to login/create an account using the IdP:
 - Diurnal
 - Dozzle
 - FileBrowser
+- Grafana
 - Homarr
 - Linkwarden
 - Radarr (single user only)
@@ -606,6 +607,28 @@ docker run --rm -v "${PWD}/docker/dozzle/certs":/out amir20/dozzle:v11.6.0-alpin
 - In the Oracle Cloud console, add an ingress rule to the instance's security list allowing TCP 7007 **only** from the
   home network's public IP.
 - Restart the hub and all agents together whenever the certificate changes.
+
+### Grafana
+
+The traffic dashboard at `access.<domain>`: Grafana, Loki, Alloy and MaxMind's GeoIP updater, all on SER
+(`compose/grafana.yml`). Alloy tails Traefik's access log and Authelia's container logs, adds GeoIP fields, and sends
+them to Loki, which keeps 13 months. The **Traefik traffic** dashboard is provisioned from
+`docker/grafana/config/dashboards/` and is the home page. It shows requests per day and per service, a map and table by
+country, active visitors (distinct IPs per service in the last 15 minutes), client IPs, and Authelia's failed logins.
+Every panel follows the **Service**, **Status** and **IP** filters at the top.
+
+Login is OIDC through Authelia: `grafana_admins` get Grafana's Admin role and `grafana_users` get Viewer. The
+dashboard can't be saved from the UI. To change it, edit it in the UI, export it as JSON, and replace the file.
+
+First-time setup, on SER:
+
+- Create a free MaxMind GeoLite account and license key, and set `GEOIPUPDATE_ACCOUNT_ID`/`GEOIPUPDATE_LICENSE_KEY`
+  in `.env`.
+- Create the `grafana_admins` and `grafana_users` groups in LLDAP.
+- Run the one-off host setup at the top of `compose/grafana.yml`.
+
+Alloy loads the GeoIP database only when it starts. The updater refreshes it every 72 hours, so restart
+`grafana-alloy` now and then (any `docker compose up` that recreates it also does) to use the latest copy.
 
 ### Homarr
 

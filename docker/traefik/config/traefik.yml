@@ -51,6 +51,14 @@ accessLog:
   filePath: "/var/log/traefik/access/access.log"
   format: json
   bufferingSize: 100  # Trades a small number of lost lines on an unclean shutdown for far fewer syscalls
+  fields:
+    headers:
+      defaultMode: drop  # Traefik's default, stated because 'names' below overrides it: headers can carry tokens/cookies
+      names:
+        # The visitor's IP as Cloudflare saw it, for the Grafana traffic dashboard (compose/grafana.yml). ClientHost is
+        # not enough: it holds the whole X-Forwarded-For list, whose first entries the client can forge. Must be written
+        # in Go's canonical header form, as that is what Traefik matches and logs it as ('request_Cf-Connecting-Ip')
+        Cf-Connecting-Ip: keep
 
 ################################################################
 # API and Dashboard

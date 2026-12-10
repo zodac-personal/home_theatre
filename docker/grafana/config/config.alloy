@@ -1,0 +1,172 @@
+// Grafana Alloy pipeline: Traefik access log + Authelia failed logins -> GeoIP enrichment -> Loki.
+// Component reference: https://grafana.com/docs/alloy/latest/reference/components/
+//
+// What ends up in Loki:
+//   labels (indexed, low cardinality): job, service, status_class (traefik); job (authelia)
+//   structured metadata (per line):    client_ip, geoip_* (both); user (authelia)
+//   log line:                          the original JSON (traefik) / logfmt (authelia) line, unchanged
+
+logging {
+	level  = "warn"
+	format = "logfmt"
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://grafana-loki:3100/loki/api/v1/push"
+	}
+}
+
+/////////////////////////////////////////////////////////////////////
+// Traefik access log (JSON, see docker/traefik/config/traefik.yml)
+/////////////////////////////////////////////////////////////////////
+
+local.file_match "traefik_access" {
+	path_targets = [{"__path__" = "/var/log/traefik/access/access.log", "job" = "traefik"}]
+}
+
+loki.source.file "traefik_access" {
+	targets    = local.file_match.traefik_access.targets
+	forward_to = [loki.process.traefik_access.receiver]
+	// On first start, skip what is already in the file (older lines lack the Cf-Connecting-Ip header). After that the
+	// read position is kept in storage/grafana-alloy, and truncating the file (as Traefik's host setup describes) is
+	// detected and followed.
+	tail_from_end = true
+}
+
+loki.process "traefik_access" {
+	forward_to = [loki.write.loki.receiver]
+
+	stage.json {
+		expressions = {
+			start_utc    = "StartUTC",
+			service_name = "ServiceName",
+			status       = "DownstreamStatus",
+			client_host  = "ClientHost",
+			cf_ip        = `"request_Cf-Connecting-Ip"`,
+		}
+	}
+
+	// Use the request's start time rather than the time Alloy read the line
+	stage.timestamp {
+		source = "start_utc"
+		format = "RFC3339Nano"
+	}
+
+	// The visitor's IP. Cloudflare's Cf-Connecting-Ip can't be set by the client; ClientHost is Traefik's fallback for
+	// requests that didn't come through Cloudflare (it holds the whole X-Forwarded-For list when there is one, and the
+	// last entry is the one added by the closest proxy)
+	stage.template {
+		source   = "client_ip"
+		template = `{{ if .cf_ip }}{{ .cf_ip }}{{ else }}{{ regexReplaceAll ".*,\\s*" .client_host "" }}{{ end }}`
+	}
+
+	// 'emby@redis' -> 'emby'; requests no router matched have no service
+	stage.template {
+		source   = "service"
+		template = `{{ if .service_name }}{{ regexReplaceAll "@.*$" .service_name "" }}{{ else }}unmatched{{ end }}`
+	}
+
+	// 404 -> '4xx'
+	stage.template {
+		source   = "status_class"
+		template = `{{ regexReplaceAll "^(\\d)\\d\\d$" .status "${1}xx" }}`
+	}
+
+	stage.geoip {
+		source  = "client_ip"
+		db      = "/geoip/GeoLite2-City.mmdb"
+		db_type = "city"
+	}
+
+	stage.labels {
+		values = {
+			service      = "",
+			status_class = "",
+		}
+	}
+
+	stage.structured_metadata {
+		values = {
+			client_ip                = "",
+			geoip_city_name          = "",
+			geoip_country_name       = "",
+			geoip_country_code       = "",
+			geoip_location_latitude  = "",
+			geoip_location_longitude = "",
+		}
+	}
+
+	stage.label_drop {
+		values = ["filename"]
+	}
+}
+
+/////////////////////////////////////////////////////////////////////
+// Authelia failed logins, read from its container logs
+/////////////////////////////////////////////////////////////////////
+
+// Through the Docker API because Authelia's own log file is created 0600 (only Authelia's user can read it)
+discovery.docker "authelia" {
+	host = "unix:///var/run/docker.sock"
+
+	filter {
+		name   = "label"
+		values = ["com.docker.compose.service=authelia"]
+	}
+}
+
+loki.source.docker "authelia" {
+	host       = "unix:///var/run/docker.sock"
+	targets    = discovery.docker.authelia.targets
+	labels     = {"job" = "authelia"}
+	forward_to = [loki.process.authelia.receiver]
+}
+
+loki.process "authelia" {
+	forward_to = [loki.write.loki.receiver]
+
+	// Only failed login attempts are kept: everything else is already in Dozzle, and successful logins are only logged
+	// at debug level. Covers 'Unsuccessful 1FA authentication attempt by user ...' and the 2FA equivalents
+	stage.match {
+		selector            = `{job="authelia"} !~ "Unsuccessful .*authentication attempt by user"`
+		action              = "drop"
+		drop_counter_reason = "not_a_failed_login"
+	}
+
+	// Authelia's text log format is logfmt: time="..." level=error msg="..." remote_ip=...
+	stage.logfmt {
+		mapping = {
+			msg       = "",
+			remote_ip = "",
+		}
+	}
+
+	stage.regex {
+		source     = "msg"
+		expression = `by user '(?P<user>[^']*)'`
+	}
+
+	stage.template {
+		source   = "client_ip"
+		template = `{{ .remote_ip }}`
+	}
+
+	stage.geoip {
+		source  = "client_ip"
+		db      = "/geoip/GeoLite2-City.mmdb"
+		db_type = "city"
+	}
+
+	stage.structured_metadata {
+		values = {
+			user                     = "",
+			client_ip                = "",
+			geoip_city_name          = "",
+			geoip_country_name       = "",
+			geoip_country_code       = "",
+			geoip_location_latitude  = "",
+			geoip_location_longitude = "",
+		}
+	}
+}

@@ -4,6 +4,7 @@ include:
   - ./compose/autokuma-ser.yml
   - ./compose/dash-ser.yml
   - ./compose/dozzle.yml
+  - ./compose/grafana.yml
   - ./compose/homarr.yml
   - ./compose/lldap.yml
   - ./compose/netalert.yml

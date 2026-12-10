@@ -1,0 +1,12 @@
+# https://grafana.com/docs/grafana/latest/administration/provisioning/#dashboards
+# Dashboards are files in git (docker/grafana/config/dashboards/), so the UI can't save over them: to change one, edit
+# it in the UI, export it as JSON ("Export" > "Export as JSON") and replace the file.
+apiVersion: 1
+
+providers:
+  - name: home-theatre
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana-dashboards

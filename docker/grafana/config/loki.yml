@@ -1,0 +1,62 @@
+# Loki 3.x, single-binary ("monolithic") mode on the local filesystem, as in Loki's own local config:
+# https://grafana.com/docs/loki/latest/configure/examples/configuration-examples/
+# Everything Loki writes lives under /loki (storage/grafana-loki/data on the host).
+
+auth_enabled: false  # Single tenant; Loki is only reachable on the internal grafana-internal network
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h  # Required for retention
+
+# Repeated dashboard refreshes reuse already-computed results for the older parts of a time range
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 100
+
+limits_config:
+  # 13 months, so a month can be compared with the same month a year earlier. Enforced by the compactor below:
+  # https://grafana.com/docs/loki/latest/operations/storage/retention/
+  retention_period: 9504h  # 396 days
+  allow_structured_metadata: true  # Client IP and GeoIP fields are stored as structured metadata, not labels
+  volume_enabled: true  # Used by Grafana's Logs Drilldown
+  # Per-IP and per-city panels return more series than the 500 default
+  max_query_series: 5000
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: filesystem
+
+ruler:
+  enable_api: false
+
+analytics:
+  reporting_enabled: false

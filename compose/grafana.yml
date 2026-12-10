@@ -165,7 +165,7 @@ services:
     image: grafana/alloy:v1.22.0  # https://github.com/grafana/alloy/releases
     container_name: grafana-alloy
     hostname: grafana-alloy
-    command: [ "run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data", "--disable-reporting" ]
+    command: [ "run", "/etc/alloy/config.alloy", "--storage.path=/alloy-data", "--disable-reporting" ]
     cap_drop:
       - ALL
     depends_on:
@@ -211,7 +211,7 @@ services:
       # Docker socket mount from host system
       - "${DOCKER_SOCKET}:/var/run/docker.sock"
       # Persistent volumes (read positions, so a restart neither re-sends nor skips lines)
-      - ../storage/grafana-alloy/data/:/var/lib/alloy/data/
+      - ../storage/grafana-alloy/data/:/alloy-data/
       - ../storage/grafana-geoip/data/:/geoip/:ro
       - ../storage/traefik/logs/access/:/var/log/traefik/access/:ro
 

@@ -1,0 +1,35 @@
+# Closes any connection to the websecure entrypoint (443) that does not start with a TLS handshake.
+#
+# WHY. A Traefik entrypoint serves HTTPS and plain HTTP on the same port: it peeks at the first bytes and hands
+# non-TLS connections to the non-TLS routers. There are none here (every router is TLS, and websecure.http.tls in
+# traefik.yml makes that the default), so plaintext got Traefik's own 404 - but it got an answer, and it never touched
+# Cloudflare Authenticated Origin Pulls (config_tls.yml), which only applies to the TLS handshake. Internet-wide
+# scanners hit this constantly ('GET http://<origin IP>:443/' -> 404, the 'unmatched' service in Grafana).
+#
+# HOW. A non-TLS TCP router with HostSNI(`*`) takes every non-TLS connection on the entrypoint ahead of the HTTP
+# routers; TLS connections are unaffected and still reach the HTTPS routers. The ipAllowList allows only an address
+# no client can have, so the connection is closed with no response at all. The backend address is never dialled.
+#
+# VISIBILITY. Rejected connections no longer reach the access log (so no longer the Grafana dashboard). Traefik logs
+# each one at ERR instead: 'Connection from <ip>:<port> rejected ... middlewareName=reject-plaintext@file'.
+tcp:
+  routers:
+    reject-plaintext:
+      rule: "HostSNI(`*`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - reject-plaintext
+      service: reject-plaintext
+
+  middlewares:
+    reject-plaintext:
+      ipAllowList:
+        sourceRange:
+          - "255.255.255.255/32"  # The broadcast address: never a connection's source, so nothing is allowed
+
+  services:
+    reject-plaintext:
+      loadBalancer:
+        servers:
+          - address: "127.0.0.1:1"  # Required by the router; unreachable, and never used as the middleware rejects first

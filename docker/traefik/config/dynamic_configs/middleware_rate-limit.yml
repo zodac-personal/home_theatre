@@ -14,6 +14,6 @@ http:
     rate-limit:
       rateLimit:
         average: 100
-        burst: 50
+        burst: 300  # One fresh page load can be 270+ requests (Tandoor), most reaching the origin when Cloudflare's cache is stale
         sourceCriterion:
           requestHeaderName: Cf-Connecting-Ip

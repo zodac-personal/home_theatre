@@ -32,7 +32,7 @@ not replace thinking about this on every edit.
 | [`compose-hardening.md`](reference/compose-hardening.md) | Add a new service to any `compose/*.yml`, or touch an existing service's security settings (caps, user, networks, volumes, limits) |
 | [`reverse-proxy-and-auth.md`](reference/reverse-proxy-and-auth.md) | Expose a service through Traefik, or edit `docker/authelia/config/configuration.yml` |
 | [`upgrades.md`](reference/upgrades.md) | Bump a pinned image version, or do a DB major-version upgrade |
-| [`ci-and-linting.md`](reference/ci-and-linting.md) | Edit a Dockerfile, edit `README.md`, or touch the GitHub workflows |
+| [`ci-and-linting.md`](reference/ci-and-linting.md) | Edit `README.md`, add a custom Dockerfile, or touch the GitHub workflows |
 
 ## Security backlog
 

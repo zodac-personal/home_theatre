@@ -182,7 +182,7 @@ Authelia.
 ### 12. Discord webhook baked into an image layer
 
 - [x] Resolved (2026-12-17): NetAlertX was removed, and its Dockerfile with it.
-- [ ] Delete the old webhook in Discord: it can still be read from any NetAlertX image left on SER.
+- [x] Deleted the old webhook in Discord (2026-12-17), so the copy in any leftover NetAlertX image no longer works.
 
 ----
 
@@ -248,9 +248,7 @@ Authelia.
 - [x] **`deploy-docker-certs.sh:53` binds dockerd to `0.0.0.0:2376`.** Resolved (2026-12-03): Dozzle moved to agents
   and both cert scripts were deleted. On 2026-12-04 the dockerd override, the server certs and the CA/client certs
   were removed from every host, and Oracle's 2376 security-list rule was deleted, so nothing listens on 2376.
-- [ ] **`.github/workflows/docker.yml:50`** passes `-Dsonar.token=` on the command line, where it lands in process
-  args and shell history on the runner. The `SONAR_TOKEN` env var on line 40 is already set and is all the scanner
-  needs.
+- [x] **SonarQube token passed on the command line in CI.** Resolved (2026-12-17): the `docker.yml` workflow was removed.
 - [x] **`compose/lldap.yml` has no healthcheck** while `compose/authelia.yml:24-25` does
   `depends_on: lldap: condition: service_healthy`. Resolved (2026-11-19): the `-alpine-rootless` image ships a
   `HEALTHCHECK` (`/app/lldap healthcheck`, tests LDAP + GraphQL), which satisfies the `depends_on`

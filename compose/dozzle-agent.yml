@@ -7,7 +7,7 @@ services:
 
   # Dozzle agent for the Main host's containers. The hub on SER (compose/dozzle.yml) connects to it on 7007
   dozzle-agent:
-    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
+    image: amir20/dozzle:v11.6.2-alpine  # https://github.com/amir20/dozzle/releases
     container_name: dozzle-agent
     hostname: dozzle-agent
     command: agent

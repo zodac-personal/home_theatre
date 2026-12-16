@@ -12,7 +12,7 @@ services:
   # Static code analysis tool
   sonarqube:
     # Don't jump to latest version, must upgrade incrementally
-    image: sonarqube:26.10.0.133078-community  # https://hub.docker.com/_/sonarqube/tags?name=-community
+    image: sonarqube:26.12.0.136340-community  # https://hub.docker.com/_/sonarqube/tags?name=-community
     container_name: sonarqube
     hostname: sonarqube
     cap_drop:
@@ -72,6 +72,7 @@ services:
       - ../storage/sonarqube/temp/:/opt/sonarqube/temp/
 
   # Database for SonarQube
+  # TODO: PostgreSQL 19 not supported yet
   sonarqube-db:
     image: postgres:18.6-alpine  # https://hub.docker.com/_/postgres
     container_name: sonarqube-db

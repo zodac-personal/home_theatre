@@ -2,7 +2,7 @@ services:
 
   # Discord bot for requests
   doplarr:
-    image: ghcr.io/activexray/doplarr_rs:v4.6.0  # https://github.com/activexray/doplarr_rs/releases
+    image: ghcr.io/activexray/doplarr_rs:v4.7.0  # https://github.com/activexray/doplarr_rs/releases
     container_name: doplarr
     hostname: doplarr
     cap_add:

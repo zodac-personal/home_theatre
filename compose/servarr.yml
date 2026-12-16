@@ -7,7 +7,7 @@ services:
 
   # Movie Manager
   radarr:
-    image: linuxserver/radarr:7.1.0-nightly  # https://hub.docker.com/r/linuxserver/radarr/tags?name=nightly
+    image: linuxserver/radarr:7.1.2-nightly  # https://hub.docker.com/r/linuxserver/radarr/tags?name=nightly
     container_name: radarr
     hostname: radarr
     cap_add:
@@ -155,6 +155,7 @@ services:
 
   # Quality profile manager for radarr/sonarr
   recyclarr:
+    # TODO: Upgrade to v9.0.0 https://recyclarr.dev/guide/upgrade-guide/v9.0/
     image: ghcr.io/recyclarr/recyclarr:8.8.1 # https://github.com/recyclarr/recyclarr/releases
     container_name: recyclarr
     hostname: recyclarr
@@ -209,7 +210,7 @@ services:
 
   # Music manager
   lidarr:
-    image: linuxserver/lidarr:3.2.0-nightly  # https://hub.docker.com/r/linuxserver/lidarr/tags?name=nightly
+    image: linuxserver/lidarr:4.0.0-nightly  # https://hub.docker.com/r/linuxserver/lidarr/tags?name=nightly
     container_name: lidarr
     hostname: lidarr
     cap_add:
@@ -337,7 +338,7 @@ services:
 
   # Downloaded archive extractor
   unpackerr:
-    image: golift/unpackerr:1.1.0  # https://hub.docker.com/r/golift/unpackerr/tags
+    image: golift/unpackerr:1.1.1  # https://hub.docker.com/r/golift/unpackerr/tags
     container_name: unpackerr
     hostname: unpackerr
     cap_drop:

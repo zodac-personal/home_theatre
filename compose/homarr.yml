@@ -7,7 +7,7 @@ services:
 
   # Homepage
   homarr:
-    image: ghcr.io/homarr-labs/homarr:v2.15.0  # https://github.com/homarr-labs/homarr/releases
+    image: ghcr.io/homarr-labs/homarr:v2.16.0  # https://github.com/homarr-labs/homarr/releases
     container_name: homarr
     hostname: homarr
     cap_add:
@@ -60,6 +60,7 @@ services:
       traefik.http.routers.homarr.entrypoints: "websecure"
       traefik.http.routers.homarr.tls: "true"
       traefik.http.routers.homarr.middlewares: "no-forward-auth@file"
+      traefik.http.services.homarr.loadbalancer.server.port: "7575"
       # Monitor config
       kuma.homarr.http.name: "Homarr (HomePage)"
       kuma.homarr.http.url: "${HOMARR_MONITOR_URL:?[homarr] Monitor URL missing}"

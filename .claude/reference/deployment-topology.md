@@ -18,8 +18,9 @@ Each root compose file is just an `include:` list of per-service files from `com
 - **`docker-compose-oracle.yml`** — a separate, minimal Traefik instance plus Uptime Kuma (and a Dozzle agent) on
   an Oracle Cloud VPS, deliberately outside the home network. Its purpose: serve `monitor.${DOMAIN_NAME}` as a status page
   that's still reachable if the home internet connection (or the SER host itself) goes down — monitoring
-  that lives on the thing being monitored is useless exactly when you need it. It intentionally does **not**
-  share the main Traefik's hardening (see `.claude/SECURITY_TODO.md` item 8) — don't assume config parity
+  that lives on the thing being monitored is useless exactly when you need it. It shares
+  SER's `config_tls.yml` and `config_certs.yml`, but not its middlewares (see `.claude/SECURITY_TODO.md` item 8) —
+  don't assume config parity
   between `docker/traefik/config/traefik.yml` and `docker/traefik/config/traefik-oracle.yml`. Unlike Main/SER,
   Oracle's Traefik has **no Docker socket and no Docker provider**: routes for Oracle services are written as
   files in `docker/traefik/config/dynamic_configs_oracle/`, and Traefik labels on Oracle containers are ignored.

@@ -7,7 +7,8 @@ services:
 
   # Reverse proxy
   traefik-oracle:
-    image: traefik:v3.7.17  # https://github.com/traefik/traefik/releases
+    # TODO: https://doc.traefik.io/traefik/v3.8/migrate/v3/#v380 https://doc.traefik.io/traefik/v3.8/migrate/v3/#v382 migrate to v3.8.0 then upgrade to v3.8.2
+    image: traefik:v3.7.22  # https://github.com/traefik/traefik/releases
     container_name: traefik-oracle
     hostname: traefik-oracle
     command: --configFile=/config/traefik-oracle.yml
@@ -47,6 +48,13 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev
     # Dedicated ID 2000 (same on every host, no host account): the host's login user has sudo/docker access.
     # Host setup, from the repo root on Oracle:
+    #   One-off, the Authenticated Origin Pulls CA. Must exist BEFORE the container is created: Docker makes an empty
+    #   directory in place of a missing file, and Traefik then refuses every TLS connection:
+    #     curl -o docker/traefik/certs/cloudflare_origin_pull_ca.pem  https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
+    #   One-off, and again whenever the origin cert is re-issued (Traefik can't serve it without read access):
+    #     sudo chgrp 2000 docker/traefik/certs/cloudflare_origin_key.pem
+    #     sudo chmod 640 docker/traefik/certs/cloudflare_origin_key.pem
+    #     sudo chmod 644 docker/traefik/certs/cloudflare_origin_cert.pem docker/traefik/certs/cloudflare_origin_pull_ca.pem
     #   One-off, access log ownership:
     #     sudo chown -R 2000:2000 storage/traefik-oracle/logs
     #     sudo find storage/traefik-oracle/logs -type d -exec chmod 750 {} + && sudo find storage/traefik-oracle/logs -type f -exec chmod 640 {} +
@@ -57,8 +65,14 @@ services:
     volumes:
       # Volume mounts from host system
       - ../docker/traefik/config/traefik-oracle.yml:/config/traefik-oracle.yml:ro
-      - ../docker/traefik/config/dynamic_configs_oracle/:/dynamic_configs:ro
+      # Traefik loads subdirectories of /dynamic_configs but doesn't watch them: restart it after changing any of these
+      - ../docker/traefik/config/dynamic_configs_oracle/:/dynamic_configs/oracle/:ro
+      # Shared with SER, so both instances enforce the same TLS policy and serve the same origin certificate
+      - ../docker/traefik/config/dynamic_configs/config_certs.yml:/dynamic_configs/shared/config_certs.yml:ro
+      - ../docker/traefik/config/dynamic_configs/config_tls.yml:/dynamic_configs/shared/config_tls.yml:ro
       - ../docker/traefik/certs/cloudflare_origin_cert.pem:/etc/certs/cloudflare_origin_cert.pem:ro
       - ../docker/traefik/certs/cloudflare_origin_key.pem:/etc/certs/cloudflare_origin_key.pem:ro
+      # CA for Authenticated Origin Pulls - see config_tls.yml. Not in git, see the host setup above
+      - ../docker/traefik/certs/cloudflare_origin_pull_ca.pem:/etc/certs/cloudflare_origin_pull_ca.pem:ro
       # Persistent volumes
       - ../storage/traefik-oracle/logs/access/:/var/log/traefik/access/

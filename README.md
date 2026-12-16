@@ -243,7 +243,12 @@ docker compose -f docker-compose-ser.yml down authelia authelia-cache authelia-d
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `authelia-db`.
-Next, delete the storage for `authelia-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `authelia-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/authelia-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Authelia containers:
 
@@ -263,7 +268,12 @@ docker compose down diurnal diurnal-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `diurnal-db`.
-Next, delete the storage for `diurnal-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `diurnal-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/diurnal-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Authelia containers:
 
@@ -303,7 +313,12 @@ docker compose down jellystat jellystat-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `jellystat-db`.
-Next, delete the storage for `jellystat-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `jellystat-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/jellystat-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Jellystat containers:
 
@@ -323,7 +338,12 @@ docker compose down linkwarden linkwarden-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `linkwarden-db`.
-Next, delete the storage for `linkwarden-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `linkwarden-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/linkwarden-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Linkwarden containers:
 
@@ -343,7 +363,12 @@ docker compose -f docker-compose-ser.yml down lldap lldap-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `lldap-db`.
-Next, delete the storage for `lldap-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `lldap-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/lldap-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining LLDAP containers:
 
@@ -416,7 +441,12 @@ docker compose down sonarqube sonarqube-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `sonarqube-db`.
-Next, delete the storage for `sonarqube-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `sonarqube-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/sonarqube-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining SonarQube containers:
 
@@ -436,7 +466,12 @@ docker compose -f docker-compose-ser.yml down speedtest speedtest-db
 ```
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `speedtest-db`.
-Next, delete the storage for `speedtest-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `speedtest-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 999 -g 999 ./storage/speedtest-db/
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining SpeedTest containers:
 
@@ -477,7 +512,7 @@ docker compose up --build -d tandoor
 
 ```shell
 # Take backups
-docker compose exec diurnal-db pg_dump -U ${DIURNAL_DB_USER} -d ${DIURNAL_DB_NAME} -cC > backup_diurnal.dump
+docker compose exec -T diurnal-db pg_dump -U ${DIURNAL_DB_USER} -d ${DIURNAL_DB_NAME} -Fc > backup_diurnal.dump
 docker compose exec jellystat-db pg_dump -U ${JELLYSTAT_DB_USER} -d ${JELLYSTAT_DB_NAME} -cC > backup_jellystat.sql
 docker compose exec linkwarden-db pg_dump -U ${LINKWARDEN_DB_USER} -d ${LINKWARDEN_DB_NAME} -cC > backup_linkwarden.sql
 docker compose exec reitti-db pg_dump -U ${REITTI_DB_USER} -d ${REITTI_DB_NAME} -cC > backup_reitti.sql
@@ -490,6 +525,7 @@ docker compose down diurnal diurnal-db jellystat jellystat-db linkwarden linkwar
 
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/diurnal-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
+sudo install -d -o 999 -g 999 ./storage/diurnal-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/sonarqube-db/
 sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/
 sudo install -d -o 2215 -g 2215 ./storage/romm-db/
 docker compose pull
@@ -499,12 +535,12 @@ docker compose up --build -d diurnal-db jellystat-db linkwarden-db reitti-db rom
 
 # Restore backups
 docker compose exec -T diurnal-db pg_restore -U ${DIURNAL_DB_USER} -d ${DIURNAL_DB_NAME} --clean --if-exists --exit-on-error < backup_diurnal.dump
-cat backup_jellystat.sql | docker compose exec -T jellystat-db psql -U ${JELLYSTAT_DB_USER}
-cat backup_linkwarden.sql | docker compose exec -T linkwarden-db psql -U ${LINKWARDEN_DB_USER}
-cat backup_reitti.sql | docker compose exec -T reitti-db psql -U ${REITTI_DB_USER}
-cat backup_romm.sql | docker compose exec -T romm-db psql -U ${ROMM_DB_USER}
-cat backup_sonarqube.sql | docker compose exec -T sonarqube-db psql -U ${SONARQUBE_DB_USER}
-cat backup_tandoor.sql | docker compose exec -T tandoor-db psql -U ${TANDOOR_DB_USER}
+cat backup_jellystat.sql | docker compose exec -T jellystat-db psql -U ${JELLYSTAT_DB_USER} -d postgres
+cat backup_linkwarden.sql | docker compose exec -T linkwarden-db psql -U ${LINKWARDEN_DB_USER} -d postgres
+cat backup_reitti.sql | docker compose exec -T reitti-db psql -U ${REITTI_DB_USER} -d postgres
+cat backup_romm.sql | docker compose exec -T romm-db psql -U ${ROMM_DB_USER} -d postgres
+cat backup_sonarqube.sql | docker compose exec -T sonarqube-db psql -U ${SONARQUBE_DB_USER} -d postgres
+cat backup_tandoor.sql | docker compose exec -T tandoor-db psql -U ${TANDOOR_DB_USER} -d postgres
 
 # Start services
 docker compose up --build -d diurnal jellystat linkwarden reitti reitti-cache reitti-tile-cache romm romm-cache sonarqube tandoor
@@ -523,15 +559,16 @@ docker compose -f docker-compose-ser.yml down authelia authelia-cache authelia-d
 
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/authelia-db/ ./storage/lldap-db/ ./storage/speedtest-db/
+sudo install -d -o 999 -g 999 ./storage/authelia-db/ ./storage/lldap-db/ ./storage/speedtest-db/
 docker compose -f docker-compose-ser.yml pull
 
 # Start DB containers
 docker compose -f docker-compose-ser.yml up --build -d authelia-db lldap-db speedtest-db --wait
 
 # Restore backups
-cat backup_authelia.sql | docker compose -f docker-compose-ser.yml exec -T authelia-db psql -U ${AUTHELIA_DB_USER}
-cat backup_lldap.sql | docker compose -f docker-compose-ser.yml exec -T lldap-db psql -U ${LLDAP_DB_USER}
-cat backup_speedtest.sql | docker compose -f docker-compose-ser.yml exec -T speedtest-db psql -U ${SPEEDTEST_DB_USER}
+cat backup_authelia.sql | docker compose -f docker-compose-ser.yml exec -T authelia-db psql -U ${AUTHELIA_DB_USER} -d postgres
+cat backup_lldap.sql | docker compose -f docker-compose-ser.yml exec -T lldap-db psql -U ${LLDAP_DB_USER} -d postgres
+cat backup_speedtest.sql | docker compose -f docker-compose-ser.yml exec -T speedtest-db psql -U ${SPEEDTEST_DB_USER} -d postgres
 
 # Start services
 docker compose -f docker-compose-ser.yml up --build -d authelia authelia-cache lldap speedtest
@@ -704,8 +741,8 @@ never enters the repo.
 
 Without it, everything Cloudflare provides - WAF, the rate limiting keyed on `Cf-Connecting-Ip`, DDoS
 handling - is bypassed by anyone who learns the origin IP and connects directly with the right SNI.
-`config_tls.yml` requires a client certificate signed by Cloudflare's origin-pull CA. Fetch the CA on the
-reverse proxy host (it is not in git, as `certs/` is gitignored):
+`config_tls.yml` requires a client certificate signed by Cloudflare's origin-pull CA. Both Traefik instances use
+it, so fetch the CA on the reverse proxy host and on Oracle (it is not in git, as `certs/` is gitignored):
 
 ```bash
 curl -o docker/traefik/certs/cloudflare_origin_pull_ca.pem \

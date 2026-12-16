@@ -7,7 +7,7 @@ services:
 
   # Monitoring and alerting
   uptime-kuma:
-    image: louislam/uptime-kuma:2.5.8-rootless  # https://github.com/louislam/uptime-kuma/releases
+    image: louislam/uptime-kuma:2.5.13-rootless  # https://github.com/louislam/uptime-kuma/releases
     container_name: uptime-kuma
     hostname: uptime-kuma
     cap_drop:
@@ -35,8 +35,8 @@ services:
         max-file: "3"
     networks:
       - uptime-kuma
-    ports:
-      - "${UPTIME_KUMA_PORT:?[uptime-kuma] Port missing}:${UPTIME_KUMA_PORT:?[uptime-kuma] Port missing}"
+    # No published port: this host is on the internet, and a direct port would skip Traefik's TLS and Cloudflare-only
+    # check. Traefik reaches it over the uptime-kuma network.
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

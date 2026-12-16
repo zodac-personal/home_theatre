@@ -11,7 +11,7 @@ services:
 
   # LDAP User-store
   lldap:
-    image: lldap/lldap:2026-09-22-alpine-rootless  # https://hub.docker.com/r/lldap/lldap/tags?name=-alpine | https://github.com/lldap/lldap/releases
+    image: lldap/lldap:v0.6.4-alpine-rootless  # https://hub.docker.com/r/lldap/lldap/tags?name=-alpine | https://github.com/lldap/lldap/releases
     container_name: lldap
     hostname: lldap
     cap_drop:
@@ -71,7 +71,7 @@ services:
       - ../storage/lldap/data/:/data/
 
   lldap-db:
-    image: postgres:18.6-alpine  # https://hub.docker.com/_/postgres
+    image: postgres:19.0-alpine  # https://hub.docker.com/_/postgres
     container_name: lldap-db
     hostname: lldap-db
     cap_drop:

@@ -106,25 +106,21 @@ unauthenticated.
 containers on every host with a Dozzle agent (SER, Main and Oracle). Combined with item 3, that is one password away from a remote
 kill switch.
 
-### 8. The Oracle stack has none of the main stack's protections
+### 8. The Oracle stack lacks some of the main stack's protections
 
 - [ ] `dozzle-agent` (Oracle, 2026-12-03) publishes `7007` on `0.0.0.0` so the hub on SER can reach it. It relies on the
   Oracle security list allowing 7007 from the home IP only, plus the agent's shared custom certificate (README
   "Dozzle"); if the home IP stops being static (`.claude/ipv6.md`), that allowlist needs revisiting.
-- [ ] Port `config_tls.yml` and `middleware_secure-headers.yml` (at minimum) to the Oracle deployment.
+- [x] `config_tls.yml` shared with the Oracle deployment (2026-12-16): TLS 1.3 only, post-quantum key exchange and
+  Authenticated Origin Pulls.
+- [ ] Port `middleware_secure-headers.yml` (at minimum) to the Oracle deployment.
 - [x] `aliasHeadersStrategy: delete` and the encoded backslash/null denial ported to `traefik-oracle.yml` (2026-11-20).
-- [ ] Reconsider publishing Uptime Kuma on `0.0.0.0` alongside 443.
-- [ ] Load the Cloudflare origin certificate. `compose/traefik-oracle.yml` mounts `cloudflare_origin_cert.pem`/`_key.pem`,
-  but nothing in `dynamic_configs_oracle/` references them (no equivalent of `config_certs.yml`), so `monitor.` is
-  served with Traefik's self-signed default — it only works because Cloudflare isn't in Full (strict) mode. Copying
-  `config_certs.yml` across fixes it; Traefik runs as `2000`, so the key must be readable by that ID first (same
-  host step as SER's, documented above `user:` in `compose/traefik.yml`).
+- [x] Uptime Kuma is no longer published on `0.0.0.0` alongside 443 (2026-12-16).
+- [x] Cloudflare origin certificate loaded on Oracle (2026-12-16), through SER's `config_certs.yml`. `monitor.` was served
+  with Traefik's self-signed default before, so Cloudflare can't have been in Full (strict) mode for it.
+- [ ] Once that is deployed, set Cloudflare's SSL mode to Full (strict).
 
-`docker/traefik/config/traefik-oracle.yml` now has a file provider, but pointed at its own
-`dynamic_configs_oracle/` (only the Uptime Kuma routes so far), so the deployment still gets no
-`config_tls.yml` (no TLS 1.3 floor, **no Authenticated Origin Pulls**), no `secure-headers`, no `rate-limit` and no
-`strip-auth-headers`. Its one public service, Uptime Kuma, is also published on
-`0.0.0.0:${UPTIME_KUMA_PORT}` (`compose/uptime-kuma.yml:39`).
+Oracle's one public service, Uptime Kuma, still gets no `secure-headers`, no `rate-limit` and no `strip-auth-headers`.
 
 ### 9. Full unauthenticated API bypass on the *arr apps
 

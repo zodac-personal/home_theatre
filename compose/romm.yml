@@ -11,7 +11,7 @@ services:
 
   # Video Game ROM Manager
   romm:
-    image: rommapp/romm:5.5.1  # https://github.com/rommapp/romm/releases
+    image: rommapp/romm:5.5.2  # https://github.com/rommapp/romm/releases
     container_name: romm
     hostname: romm
     cap_drop:
@@ -168,7 +168,7 @@ services:
   # server-to-server at http://romm-webstation:3000.
   # https://docs.romm.app/latest/using/emulator-streaming/ | https://romm-streaming.github.io/romm-broker/
   romm-webstation:
-    image: lscr.io/linuxserver/webstation:romm-v0.17.0-ls57  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
+    image: lscr.io/linuxserver/webstation:romm-v0.18.0-ls58  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation
     hostname: romm-webstation
     cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID
@@ -257,7 +257,7 @@ services:
   # Emulator streaming for RomM: retro platforms (PS1, PSP, DS, N64), so a retro session doesn't block a modern one.
   # Same image and settings as romm-webstation; only the subfolder, port, storage and limits differ.
   romm-webstation-retro:
-    image: lscr.io/linuxserver/webstation:romm-v0.17.0-ls57  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
+    image: lscr.io/linuxserver/webstation:romm-v0.18.0-ls58  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation-retro
     hostname: romm-webstation-retro
     cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID
@@ -342,7 +342,7 @@ services:
 
   # External cache for RomM (used due to an issue with the internal valkey)
   romm-cache:
-    image: valkey/valkey:9.2.1-alpine  # https://hub.docker.com/r/valkey/valkey
+    image: valkey/valkey:9.2.2-alpine  # https://hub.docker.com/r/valkey/valkey
     container_name: romm-cache
     hostname: romm-cache
     cap_drop:

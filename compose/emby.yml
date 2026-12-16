@@ -11,7 +11,7 @@ services:
 
   # Media Server
   emby:
-    image: emby/embyserver:4.11.0.22  # https://hub.docker.com/r/emby/embyserver/tags
+    image: emby/embyserver:4.11.0.24  # https://hub.docker.com/r/emby/embyserver/tags
     container_name: emby
     hostname: emby
     cap_add:
@@ -296,7 +296,7 @@ services:
 
   # Cache for Dispatcharr
   dispatcharr-cache:
-    image: valkey/valkey:9.2.1-alpine  # https://hub.docker.com/r/valkey/valkey
+    image: valkey/valkey:9.2.2-alpine  # https://hub.docker.com/r/valkey/valkey
     container_name: dispatcharr-cache
     hostname: dispatcharr-cache
     cap_drop:
@@ -338,7 +338,7 @@ services:
 
   # Custom channel maker
   tunarr:
-    image: chrisbenincasa/tunarr:2026.10.4  # https://github.com/chrisbenincasa/tunarr/releases
+    image: chrisbenincasa/tunarr:2026.11.3  # https://github.com/chrisbenincasa/tunarr/releases
     container_name: tunarr
     hostname: tunarr
     cap_add:

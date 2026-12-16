@@ -1,7 +1,16 @@
+# Used by both Traefik instances: SER, and Oracle (mounted by compose/traefik-oracle.yml).
+#
 # TLS 1.3 only. cipherSuites is deliberately absent: Go does not allow the TLS 1.3 suites to be configured
 # (they are fixed by the standard and negotiated by the runtime), so any cipherSuites list here would apply
 # only to TLS 1.2 and below - which minVersion has already ruled out. A list that looks like a policy but
 # enforces nothing is worse than no list.
+#
+# curvePreferences makes post-quantum key exchange mandatory. Without it, Go already offers and prefers
+# X25519MLKEM768, so this only adds refusing clients that lack it. Cloudflare, the only client clientAuth lets
+# in, offers it to origins by default (not on Enterprise plans):
+# https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-to-origin/
+# If every site starts returning a Cloudflare 525, remove the curvePreferences lines and restart Traefik: the
+# connection then falls back to a classical key exchange when needed.
 #
 # clientAuth below is Cloudflare Authenticated Origin Pulls. Without it, everything the edge provides -
 # the WAF, the rate limiting keyed on Cf-Connecting-Ip, the DDoS handling - is bypassed by anyone who
@@ -23,6 +32,8 @@ tls:
   options:
     default:
       minVersion: VersionTLS13
+      curvePreferences:
+        - X25519MLKEM768
       clientAuth:
         caFiles:
           - /etc/certs/cloudflare_origin_pull_ca.pem

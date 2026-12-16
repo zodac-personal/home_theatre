@@ -7,6 +7,7 @@ services:
 
   # Server performance monitor
   dash-ser:
+    # TODO: Override the name of the storage/HDDs, current ones are meaningless: https://github.com/MauriceNino/dashdot/issues/1090#issuecomment-4111157879
     image: mauricenino/dashdot:6.3.4  # https://github.com/MauriceNino/dashdot/releases
     container_name: dash-ser
     hostname: dash-ser
@@ -52,6 +53,7 @@ services:
       traefik.http.routers.dash-ser.entrypoints: "websecure"
       traefik.http.routers.dash-ser.tls: "true"
       traefik.http.routers.dash-ser.middlewares: "authelia-forward-auth@file"
+      traefik.http.services.dash-ser.loadbalancer.server.port: "3001"
       # Monitor config
       kuma.dash-ser.http.name: "Dash [SER] (Server Monitor)"
       kuma.dash-ser.http.url: "${DASH_SER_MONITOR_URL:?[dash-ser] Monitor URL missing}"

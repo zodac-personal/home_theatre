@@ -15,6 +15,12 @@ serversTransport:
     dialTimeout: 20s
     responseHeaderTimeout: 30s
     idleConnTimeout: 1m
+  # Traefik's own outgoing HTTPS connections: TLS 1.3 with post-quantum key exchange only. Plain HTTP backends (nearly all
+  # of them) are unaffected. An HTTPS backend without post-quantum support fails with a 5xx: give it its own
+  # serversTransport in the dynamic config rather than loosening this one.
+  minVersion: VersionTLS13
+  curvePreferences:
+    - X25519MLKEM768
 
 ################################################################
 # Logs - https://doc.traefik.io/traefik/observability/logs/
@@ -114,7 +120,15 @@ entryPoints:
 ################################################################
 
 providers:
-  # File provider only (docker/traefik/config/dynamic_configs_oracle/), so no Docker socket is needed.
+  # Makes sure config_tls.yml is loaded before anything is served. With the default (2s), Traefik can apply its first
+  # config before the file provider's arrives, so for a moment it uses its own TLS defaults (TLS 1.2, no client
+  # certificate) and logs a post-quantum warning about them: https://github.com/traefik/traefik/issues/14523
+  # The cost is that a burst of provider changes is applied one by one instead of grouped. Any other value brings the
+  # problem back. Once that issue is fixed, this can go.
+  providersThrottleDuration: 0s
+
+  # File provider only, so no Docker socket is needed: docker/traefik/config/dynamic_configs_oracle/, plus SER's
+  # config_certs.yml and config_tls.yml (mounts in compose/traefik-oracle.yml).
   # Oracle services are routed from files there, NOT from Docker labels.
   file:
     directory: /dynamic_configs

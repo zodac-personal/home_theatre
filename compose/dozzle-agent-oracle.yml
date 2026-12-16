@@ -10,7 +10,7 @@ services:
   #   - The Oracle Cloud security list must only allow TCP 7007 from the home network's public IP (README "Dozzle")
   #   - The agent only accepts a hub presenting the same custom certificate (never run with Dozzle's built-in one)
   dozzle-agent:
-    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
+    image: amir20/dozzle:v11.6.2-alpine  # https://github.com/amir20/dozzle/releases
     container_name: dozzle-agent
     hostname: dozzle-agent
     command: agent

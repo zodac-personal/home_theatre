@@ -14,7 +14,7 @@ services:
   # host group so the UI can merge logs across hosts. Container actions run on the agent of the host that owns the
   # container. See README "Dozzle" for the shared agent certificate.
   dozzle:
-    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
+    image: amir20/dozzle:v11.6.2-alpine  # https://github.com/amir20/dozzle/releases
     container_name: dozzle
     hostname: dozzle
     cap_drop:
@@ -59,6 +59,7 @@ services:
       traefik.http.routers.dozzle.entrypoints: "websecure"
       traefik.http.routers.dozzle.tls: "true"
       traefik.http.routers.dozzle.middlewares: "no-forward-auth@file"
+      traefik.http.services.dozzle.loadbalancer.server.port: "8080"
       # Redirect from 'logs' subdomain to 'log' subdomain
       traefik.http.routers.dozzle-redirect.rule: "Host(`logs.${DOMAIN_NAME}`)"
       traefik.http.routers.dozzle-redirect.entryPoints: "websecure"
@@ -102,7 +103,7 @@ services:
 
   # Dozzle agent for SER's own containers. Only reachable by the hub, over an internal network with no published port
   dozzle-agent-ser:
-    image: amir20/dozzle:v11.6.0-alpine  # https://github.com/amir20/dozzle/releases
+    image: amir20/dozzle:v11.6.2-alpine  # https://github.com/amir20/dozzle/releases
     container_name: dozzle-agent-ser
     hostname: dozzle-agent-ser
     command: agent

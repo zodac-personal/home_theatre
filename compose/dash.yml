@@ -7,6 +7,7 @@ services:
 
   # Server performance monitor
   dash:
+    # TODO: Override the name of the storage/HDDs, current ones are meaningless: https://github.com/MauriceNino/dashdot/issues/1090#issuecomment-4111157879
     image: mauricenino/dashdot:6.3.4  # https://github.com/MauriceNino/dashdot/releases
     container_name: dash
     hostname: dash
@@ -51,6 +52,7 @@ services:
       traefik.http.routers.dash.entrypoints: "websecure"
       traefik.http.routers.dash.tls: "true"
       traefik.http.routers.dash.middlewares: "authelia-forward-auth@file,dash-root-to-main@redis"
+      traefik.http.services.dash.loadbalancer.server.port: "4012"
       # Redirect from '/' path to '/dashboard'
       traefik.http.middlewares.dash-root-to-main.redirectregex.regex: "^https?://dash\\.${DOMAIN_NAME}/?$"
       traefik.http.middlewares.dash-root-to-main.redirectregex.replacement: "https://dash.${DOMAIN_NAME}/main"

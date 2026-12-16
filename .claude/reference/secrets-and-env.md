@@ -29,7 +29,7 @@ POSTGRES_PASSWORD: "${TANDOOR_DB_PASSWORD:?[tandoor] Database password missing}"
 This fails `docker compose up` fast with a clear error instead of starting the container misconfigured
 (e.g. Postgres with an empty password). Follow this pattern for any new required variable — the `[service]`
 prefix matters when several services fail at once. Variables with a sensible default use `${VAR:-default}`
-instead (e.g. `AUTHELIA_EXTERNAL_PORT:-9091`).
+instead (e.g. `AUTHELIA_INTERNAL_PORT:-9091`).
 
 ## Keeping secrets out of `docker inspect` / process listings
 

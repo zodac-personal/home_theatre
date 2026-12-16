@@ -22,6 +22,7 @@ networks:
 services:
 
   # Dashboards
+  # TODO: Filter OwnTracks POSTs, and tandoor bulk GETs
   grafana:
     image: grafana/grafana:13.4.0  # https://github.com/grafana/grafana/releases
     container_name: grafana
@@ -41,45 +42,41 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      GF_SERVER_ROOT_URL: "https://access.${DOMAIN_NAME:?[grafana] Domain name missing}"
-      GF_LOG_MODE: "console"  # Docker's json-file driver owns the logs, so nothing is written to /var/log/grafana
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Application config
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
-      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana-dashboards/traefik-traffic.json"
-      # Grafana otherwise downloads and auto-updates a list of plugins from grafana.com on every start, outside the
-      # pinned image version. The Loki data source and every panel used here ship with the image.
-      GF_PLUGINS_PREINSTALL_DISABLED: "true"
-      # Built-in admin: unusable through the UI (login form and basic auth are off), kept only as a break-glass account
-      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?[grafana] Admin password missing}"
-      GF_SECURITY_COOKIE_SECURE: "true"
-      # Traefik's secure-headers@file already sends "X-XSS-Protection: 0"; Grafana's own value is deprecated
-      GF_SECURITY_X_XSS_PROTECTION: "false"
-      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_LOG_MODE: "console"  # Docker's json-file driver owns the logs, so nothing is written to /var/log/grafana
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"  # Otherwise Grafana downloads and auto-updates a list of plugins from grafana.com on every start
+      GF_SERVER_ROOT_URL: "https://access.${DOMAIN_NAME:?[grafana] Domain name missing}"
+      # Auth config
       GF_AUTH_BASIC_ENABLED: "false"
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
-      GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
       GF_AUTH_SIGNOUT_REDIRECT_URL: "https://auth.${DOMAIN_NAME}/logout"  # Also ends the Authelia session on logout
-      # Authentication config (OIDC via Authelia, see the 'Grafana OIDC' client), per Authelia's Grafana guide:
-      # https://www.authelia.com/integration/openid-connect/clients/grafana/
-      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
-      GF_AUTH_GENERIC_OAUTH_NAME: "Authelia"
-      GF_AUTH_GENERIC_OAUTH_ICON: "signin"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?[grafana] Admin password missing}"  # Break-glass account
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_X_XSS_PROTECTION: "false"  # Traefik's secure-headers@file already sends "X-XSS-Protection: 0"; Grafana's own value is deprecated
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # OIDC config
+      GF_AUTH_GENERIC_OAUTH_API_URL: "https://auth.${DOMAIN_NAME}/api/oidc/userinfo"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: "https://auth.${DOMAIN_NAME}/api/oidc/authorization"
+      GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTH_STYLE: "InHeader"
       GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "${GRAFANA_OIDC_CLIENT_ID:?[grafana] OIDC client ID missing}"
       GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "${GRAFANA_OIDC_CLIENT_SECRET:?[grafana] OIDC client secret missing}"
-      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email groups"
       GF_AUTH_GENERIC_OAUTH_EMPTY_SCOPES: "false"
-      GF_AUTH_GENERIC_OAUTH_AUTH_URL: "https://auth.${DOMAIN_NAME}/api/oidc/authorization"
-      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: "https://auth.${DOMAIN_NAME}/api/oidc/token"
-      GF_AUTH_GENERIC_OAUTH_API_URL: "https://auth.${DOMAIN_NAME}/api/oidc/userinfo"
-      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: "preferred_username"
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
       GF_AUTH_GENERIC_OAUTH_GROUPS_ATTRIBUTE_PATH: "groups"
+      GF_AUTH_GENERIC_OAUTH_ICON: "signin"
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: "preferred_username"
+      GF_AUTH_GENERIC_OAUTH_NAME: "Authelia"
       GF_AUTH_GENERIC_OAUTH_NAME_ATTRIBUTE_PATH: "name"
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(groups[*], 'grafana_admins') && 'Admin' || 'Viewer'"  # 'grafana_admins' can edit; 'grafana_users' can only view
+      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email groups"
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: "https://auth.${DOMAIN_NAME}/api/oidc/token"
       GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
-      GF_AUTH_GENERIC_OAUTH_AUTH_STYLE: "InHeader"
-      # 'grafana_admins' can edit; 'grafana_users' (the only other group the 'grafana' policy lets in) can only view
-      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(groups[*], 'grafana_admins') && 'Admin' || 'Viewer'"
     healthcheck:
       interval: 30s
       retries: 3
@@ -168,7 +165,7 @@ services:
 
   # Log collector
   grafana-alloy:
-    image: grafana/alloy:v1.22.0  # https://github.com/grafana/alloy/releases
+    image: grafana/alloy:v1.22.1  # https://github.com/grafana/alloy/releases
     container_name: grafana-alloy
     hostname: grafana-alloy
     command: [ "run", "/etc/alloy/config.alloy", "--storage.path=/alloy-data", "--disable-reporting" ]
@@ -186,7 +183,9 @@ services:
           memory: "256M"
           pids: 128
     environment:
+      # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+      # Filtering config
       HOME_IP_PREFIXES: "${HOME_IP_PREFIXES:-}"  # Tags your own traffic as origin=home, see config.alloy
     group_add:
       - "989"   # `getent group docker`: reads Authelia's container logs through the Docker API
@@ -239,10 +238,9 @@ services:
     environment:
       # Free GeoLite account: https://www.maxmind.com/en/geolite2/signup, then "Manage License Keys"
       GEOIPUPDATE_ACCOUNT_ID: "${GEOIPUPDATE_ACCOUNT_ID:?[grafana-geoip] MaxMind account ID missing}"
-      GEOIPUPDATE_LICENSE_KEY: "${GEOIPUPDATE_LICENSE_KEY:?[grafana-geoip] MaxMind license key missing}"
       GEOIPUPDATE_EDITION_IDS: "GeoLite2-City"
       GEOIPUPDATE_FREQUENCY: "72"  # Hours; MaxMind publishes GeoLite updates twice a week
-    # Healthcheck baked into the image (/usr/bin/healthcheck.sh: healthy once every edition has been checked recently)
+      GEOIPUPDATE_LICENSE_KEY: "${GEOIPUPDATE_LICENSE_KEY:?[grafana-geoip] MaxMind license key missing}"
     logging:
       driver: json-file
       options:

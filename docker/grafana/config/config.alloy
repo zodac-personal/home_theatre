@@ -4,7 +4,7 @@
 // What ends up in Loki:
 //   labels (indexed, low cardinality): job, origin, service, status_class (traefik); job, origin (authelia)
 //   structured metadata (per line):    client_ip, geoip_* (both); user (authelia)
-//   log line:                          the original JSON (traefik) / logfmt (authelia) line, unchanged
+//   log line:                          the original JSON (traefik, with secrets in URLs masked) / logfmt (authelia) line
 //
 // origin is 'home' for client IPs starting with one of the HOME_IP_PREFIXES in .env (comma separated, e.g. your home
 // IPv6 /64 as '2001:db8:1:2:' and/or your public IPv4), 'external' for everything else. The dashboard hides home
@@ -112,6 +112,26 @@ loki.process "traefik_access" {
 		separator           = ";"
 		expression          = "^grafana;/(api|apis|public|avatar)/"
 		drop_counter_reason = "grafana_api_or_asset"
+	}
+
+	// Masks secrets in URLs ('?apikey=abc&term=x' -> '?apikey=***&term=x'), matching on the parameter's name, so no secret
+	// is needed here. Everything else in the query string is kept, as that is where attack attempts show up. Add a name
+	// here if an app uses another one. Only what goes to Loki is masked: access.log on disk keeps the full URLs.
+	// Traefik's JSON writes '&' as \u0026; %3F, %26 and %3D are '?', '&' and '=' in a URL nested in another (Authelia's rd=)
+	stage.replace {
+		expression = `(?i)(?:[?&]|\\u0026|%3F|%26)(?:api_?key|(?:access_|refresh_|id_|auth_?|x-emby-|x-plex-)?token|jwt|password|passwd|pwd|secret|client_secret|code|state)(?:=|%3D)((?:[^&"\\]|\\["\\/bfnrt]|\\u00(?:[013-9a-f][0-9a-f]|2[0-57-9a-f]))+)`
+		replace    = "***"
+	}
+
+	// Navidrome's Subsonic API logs in with t (token), s (salt) and p (password). Only masked there, as other apps and
+	// scanners use those names for ordinary things
+	stage.match {
+		selector = `{service="navidrome"}`
+
+		stage.replace {
+			expression = `(?:[?&]|\\u0026)[tsp]=((?:[^&"\\]|\\["\\/bfnrt]|\\u00(?:[013-9a-f][0-9a-f]|2[0-57-9a-f]))+)`
+			replace    = "***"
+		}
 	}
 
 	stage.structured_metadata {

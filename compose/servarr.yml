@@ -273,6 +273,8 @@ services:
       - ../storage/lidarr/config/:/config/
 
   # eBook manager
+  # TODO: Replace or rework, as Readarr is retired. Its qBittorrent client is disabled (2026-12-17): qBittorrent 5.3.1 sends
+  #   an empty reply to a successful login, but Readarr only accepts 'Ok.', so it fails even with the right password
   readarr:
     image: linuxserver/readarr:0.4.19-nightly  # https://hub.docker.com/r/linuxserver/readarr/tags?name=nightly
     container_name: readarr

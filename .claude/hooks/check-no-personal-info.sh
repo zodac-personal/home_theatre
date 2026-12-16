@@ -12,11 +12,21 @@ set -uo pipefail
 INPUT="$(cat)"
 TOOL_NAME="$(printf '%s' "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null)"
 
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+[ -z "$REPO_ROOT" ] && REPO_ROOT="/work"
+
+# Where the repo is checked out is never committed, only the path inside it. So file_path is checked relative to the
+# repo root, and is skipped for files outside the repo. The content is always checked in full.
 HAYSTACK=""
 case "$TOOL_NAME" in
   Write|Edit)
-    HAYSTACK="$(printf '%s' "$INPUT" | jq -r '
-      .tool_input | [(.content // ""), (.new_string // ""), (.old_string // ""), (.file_path // "")] | join("\n")
+    HAYSTACK="$(printf '%s' "$INPUT" | jq -r --arg root "$REPO_ROOT/" '
+      .tool_input
+      | (.file_path // "") as $path
+      | (if ($path | startswith($root)) then ($path | ltrimstr($root))
+         elif ($path | startswith("/")) then ""
+         else $path end) as $repo_path
+      | [(.content // ""), (.new_string // ""), (.old_string // ""), $repo_path] | join("\n")
     ' 2>/dev/null)"
     ;;
   Bash)
@@ -28,9 +38,6 @@ case "$TOOL_NAME" in
 esac
 
 [ -z "$HAYSTACK" ] && exit 0
-
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
-[ -z "$REPO_ROOT" ] && REPO_ROOT="/work"
 ENV_FILE="${PERSONAL_INFO_ENV_FILE:-$REPO_ROOT/.env}"
 
 get_env_val() {

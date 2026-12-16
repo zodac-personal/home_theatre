@@ -25,10 +25,11 @@ internet, and both are a few lines of config.
   3.8.2 and Authelia 4.39.28. Neither setting may be reverted on its own.
 - [x] Deployed to SER by hand (2026-12-17): both spoofed headers now get the Authelia redirect on the live site.
 - [x] Rotated the API keys of Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr and Sportarr (2026-12-17).
-- [ ] Rotate the credentials stored in the exposed apps: the qBittorrent password, the Emby API key in Jellystat,
-  Prowlarr's indexer logins, the Discord webhooks, Bazarr's provider logins, and any in Apprise and Dispatcharr. The
-  nzb360 Android app has its own copy of the qBittorrent login, so update it too.
-- [ ] Review past external requests to the exposed apps.
+- [x] Rotated the qBittorrent password and Jellystat's Emby API key (2026-12-17).
+- [ ] Rotate the other credentials stored in the exposed apps: Prowlarr's indexer logins, the Discord webhooks, Bazarr's
+  provider logins, and any in Apprise and Dispatcharr.
+- [x] Reviewed past external requests to the exposed apps (2026-12-17), from SER's `access.log` for 2026-11-19 to
+  2026-12-16: no sign of the bypass being used. The log doesn't go back to 2025-09, when the bypass was introduced.
 
 ### 1. Oracle Traefik exposes an unauthenticated API/dashboard to the internet
 
@@ -149,7 +150,8 @@ Docker networks, so the bypass is only needed for genuinely external callers.
 
 One such caller may be the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs. Check how
 it connects before narrowing anything: through the public hostnames it needs their `/api` bypass, over the LAN or a VPN
-it doesn't.
+it doesn't. The access log has a few external API calls to Bazarr, Lidarr and Readarr through the public hostnames
+(2026-11/12), which are probably nzb360.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 

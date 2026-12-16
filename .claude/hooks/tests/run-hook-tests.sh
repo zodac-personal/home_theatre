@@ -67,6 +67,28 @@ run_case "allows unrelated clean content" \
   '{"tool_name":"Edit","tool_input":{"file_path":"README.md","old_string":"a","new_string":"b"}}' \
   "allow"
 
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+run_case "allows clean content in a repo file given by its absolute path" \
+  '{"tool_name":"Write","tool_input":{"file_path":"'"$REPO_ROOT"'/README.md","content":"clean"}}' \
+  "allow"
+
+run_case "still blocks leaked content in a repo file given by its absolute path" \
+  '{"tool_name":"Write","tool_input":{"file_path":"'"$REPO_ROOT"'/README.md","content":"testfixtureuser"}}' \
+  "deny"
+
+run_case "still blocks a real value in a file name inside the repo" \
+  '{"tool_name":"Write","tool_input":{"file_path":"'"$REPO_ROOT"'/doc/testfixtureuser.md","content":"clean"}}' \
+  "deny"
+
+run_case "ignores the path of a file outside the repo" \
+  '{"tool_name":"Write","tool_input":{"file_path":"/srv/testfixtureuser/note.md","content":"clean"}}' \
+  "allow"
+
+run_case "still blocks leaked content in a file outside the repo" \
+  '{"tool_name":"Write","tool_input":{"file_path":"/srv/testfixtureuser/note.md","content":"198.51.100.42"}}' \
+  "deny"
+
 run_case "ignores non-matching tools" \
   '{"tool_name":"Read","tool_input":{"file_path":"README.md"}}' \
   "allow"

@@ -24,7 +24,11 @@ internet, and both are a few lines of config.
   Confirmed on the live site through Cloudflare (2026-12-17, Traefik 3.7.22), and the fix tested locally on Traefik
   3.8.2 and Authelia 4.39.28. Neither setting may be reverted on its own.
 - [x] Deployed to SER by hand (2026-12-17): both spoofed headers now get the Authelia redirect on the live site.
-- [ ] Rotate the API keys of the apps that were exposed, and review external requests to them.
+- [x] Rotated the API keys of Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr and Sportarr (2026-12-17).
+- [ ] Rotate the credentials stored in the exposed apps: the qBittorrent password, the Emby API key in Jellystat,
+  Prowlarr's indexer logins, the Discord webhooks, Bazarr's provider logins, and any in Apprise and Dispatcharr. The
+  nzb360 Android app has its own copy of the qBittorrent login, so update it too.
+- [ ] Review past external requests to the exposed apps.
 
 ### 1. Oracle Traefik exposes an unauthenticated API/dashboard to the internet
 
@@ -142,6 +146,10 @@ Oracle's one public service, Uptime Kuma, gets no `strip-auth-headers`: it has n
 lidarr, readarr, bazarr and prowlarr. That is the entire management API — add/remove series, edit download clients,
 read config — reduced to "whoever holds the API key". Doplarr, Bazarr, Prowlarr and Recyclarr all reach these over
 Docker networks, so the bypass is only needed for genuinely external callers.
+
+One such caller may be the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs. Check how
+it connects before narrowing anything: through the public hostnames it needs their `/api` bypass, over the LAN or a VPN
+it doesn't.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 

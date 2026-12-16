@@ -18,6 +18,10 @@
 
 ### Mobile Apps
 
+- [nzb360](https://nzb360.com/) (Android): manages Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr and both qBittorrent
+  instances (the Docker container, and the one running natively on Main). It stores its own copy of each app's API key or
+  login, so update it whenever one of those is changed.
+
 ## Authentication
 
 Where possible, we use an IdP ([Authelia](https://www.authelia.com/)) to secure the services.

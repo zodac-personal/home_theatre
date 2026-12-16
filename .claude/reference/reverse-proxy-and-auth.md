@@ -54,6 +54,9 @@ Add `rate-limit@file,secure-headers@file` to the middleware chain for anything h
 sensitive admin actions (login pages, token endpoints) — see `.claude/SECURITY_TODO.md` #5 for a router that's
 missing this.
 
+Never change `authelia@file` back to `/api/verify` or `trustForwardHeader: true`: either one lets a client skip the
+login with a request header (`.claude/SECURITY_TODO.md` #0).
+
 ## `access_control` rules
 
 `docker/authelia/config/configuration.yml` has `default_policy: 'deny'` — an unlisted hostname is

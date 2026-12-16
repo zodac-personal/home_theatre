@@ -1,11 +1,20 @@
 # Configuration file that defines a middleware for forward authentication which calls the Authelia forward
 # auth flow. Used by services with no authentication, and sits as an authentication front-end for those services.
+#
+# SECURITY: Authelia must decide on the request Traefik will actually route, never on what the client says it is.
+#   - trustForwardHeader must stay false. When true, a client's own X-Forwarded-Uri/-Method/-Host (Cloudflare passes
+#     requests on, and its IPs are trusted) are what Authelia checks: 'X-Forwarded-Uri: /favicon.ico' matched a bypass
+#     rule while Traefik served the protected page. The cost is that Authelia sees Cloudflare's IP, not the visitor's,
+#     for these checks, so access_control can't use 'networks' rules. Traefik has deprecated this option: if a major
+#     version removes it, find another way to drop those headers before upgrading.
+#   - The address must be /api/authz/forward-auth, not the legacy /api/verify, which prefers a client's X-Original-URL
+#     header over all of them. The login page's address comes from session.cookies.authelia_url in Authelia's config.
 http:
   middlewares:
     authelia:
       forwardAuth:
-        address: http://authelia:9091/api/verify?rd=https://auth.{{ env "DOMAIN_NAME" | trimAll "\"" }}
-        trustForwardHeader: true
+        address: http://authelia:9091/api/authz/forward-auth
+        trustForwardHeader: false
         authResponseHeaders:
           - Remote-Email
           - Remote-Groups

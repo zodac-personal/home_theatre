@@ -16,6 +16,16 @@ internet, and both are a few lines of config.
 
 ## Critical
 
+### 0. Authelia forward-auth could be bypassed with a request header
+
+- [x] Fixed (2026-12-17): `middleware_authelia.yml` uses `/api/authz/forward-auth` with `trustForwardHeader: false`. The
+  legacy `/api/verify` endpoint and `trustForwardHeader: true` let a client's `X-Original-URL` or `X-Forwarded-Uri` name
+  a `bypass` path while Traefik served the protected one, with no login, on every `authelia-forward-auth@file` host.
+  Confirmed on the live site through Cloudflare (2026-12-17, Traefik 3.7.22), and the fix tested locally on Traefik
+  3.8.2 and Authelia 4.39.28. Neither setting may be reverted on its own.
+- [x] Deployed to SER by hand (2026-12-17): both spoofed headers now get the Authelia redirect on the live site.
+- [ ] Rotate the API keys of the apps that were exposed, and review external requests to them.
+
 ### 1. Oracle Traefik exposes an unauthenticated API/dashboard to the internet
 
 - [x] **Accepted risk (owner, 2026-11-19)** — the dashboard stays published on `5555` without auth. Traefik's API is

@@ -22,7 +22,7 @@ networks:
 services:
 
   # Dashboards
-  # TODO: Filter OwnTracks POSTs, and tandoor bulk GETs
+  # TODO: Filter OwnTracks POSTs, and tandoor bulk GETs. Emby requests?
   grafana:
     image: grafana/grafana:13.4.0  # https://github.com/grafana/grafana/releases
     container_name: grafana

@@ -181,13 +181,8 @@ Authelia.
 
 ### 12. Discord webhook baked into an image layer
 
-- [ ] Render `app.conf` at container start from an environment variable instead of at build time.
-- [ ] Remove the `ARG NETALERT_VERSION=latest` default.
-
-`docker/netalert/Dockerfile:6-13` takes `DISCORD_NEW_NETWORK_DEVICE_WEBHOOK_URL` as a build ARG and `sed`s it into
-`/tmp/app.conf.new` in a `RUN`. Both the ARG value and the resulting file are permanently recoverable from
-`docker history` and the layer contents. The `latest` default on line 1 is harmless today, since compose passes
-`26.9.0`, but it is an unpinned default.
+- [x] Resolved (2026-12-17): NetAlertX was removed, and its Dockerfile with it.
+- [ ] Delete the old webhook in Discord: it can still be read from any NetAlertX image left on SER.
 
 ----
 
@@ -215,8 +210,8 @@ Authelia.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
-    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `linkwarden`, `reitti` stack, `homarr`,
-    `netalert`. (`tandoor` done 2026-12-03: since 2.7 it honours `user:`, on `TANDOOR_PORT` 8080.)
+    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
+    (`tandoor` done 2026-12-03: since 2.7 it honours `user:`, on `TANDOOR_PORT` 8080.)
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `.env.template` and the docs once nothing uses them.
 
 - [ ] **`diurnal-db` has no `cap_drop: ALL`.** Every other Postgres/PostGIS sidecar in the repo
@@ -228,9 +223,7 @@ Authelia.
 - [ ] **LDAP bind uses the admin account.** `configuration.yml:67` binds as `cn=admin,ou=people,...` with
   `LLDAP_ADMIN_PASSWORD` — full write access to the directory for something that only needs read. LLDAP supports a
   dedicated read-only service account.
-- [ ] **NetAlertX data is public.** `configuration.yml:227` bypasses `^/php/server/query_json\.php.*$` for GET,
-  which serves the full device inventory (MAC addresses, hostnames, vendors, last-seen) unauthenticated. If that is
-  for the Homarr widget, scope it by source IP or move the widget to an authenticated call.
+- [x] **NetAlertX data is public.** Resolved (2026-12-17): NetAlertX was removed, along with its Authelia bypass.
 - [ ] **Two regexes do not say what they look like they say.** `configuration.yml:136` is `^/api/logs/status?$` —
   the `?` applies to the `s`, so it also matches `/api/logs/statu`; `^/api/logs/status$` is almost certainly
   intended. And `^/.*\.js$` on Jellystat (`:183`) will bypass any future route that happens to end in `.js`.
@@ -241,8 +234,8 @@ Authelia.
 - [ ] **PKCE mostly unset**, and `configuration.yml:642-643` explicitly disables it for Tandoor. All of these are
   confidential clients so it is defence-in-depth, but Homarr already has `require_pkce: 'true'`; extend it to the
   clients whose software supports it.
-- [ ] **`read_only: true` appears exactly once**, on `netalert` (`compose/netalert.yml:64`) — which proves the
-  pattern works here. (Since added to `lldap` (2026-11-19) and `traefik` on SER (2026-11-20).) The stateless services (traefik, traefik-kop, authelia, apprise, whisper,
+- [ ] **`read_only: true` is missing from most services.** (Added to `lldap` (2026-11-19) and `traefik` on SER
+  (2026-11-20).) The stateless services (traefik, traefik-kop, authelia, apprise, whisper,
   flaresolverr) are the easy wins. (`dozzle` and its agents added 2026-12-03; `romm-db` and `romm-cache` 2026-12-08,
   the first database and cache to go read-only, so the other `*-db`/`*-cache` services can follow the same pattern.)
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists

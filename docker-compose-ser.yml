@@ -7,6 +7,5 @@ include:
   - ./compose/grafana.yml
   - ./compose/homarr.yml
   - ./compose/lldap.yml
-  - ./compose/netalert.yml
   - ./compose/speedtest.yml
   - ./compose/traefik.yml

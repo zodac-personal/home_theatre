@@ -51,6 +51,11 @@ DB/cache tiers, TLS 1.3 + Cloudflare Authenticated Origin Pulls.
 [`ipv6.md`](ipv6.md) is the (not yet started) phased plan for moving public ingress to IPv6 so the static IPv4
 can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBittorrent connectability.
 
+## Network scanner idea
+
+[`network-scanner.md`](network-scanner.md) records why NetAlertX was removed and the (not started) idea of forking
+WatchYourLAN to replace it. Load it before adding any network or new-device scanner.
+
 ## Current priorities
 
 In this order, per the owner (2026-09-17) — if asked what to work on, or whether something is worth doing

@@ -45,7 +45,7 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   that ID — `uptime-kuma`'s embedded MariaDB only runs as the image's `node` user (`1000`).
 - **Healthcheck** — a `CMD`/`CMD-SHELL` check appropriate to the service, with `interval`/`retries`/
   `start_period`/`timeout`. This is the intent, not the current reality: `authelia`, `diurnal`,
-  `homebox`, `jellystat`, `linkwarden`, `netalert`, `ottrbox`, `sportarr`, and `uptime-kuma` have none in
+  `homebox`, `jellystat`, `linkwarden`, `ottrbox`, `sportarr`, and `uptime-kuma` have none in
   Compose (some, like `authelia`, inherit a `HEALTHCHECK` baked into the image). A `depends_on` health
   condition on a service with no healthcheck at all will simply never become "healthy" per Compose, so check
   for that combination (`docker image inspect --format '{{json .Config.Healthcheck}}' <image>`) before
@@ -88,7 +88,7 @@ Rules:
 | `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                            |
 | `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root)    |
 | `2007`        | `apprise`                                                                         | planned                                         |
-| `2008`        | `netalert`                                                                        | needs research (raw-socket caps; may need root) |
+| `2008`        | *(free: was `netalert`, removed)*                                                 | -                                               |
 | `2009`        | `speedtest`, `speedtest-db`                                                       | needs research (linuxserver image)              |
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                            |
 | **2100–2199** | **Household / tools**                                                             |                                                 |
@@ -142,7 +142,7 @@ Rules:
 
 ## Read-only root filesystem
 
-`read_only: true` is used on NetAlertX, LLDAP, Traefik (SER), Dozzle (hub + agents), and RomM's database and cache
+`read_only: true` is used on LLDAP, Traefik (SER), Dozzle (hub + agents), and RomM's database and cache
 (`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`) and
 Dispatcharr's (`dispatcharr-db`, `dispatcharr-cache`, same reason) so far,
 and works well for any stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy

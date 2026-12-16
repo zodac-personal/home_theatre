@@ -5,8 +5,8 @@ themselves.
 
 Two workflows in `.github/workflows/`, both path-triggered (only run when relevant files change):
 
-- **`docker.yml`** — triggers on changes to `docker/autokuma/**`, `docker/netalert/**` (the repo's two
-  custom Dockerfiles), `doc/.hadolint.yaml`, or itself. Runs `hadolint` (config: `doc/.hadolint.yaml`,
+- **`docker.yml`** — triggers on changes to `docker/autokuma/**` (no longer exists: the
+  stack has no custom Dockerfiles left), `doc/.hadolint.yaml`, or itself. Runs `hadolint` (config: `doc/.hadolint.yaml`,
   recursive) and feeds the report into a SonarQube scan of `docker/`.
   - `doc/.hadolint.yaml` currently ignores `DL3003`, `DL3008`, `DL3018`, `DL3049` — check that list before
     "fixing" a warning in one of those categories; it may be an intentional suppression.

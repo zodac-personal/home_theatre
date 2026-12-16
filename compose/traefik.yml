@@ -42,7 +42,6 @@ services:
       # Substituted into the static config at boot - see the command above
       TRAEFIK_PROVIDER_PASSWORD: "${TRAEFIK_PROVIDER_PASSWORD:?[traefik] Provider password missing}"
       # Non-docker service IPs
-      NETALERT_URL: "${NETALERT_URL}"
       TORRENT_URL: "${TORRENT_URL}"
     group_add:
       - "989"  # `getent group docker`

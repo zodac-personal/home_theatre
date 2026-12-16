@@ -110,7 +110,7 @@ entryPoints:
       # header to Traefik and to any Go backend, but CGI/WSGI/PHP backends derive variable names by mapping
       # both '-' and '_' to '_', so they read it as the header it aliases. That makes strip-auth-headers@file
       # bypassable on those backends: it removes Remote-User, the client resends it as Remote_User, and
-      # Django reads both as HTTP_REMOTE_USER. Tandoor (Django) and NetAlertX (PHP) are both such backends.
+      # Django reads both as HTTP_REMOTE_USER. Tandoor (Django) is such a backend.
       # 'delete' drops the aliasing header; 'reject' would 400 the request instead.
       aliasHeadersStrategy: delete
       tls:

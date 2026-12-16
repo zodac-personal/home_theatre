@@ -12,7 +12,7 @@ Each root compose file is just an `include:` list of per-service files from `com
   host's containers into Traefik *without running Traefik itself*.
 - **`docker-compose-ser.yml`** — the reverse-proxy host (`REVERSE_PROXY_HOST_IP`). Runs `traefik` and its
   Redis (Valkey) provider, `authelia` + `lldap` (SSO/identity), and LAN-only tooling (Dozzle, Homarr,
-  NetAlertX, SpeedTest, Apprise). Dozzle's hub lives here but reads no socket: a Dozzle agent runs on every
+  SpeedTest, Apprise). Dozzle's hub lives here but reads no socket: a Dozzle agent runs on every
   host (`dozzle-agent-ser` here, `compose/dozzle-agent.yml` on Main, `compose/dozzle-agent-oracle.yml` on
   Oracle) and the hub connects to each on 7007.
 - **`docker-compose-oracle.yml`** — a separate, minimal Traefik instance plus Uptime Kuma (and a Dozzle agent) on
@@ -54,7 +54,7 @@ health/logs on Main before assuming the label is wrong.
 - `compose/<service>.yml` — one file per service (or tightly-coupled group, e.g. `servarr.yml` bundles the
   `*arr` apps). Included by exactly one of the three root compose files.
 - `docker/<service>/config/` — static config mounted read-only into containers (Traefik dynamic configs,
-  Authelia's `configuration.yml`, NetAlertX config, etc).
+  Authelia's `configuration.yml`, etc).
 - `storage/` — bind-mounted, per-service persistent data (`../storage/<service>/...` from each compose file).
   Gitignored; never commit it or treat it as source. `-db`/`-cache` suffixed dirs back internal-network-only
   services.

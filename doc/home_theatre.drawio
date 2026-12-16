@@ -226,15 +226,6 @@
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-22" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="80" width="155" x="560" y="240" as="geometry" />
         </mxCell>
-        <mxCell id="i6Ztm92oaQVUvdZmO5BK-19" connectable="0" parent="ROIVXRoGKlTalxw2WbaJ-22" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="120" x="-85" as="geometry" />
-        </mxCell>
-        <mxCell id="FYdWkUBb8k9048htAl1_-3" parent="i6Ztm92oaQVUvdZmO5BK-19" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/jokob-sk/NetAlertX&quot;&gt;NetAlertX&lt;/a&gt;&lt;div&gt;&lt;i&gt;&lt;sub&gt;Network Device Scanner&lt;/sub&gt;&lt;/i&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
-          <mxGeometry height="40" width="120" as="geometry" />
-        </mxCell>
-        <mxCell id="FYdWkUBb8k9048htAl1_-5" parent="i6Ztm92oaQVUvdZmO5BK-19" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="110" as="geometry" />
-        </mxCell>
         <mxCell id="i6Ztm92oaQVUvdZmO5BK-14" connectable="0" parent="ROIVXRoGKlTalxw2WbaJ-22" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="35" as="geometry" />
         </mxCell>
@@ -465,12 +456,6 @@
             <mxPoint x="1020" y="1360" as="sourcePoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="n2uqNcOl2qhzvm0Dekme-18" edge="1" parent="1" source="ByP5D_G1rsHgrG0Wdw6j-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="FYdWkUBb8k9048htAl1_-3">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="420" y="220" as="sourcePoint" />
-            <mxPoint x="1020" y="220" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;" value="&lt;a href=&quot;https://github.com/BigBoot/AutoKuma/&quot;&gt;AutoKuma&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Monitor Generator&lt;/sub&gt;&lt;/i&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="560" y="480" as="geometry" />
         </mxCell>
@@ -591,9 +576,6 @@
         </mxCell>
         <mxCell id="IhNmxvIkTaH7KBJsD18b-1" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
           <mxGeometry height="10" width="10" x="750" y="680" as="geometry" />
-        </mxCell>
-        <mxCell id="IhNmxvIkTaH7KBJsD18b-3" edge="1" parent="1" source="FYdWkUBb8k9048htAl1_-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n2UcIOqW1sy_Vd4esa-b-6">
-          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="IhNmxvIkTaH7KBJsD18b-4" edge="1" parent="1" source="lcRQkhD3couCPsEeO-z6-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="n2UcIOqW1sy_Vd4esa-b-6">
           <mxGeometry relative="1" as="geometry" />

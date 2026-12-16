@@ -181,18 +181,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:uptimekuma_admins" ]
-    # NetAlert
-    - domain: 'netalert.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/php/server/query_json\.php.*$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'netalert.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
-      subject:
-        - [ "group:netalert_admins" ]
     # Servarr (Radarr/Sonarr use OIDC)
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       resources:

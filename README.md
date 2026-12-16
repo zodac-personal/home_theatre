@@ -65,7 +65,6 @@ authentication:
     - Prowlarr
     - Readarr
 - Jellystat
-- NetAlertX
 - Traefik
 - Uptime-Kuma
 
@@ -695,31 +694,6 @@ AUTH_PROVIDERS: "credentials,oidc"
 You will be asked to define a group used by your IdP (like Authelia or Authentik). You can use **homarr_admins** (or
 another value if wanted), and you
 will need to ensure your user has the same role in the IdP.
-
-### NetAlertX
-
-#### Initial Setup
-
-The container will create an updated [app.conf](./docker/netalert/config/app.conf) file and save it in the container at
-**/app.conf.new**. However,
-since the container creates a fresh
-file on initial install, we cannot simply copy it as part of our [Dockerfile](./docker/netalert/Dockerfile). Instead,
-when you first run the service,
-you must copy it yourself.
-
-Once the first run of NetAlertX shows the container as **healthy**, `docker exec` into the container and run the
-following commands to replace the
-configuration file, and then restart the `netalert` container.
-
-```bash
-cp /app/config/app.conf /app/config/app.conf.bak
-cp -f /app.conf.new /app/config/app.conf
-exit
-docker compose -f docker-compose-ser.yml restart netalert
-```
-
-**NOTE:** This isn't robust to version upgrades, a fresh installation with new config entries needs to be compared.
-An [issue has been raised](https://github.com/jokob-sk/NetAlertX/issues/687), but no ETA on if/when it might be done.
 
 ## Reverse Proxy Security
 

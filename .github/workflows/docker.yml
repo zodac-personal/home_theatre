@@ -7,7 +7,6 @@ on:
       - '.github/workflows/docker.yml'
       - 'doc/.hadolint.yaml'
       - 'docker/autokuma/**'
-      - 'docker/netalert/**'
 
 jobs:
   analyze:

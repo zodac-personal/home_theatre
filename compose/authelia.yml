@@ -73,6 +73,7 @@ services:
       traefik.http.routers.authelia.rule: "Host(`auth.${DOMAIN_NAME}`)"
       traefik.http.routers.authelia.entrypoints: "websecure"
       traefik.http.routers.authelia.tls: "true"
+      traefik.http.routers.authelia.middlewares: "rate-limit@file,secure-headers-app-policy@file"  # Keeps Authelia's own, stricter CSP
       traefik.http.services.authelia.loadbalancer.server.port: "${AUTHELIA_INTERNAL_PORT:-9091}"
       # Monitor config
       kuma.authelia.http.name: "Authelia (Identity Platform)"

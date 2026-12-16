@@ -23,6 +23,16 @@ serversTransport:
     - X25519MLKEM768
 
 ################################################################
+# Core
+################################################################
+
+# A router or backend whose TLS options are invalid or conflicting fails, instead of quietly using Traefik's defaults.
+# This doesn't change which TLS versions are accepted, and visitors' devices connect to Cloudflare rather than here.
+core:
+  strictTLSOptions: true
+  strictHTTPServersTransport: true
+
+################################################################
 # Logs - https://doc.traefik.io/traefik/observability/logs/
 ################################################################
 
@@ -35,6 +45,11 @@ log:
 accessLog:
   filePath: "/var/log/traefik/access/access.log"
   format: json
+  fields:
+    headers:
+      defaultMode: drop  # Same as SER's traefik.yml: headers can carry tokens/cookies
+      names:
+        Cf-Connecting-Ip: keep  # The visitor's IP as Cloudflare saw it
 
 ################################################################
 # API and Dashboard
@@ -81,6 +96,8 @@ entryPoints:
       tls:
         options: default
     forwardedHeaders:
+      # Cloudflare only: nothing else can connect, as config_tls.yml requires Cloudflare's client certificate. If Traefik
+      # ever sees Docker's gateway (172.x) as the peer instead of Cloudflare's IP, apps lose the visitor's IP
       trustedIPs:
         # Cloudflare (https://www.cloudflare.com/ips-v4)
         - "173.245.48.0/20"
@@ -106,14 +123,6 @@ entryPoints:
         - "2405:8100::/32"
         - "2a06:98c0::/29"
         - "2c0f:f248::/32"
-        # Local IPs
-        - "127.0.0.1/32"
-        - "::1/128"
-        - "10.0.0.0/8"
-        - "192.168.0.0/16"
-        - "172.16.0.0/12"
-        - "fc00::/7"
-        - "fe80::/10"
 
 ################################################################
 # Providers - https://doc.traefik.io/traefik/providers/file/
@@ -128,7 +137,7 @@ providers:
   providersThrottleDuration: 0s
 
   # File provider only, so no Docker socket is needed: docker/traefik/config/dynamic_configs_oracle/, plus SER's
-  # config_certs.yml and config_tls.yml (mounts in compose/traefik-oracle.yml).
+  # certificate, TLS, rate limit and security header files (mounts in compose/traefik-oracle.yml).
   # Oracle services are routed from files there, NOT from Docker labels.
   file:
     directory: /dynamic_configs

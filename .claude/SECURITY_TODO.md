@@ -42,8 +42,9 @@ from the Docker network. The Oracle copy never received the change.
 
 ### 2. LLDAP's admin UI is published with no middleware at all
 
-- [ ] Put the `lldap` router behind `authelia-forward-auth@file` with its own group and a matching `access_control`
-  rule, or delete the router and reach the UI over the LAN on `${REVERSE_PROXY_HOST_IP}:17170`.
+- [x] **Rate limit and security headers added; public login accepted (owner, 2026-12-17)** — the `lldap` router uses
+  `no-forward-auth@file`. It is deliberately not behind Authelia, which needs LLDAP to log anyone in. Originally: put it
+  behind forward-auth, or delete the router and use the LAN address `${REVERSE_PROXY_HOST_IP}:17170`.
 
 `compose/lldap.yml:50-54` creates a router for `lldap.${DOMAIN_NAME}` to port 17170 with **no `middlewares` label**.
 That is the admin console for the user store backing every other service, reachable from the internet with only
@@ -90,7 +91,8 @@ controlling the container can start a privileged container with `/` mounted, i.e
 
 ### 5. The Authelia router itself has no middleware chain
 
-- [ ] Add at least `rate-limit@file,secure-headers@file` to the `authelia` router.
+- [x] Done (2026-12-17): `rate-limit@file,secure-headers-app-policy@file`. Not `secure-headers@file`, which replaces
+  Authelia's own strict CSP with a weaker one.
 
 `compose/authelia.yml:73-75` defines the `auth.` router with no `middlewares`. The login page, the OIDC
 authorize/token endpoints and the reset-password flow get no `rate-limit@file` and no `secure-headers@file` (no
@@ -123,14 +125,14 @@ kill switch.
   "Dozzle"); if the home IP stops being static (`.claude/ipv6.md`), that allowlist needs revisiting.
 - [x] `config_tls.yml` shared with the Oracle deployment (2026-12-16): TLS 1.3 only, post-quantum key exchange and
   Authenticated Origin Pulls.
-- [ ] Port `middleware_secure-headers.yml` (at minimum) to the Oracle deployment.
+- [x] `secure-headers` and `rate-limit` ported to the Oracle deployment, and `Cf-Connecting-Ip` logged (2026-12-17).
 - [x] `aliasHeadersStrategy: delete` and the encoded backslash/null denial ported to `traefik-oracle.yml` (2026-11-20).
 - [x] Uptime Kuma is no longer published on `0.0.0.0` alongside 443 (2026-12-16).
 - [x] Cloudflare origin certificate loaded on Oracle (2026-12-16), through SER's `config_certs.yml`. `monitor.` was served
   with Traefik's self-signed default before, so Cloudflare can't have been in Full (strict) mode for it.
 - [ ] Once that is deployed, set Cloudflare's SSL mode to Full (strict).
 
-Oracle's one public service, Uptime Kuma, still gets no `secure-headers`, no `rate-limit` and no `strip-auth-headers`.
+Oracle's one public service, Uptime Kuma, gets no `strip-auth-headers`: it has no header-based login to protect.
 
 ### 9. Full unauthenticated API bypass on the *arr apps
 

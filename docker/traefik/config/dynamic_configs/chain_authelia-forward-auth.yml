@@ -4,7 +4,7 @@ http:
       chain:
         middlewares:
           - redirect-on-gateway-error@file
+          - rate-limit@file  # Before Authelia, so that requests it turns away are limited too
           - authelia@file
           - authelia-error-redirect@file
-          - rate-limit@file
           - secure-headers@file

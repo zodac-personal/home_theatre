@@ -100,9 +100,9 @@ Neither is needed before phase 3.
    [`secrets-and-env.md`](reference/secrets-and-env.md). Use a Cloudflare token limited to DNS edits on the one zone.
    It must publish SER's *fixed* address: detecting the outbound address can pick up a privacy address. Seeing the
    host's IPv6 address may need host networking, an exception to the per-service network rule.
-2. **`enable_ipv6: true` on the `traefik` network** (optional, before phase 5), so Traefik sees real IPv6 peers.
-   Until then they probably appear as a trusted `172.x` address. Rate limiting uses `Cf-Connecting-Ip`, so it should
-   be unaffected. The network must be recreated, which means a short outage.
+2. **`enable_ipv6: true` on the `traefik` network** (required before phase 5), so Traefik sees real IPv6 peers.
+   Until then they probably appear as a `172.x` address, which Traefik no longer trusts for `X-Forwarded-*` (2026-12-17),
+   so apps would lose the visitor's IP. Rate limiting uses `Cf-Connecting-Ip`, so it should be unaffected. The network must be recreated, which means a short outage.
    **Trap:** Docker turns on IPv6 forwarding, and a kernel that handles router advertisements itself then ignores
    them unless `accept_ra=2`, so SER can lose its IPv6 route. Check what manages SER's network first.
 

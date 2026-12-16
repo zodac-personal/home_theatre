@@ -43,6 +43,7 @@ services:
       traefik.http.routers.lldap.rule: "Host(`lldap.${DOMAIN_NAME}`)"
       traefik.http.routers.lldap.entrypoints: "websecure"
       traefik.http.routers.lldap.tls: "true"
+      traefik.http.routers.lldap.middlewares: "no-forward-auth@file"  # Own login only: Authelia depends on LLDAP, so it can't be what guards it
       traefik.http.routers.lldap.service: "lldap"
       traefik.http.services.lldap.loadbalancer.server.port: "17170"
       # Monitor config

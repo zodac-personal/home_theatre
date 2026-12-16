@@ -9,6 +9,9 @@ http:
       service: uptime-kuma
       tls: {} # Ensures TLS is enabled but uses default certificates
       # No auth middleware: Oracle must not rely on Authelia/LLDAP on the SER host
+      middlewares:
+        - rate-limit@file
+        - secure-headers@file
 
     # Redirect from 'status' subdomain to '/status/' path on 'monitor' subdomain
     uptime-kuma-redirect:
@@ -20,6 +23,8 @@ http:
       service: uptime-kuma
       tls: {}
       middlewares:
+        - rate-limit@file
+        - secure-headers@file
         - redirect-to-status-page
 
   middlewares:

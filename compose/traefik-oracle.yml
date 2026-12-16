@@ -66,9 +66,11 @@ services:
       - ../docker/traefik/config/traefik-oracle.yml:/config/traefik-oracle.yml:ro
       # Traefik loads subdirectories of /dynamic_configs but doesn't watch them: restart it after changing any of these
       - ../docker/traefik/config/dynamic_configs_oracle/:/dynamic_configs/oracle/:ro
-      # Shared with SER, so both instances enforce the same TLS policy and serve the same origin certificate
+      # Shared with SER, so both instances have the same TLS policy, origin certificate, rate limit and security headers
       - ../docker/traefik/config/dynamic_configs/config_certs.yml:/dynamic_configs/shared/config_certs.yml:ro
       - ../docker/traefik/config/dynamic_configs/config_tls.yml:/dynamic_configs/shared/config_tls.yml:ro
+      - ../docker/traefik/config/dynamic_configs/middleware_rate-limit.yml:/dynamic_configs/shared/middleware_rate-limit.yml:ro
+      - ../docker/traefik/config/dynamic_configs/middleware_secure-headers.yml:/dynamic_configs/shared/middleware_secure-headers.yml:ro
       - ../docker/traefik/certs/cloudflare_origin_cert.pem:/etc/certs/cloudflare_origin_cert.pem:ro
       - ../docker/traefik/certs/cloudflare_origin_key.pem:/etc/certs/cloudflare_origin_key.pem:ro
       # CA for Authenticated Origin Pulls - see config_tls.yml. Not in git, see the host setup above

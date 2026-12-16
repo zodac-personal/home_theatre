@@ -50,9 +50,9 @@ and `configuration.yml` rather than trusting the README table alone for a servic
   `.claude/SECURITY_TODO.md` #2 (LLDAP's admin UI) for what that looks like in practice, and #5/#6 for routers
   that picked `no-forward-auth@file` without actually having a login worth trusting.
 
-Add `rate-limit@file,secure-headers@file` to the middleware chain for anything handling credentials or
-sensitive admin actions (login pages, token endpoints) — see `.claude/SECURITY_TODO.md` #5 for a router that's
-missing this.
+Both chains already include the rate limit and security headers. A router that uses neither chain needs
+`rate-limit@file,secure-headers@file` itself, or `secure-headers-app-policy@file` if the app sends its own CSP (as the
+`authelia` router does).
 
 Never change `authelia@file` back to `/api/verify` or `trustForwardHeader: true`: either one lets a client skip the
 login with a request header (`.claude/SECURITY_TODO.md` #0).

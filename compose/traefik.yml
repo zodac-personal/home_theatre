@@ -7,8 +7,7 @@ services:
 
   # Reverse proxy
   traefik:
-    # TODO: https://doc.traefik.io/traefik/v3.8/migrate/v3/#v380 https://doc.traefik.io/traefik/v3.8/migrate/v3/#v382 migrate to v3.8.0 then upgrade to v3.8.2
-    image: traefik:v3.7.22  # https://github.com/traefik/traefik/releases
+    image: traefik:v3.8.2  # https://github.com/traefik/traefik/releases
     container_name: traefik
     hostname: traefik
     # The static config is rendered into tmpfs before Traefik starts, because Traefik ignores environment

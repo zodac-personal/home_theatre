@@ -78,21 +78,22 @@ services:
         <t:{{ now }}:F>
         {% elsif heartbeatJSON.lastDownTime %}
         {%- assign down = heartbeatJSON.lastDownTime | replace: ' ', 'T' | append: 'Z' | date: '%s' | plus: 0 -%}
-        {%- assign secs = now | minus: down %}
+        {%- assign secs = now | minus: down -%}
+        {%- assign hours = secs | divided_by: 3600 | floor -%}
+        {%- assign mins = secs | modulo: 3600 | divided_by: 60 | floor -%}
+        {%- assign rest = secs | modulo: 60 %}
         **Went Offline**
         <t:{{ down }}:F>
 
         **Downtime Duration**
-        {% if secs >= 3600 %}{{ secs | divided_by: 3600 | floor }}h {% endif %}{{ secs | modulo: 3600 | divided_by: 60 | floor }}m{% if secs < 3600 %} {{ secs | modulo: 60 }}s{% endif %}
+        {% if hours > 0 %}{{ hours }}h {% endif %}{% if mins > 0 %}{{ mins }}m {% endif %}{% if hours == 0 and rest > 0 %}{{ rest }}s{% elsif secs == 0 %}0s{% endif %}
         {% endif %}
         **Time ({{ heartbeatJSON.timezone }})**
         {{ heartbeatJSON.localDateTime }}
-        {% if heartbeatJSON.status == 0 %}
+        {%- if heartbeatJSON.status == 0 %}
+
         **Error**
         {{ heartbeatJSON.msg | default: 'N/A' }}
-        {%- elsif heartbeatJSON.ping != nil %}
-        **Ping**
-        {{ heartbeatJSON.ping }} ms
         {%- endif -%}
         {%- endif -%}
         {%- endcapture -%}

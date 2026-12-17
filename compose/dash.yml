@@ -7,7 +7,6 @@ services:
 
   # Server performance monitor
   dash:
-    # TODO: Override the name of the storage/HDDs, current ones are meaningless: https://github.com/MauriceNino/dashdot/issues/1090#issuecomment-4111157879
     image: mauricenino/dashdot:6.3.4  # https://github.com/MauriceNino/dashdot/releases
     container_name: dash
     hostname: dash
@@ -38,6 +37,7 @@ services:
       # Network
       DASHDOT_ACCEPT_OOKLA_EULA: "true"
       # Storage
+      DASHDOT_OVERRIDE_STORAGE_BRANDS: "${DASH_STORAGE_NAMES:-}"  # Shows mount names instead of drive brands
       DASHDOT_STORAGE_WIDGET_ITEMS_PER_PAGE: "6"
     healthcheck:
       interval: 30s

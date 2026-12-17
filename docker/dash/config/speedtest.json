@@ -1,5 +1,5 @@
 {
   "unit": "bit",
-  "speedDown": 878000000,
-  "speedUp": 499000000
+  "speedDown": 100000000,
+  "speedUp": 20000000
 }

@@ -16,8 +16,7 @@ Load this when: bumping an image version, or performing a DB major-version upgra
 ## Database major-version upgrades
 
 Several services run their own Postgres (or PostGIS) instance as a `-db` sidecar. README.md has a full,
-copy-pasteable runbook per service (Authelia, Diurnal, Reitti, Jellystat, Linkwarden, LLDAP, RomM, SonarQube,
-SpeedTest) — read the relevant section there rather than reconstructing the steps here, since the exact
+copy-pasteable runbook per service (Authelia, Diurnal, Reitti, Jellystat, Linkwarden, LLDAP, RomM, SonarQube) — read the relevant section there rather than reconstructing the steps here, since the exact
 `pg_dump`/`pg_restore` flags and `docker compose down` service lists differ slightly per service (some use
 `-cC` plain-SQL dumps, some use `-Fc` custom-format dumps with `pg_restore --clean --if-exists`).
 

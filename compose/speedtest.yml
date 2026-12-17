@@ -2,58 +2,31 @@ networks:
   speedtest:
     name: speedtest
     driver: bridge
-  speedtest-internal:
-    name: speedtest-internal
-    driver: bridge
-    internal: true  # No egress: backing services talk only to their application
 
 services:
 
   # Automated SpeedTest runner with graphs
   speedtest:
-    image: linuxserver/speedtest-tracker:1.15.3  # https://github.com/alexjustesen/speedtest-tracker/releases
+    image: ghcr.io/remotesojourner/speedtest-watcher:0.11.1  # https://github.com/remotesojourner/speedtest-watcher/releases
     container_name: speedtest
     hostname: speedtest
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - FOWNER
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
-    depends_on:
-      speedtest-db:
-        condition: service_healthy
     deploy:
       resources:
         limits:
           cpus: "1"
           memory: "512M"
-          pids: 512
+          pids: 256
     environment:
       # Base config
-      APP_TIMEZONE: "${TIMEZONE:?Timezone missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      # Reporting config
-      APP_KEY: "${SPEEDTEST_APP_KEY:?[speedtest] App key missing}"
-      APP_URL: "${SPEEDTEST_APP_URL:?[speedtest] App URL missing}"
-      PRUNE_RESULTS_OLDER_THAN: "30" # Days
-      SPEEDTEST_SCHEDULE: "${SPEEDTEST_SCHEDULE?:[speedtest] Cron schedule missing}"
-      SPEEDTEST_SERVERS: "${SPEEDTEST_SERVERS}"
-      # Database config
-      DB_CONNECTION: "pgsql"
-      DB_HOST: "speedtest-db"
-      DB_DATABASE: "${SPEEDTEST_DB_NAME:?[speedtest] Database name missing}"
-      DB_PASSWORD: "${SPEEDTEST_DB_PASSWORD:?[speedtest] Database password missing}"
-      DB_PORT: "${SPEEDTEST_DB_PORT:?[speedtest] Database port missing}"
-      DB_USERNAME: "${SPEEDTEST_DB_USER:?[speedtest] Database user missing}"
+      TZ: "${TIMEZONE:?Timezone missing}"  # The schedule itself is always in UTC
+      # DISABLE_AUTH: "true"  # Recovery only: uncomment if OIDC is broken
     healthcheck:
       interval: 30s
       retries: 3
       start_period: 30s
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "-O", "-", "http://127.0.0.1:80/api/speedtest/latest" ]
+      test: [ "CMD", "curl", "--silent", "--fail", "--output", "/dev/null", "http://127.0.0.1:2003/healthz" ]
       timeout: 5s
     labels:
       # Reverse proxy config
@@ -63,9 +36,9 @@ services:
       traefik.http.routers.speedtest.entrypoints: "websecure"
       traefik.http.routers.speedtest.tls: "true"
       traefik.http.routers.speedtest.middlewares: "no-forward-auth@file"
-      traefik.http.services.speedtest.loadbalancer.server.port: "80"
+      traefik.http.services.speedtest.loadbalancer.server.port: "2003"
       # Monitor config
-      kuma.speedtest.http.name: "SpeedTest Tracker (Network Speed Test)"
+      kuma.speedtest.http.name: "Speedtest Watcher (Network Speed Test)"
       kuma.speedtest.http.url: "${SPEEDTEST_MONITOR_URL:?[speedtest] Monitor URL missing}"
     logging:
       driver: json-file
@@ -74,65 +47,19 @@ services:
         max-file: "3"
     networks:
       - speedtest
-      - speedtest-internal
-    ports:
-      - "${REVERSE_PROXY_HOST_IP}:5004:80"
+    # No published port: Traefik uses the speedtest network
+    read_only: true
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
     tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    # Dedicated ID 2009 (same on every host, no host account).
+    # Host setup, from the repo root on SER:
+    #   One-off:
+    #     sudo install -d -o 2009 -g 2009 storage/speedtest-watcher storage/speedtest-watcher/data storage/speedtest-watcher/bin
+    user: "2009:2009"
     volumes:
       # Persistent volumes
-      - ../storage/speedtest/config/:/config/
-
-  # Database for SpeedTest
-  speedtest-db:
-    image: postgres:19.0-alpine  # https://hub.docker.com/_/postgres
-    container_name: speedtest-db
-    hostname: speedtest-db
-    cap_drop:
-      - ALL
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: "512M"
-          pids: 256
-    environment:
-      # Base config
-      TZ: "${TIMEZONE:?Timezone missing}"
-      PGTZ: "${TIMEZONE:?Timezone missing}"
-      POSTGRES_INITDB_ARGS: "--set=log_timezone=${TIMEZONE:?Timezone missing}"
-      # Database config
-      PGPORT: "${SPEEDTEST_DB_PORT:?[speedtest-db] Database port missing}"
-      POSTGRES_DB: "${SPEEDTEST_DB_NAME:?[speedtest-db] Database name missing}"
-      POSTGRES_PASSWORD: "${SPEEDTEST_DB_PASSWORD:?[speedtest-db] Database password missing}"
-      POSTGRES_USER: "${SPEEDTEST_DB_USER:?[speedtest-db] Database user missing}"
-      PGDATA: /var/lib/postgresql/data/pgdata
-    expose:
-      - "${SPEEDTEST_DB_PORT:?[speedtest-db] Missing DB port}"
-    healthcheck:
-      interval: 30s
-      retries: 3
-      start_period: 30s
-      test: [ "CMD", "pg_isready", "--host", "localhost", "-U", "${SPEEDTEST_DB_USER:?[speedtest-db] Database user missing}", "-d", "${SPEEDTEST_DB_NAME:?[speedtest-db] Database name missing}", "-p", "${SPEEDTEST_DB_PORT:?[speedtest-db] Database port missing}" ]
-      timeout: 5s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - speedtest-internal
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges=true
-    tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
-    volumes:
-      # Persistent volumes
-      - ../storage/speedtest-db/:/var/lib/postgresql/
+      - ../storage/speedtest-watcher/data/:/app/data/  # SQLite database and sign-in keys. Keep on a local disk, not the NAS
+      - ../storage/speedtest-watcher/bin/:/app/bin/  # Speed test tools, downloaded on first start

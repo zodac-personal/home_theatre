@@ -12,7 +12,7 @@ Each root compose file is just an `include:` list of per-service files from `com
   host's containers into Traefik *without running Traefik itself*.
 - **`docker-compose-ser.yml`** — the reverse-proxy host (`REVERSE_PROXY_HOST_IP`). Runs `traefik` and its
   Redis (Valkey) provider, `authelia` + `lldap` (SSO/identity), and LAN-only tooling (Dozzle, Homarr,
-  SpeedTest, Apprise). Dozzle's hub lives here but reads no socket: a Dozzle agent runs on every
+  Speedtest Watcher, Apprise). Dozzle's hub lives here but reads no socket: a Dozzle agent runs on every
   host (`dozzle-agent-ser` here, `compose/dozzle-agent.yml` on Main, `compose/dozzle-agent-oracle.yml` on
   Oracle) and the hub connects to each on 7007.
 - **`docker-compose-oracle.yml`** — a separate, minimal Traefik instance plus Uptime Kuma (and a Dozzle agent) on

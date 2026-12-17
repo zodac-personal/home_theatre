@@ -210,16 +210,27 @@ Authelia.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
-    `prowlarr`, `speedtest`), `sportarr`, `emby`, `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
+    `prowlarr`), `sportarr`, `emby`, `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
     (`tandoor` done 2026-12-03: since 2.7 it honours `user:`, on `TANDOOR_PORT` 8080.)
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `.env.template` and the docs once nothing uses them.
 
 - [ ] **`diurnal-db` has no `cap_drop: ALL`.** Every other Postgres/PostGIS sidecar in the repo
   (`tandoor-db`, `authelia-db`, `reitti-db`, `jellystat-db`, `linkwarden-db`, `lldap-db`, `romm-db`,
-  `sonarqube-db`, `speedtest-db`) drops all capabilities; `compose/diurnal.yml`'s `diurnal-db` is the one
+  `sonarqube-db`) drops all capabilities; `compose/diurnal.yml`'s `diurnal-db` is the one
   exception, with no comment explaining why. It's on the `internal: true` `diurnal-internal` network with no
   host port, so this is defence-in-depth rather than an open door — same category as item 10 — but looks like
   an oversight rather than a deliberate choice.
+- [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
+  authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
+  `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over
+  `apprise.<domain>` Authelia already limits these to `apprise_admins` (checked with `authelia access-control check-policy`),
+  but the port published on the SER host (`5007`) skips Authelia. Close it by removing that port from `compose/apprise.yml`
+  (Traefik uses the Docker network, and Speedtest Watcher and Uptime Kuma the public URL), after checking that nothing on the
+  LAN uses it.
+- [ ] **Apprise configuration keys are guessable.** Deferred by the owner (2026-12-17). `POST /notify/<key>` bypasses Authelia,
+  so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
+  to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
+  in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
 - [ ] **LDAP bind uses the admin account.** `configuration.yml:67` binds as `cn=admin,ou=people,...` with
   `LLDAP_ADMIN_PASSWORD` — full write access to the directory for something that only needs read. LLDAP supports a
   dedicated read-only service account.
@@ -244,7 +255,7 @@ Authelia.
   reproducible — but these are unreviewed builds sitting behind the API bypass in item 9.
 - [x] **DailyTxT runs as root with year-long sessions.** Resolved (2026-12-04): DailyTxT was removed, replaced by
   Diurnal (OIDC through Authelia). `speedtest` and `emby` were noted as being in the same position (root, app-native
-  auth alone) and still are.
+  auth alone). `speedtest` was resolved on 2026-12-17 (replaced by Speedtest Watcher: non-root, OIDC), `emby` still is.
 - [x] **`deploy-docker-certs.sh:53` binds dockerd to `0.0.0.0:2376`.** Resolved (2026-12-03): Dozzle moved to agents
   and both cert scripts were deleted. On 2026-12-04 the dockerd override, the server certs and the CA/client certs
   were removed from every host, and Oracle's 2376 security-list rule was deleted, so nothing listens on 2376.

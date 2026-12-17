@@ -89,7 +89,7 @@ Rules:
 | `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root)    |
 | `2007`        | `apprise`                                                                         | planned                                         |
 | `2008`        | *(free: was `netalert`, removed)*                                                 | -                                               |
-| `2009`        | `speedtest`, `speedtest-db`                                                       | needs research (linuxserver image)              |
+| `2009`        | `speedtest`                                                                       | done                                            |
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                            |
 | **2100–2199** | **Household / tools**                                                             |                                                 |
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
@@ -142,7 +142,7 @@ Rules:
 
 ## Read-only root filesystem
 
-`read_only: true` is used on LLDAP, Traefik (SER), Dozzle (hub + agents), and RomM's database and cache
+`read_only: true` is used on LLDAP, Traefik (SER), Dozzle (hub + agents), Speedtest Watcher, and RomM's database and cache
 (`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`) and
 Dispatcharr's (`dispatcharr-db`, `dispatcharr-cache`, same reason) so far,
 and works well for any stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy

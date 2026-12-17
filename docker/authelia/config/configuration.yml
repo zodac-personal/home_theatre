@@ -409,6 +409,12 @@ identity_providers:
             subject:
               - [ "group:grafana_admins" ]
               - [ "group:grafana_users" ]
+      speedtest:
+        default_policy: 'deny'
+        rules:
+          - policy: 'one_factor'
+            subject:
+              - [ "group:speedtest_admins" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user
       servarr:
         default_policy: 'deny'
@@ -803,3 +809,24 @@ identity_providers:
         access_token_signed_response_alg: 'none'
         userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_basic'
+      # Speedtest Watcher has no roles: anyone this policy lets in has full access, so it is limited to 'speedtest_admins'
+      - client_name: 'Speedtest Watcher OIDC'
+        client_id: 'GADRxv9SUzSL1TdeE0IjduzglXKjyTzaHW6GA4V5'
+        client_secret: '$pbkdf2-sha512$310000$kdcfdVlPYmo2GPnqm/42gg$4DNKHuwmMd5xUcvTs/1wwdtFA..Z0ssym8uXoMSujliLxJhyQVPjKbOKpR.yOXA12AaXv32heB316t3aMpyvgg'
+        authorization_policy: 'speedtest'
+        public: 'false'
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
+        grant_types:
+          - 'authorization_code'
+        redirect_uris:
+          - 'https://speedtest.{{ env "DOMAIN_NAME" }}/signin-oidc'
+        response_types:
+          - 'code'
+        scopes:
+          - 'email'
+          - 'openid'
+          - 'profile'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_post'

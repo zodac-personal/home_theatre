@@ -37,7 +37,7 @@ services:
       # Network
       DASHDOT_ACCEPT_OOKLA_EULA: "true"
       # Storage
-      DASHDOT_OVERRIDE_STORAGE_BRANDS: "${DASH_SER_STORAGE_NAMES:-}"  # No brand is detected for the NVMe drive, so it is set here
+      DASHDOT_STORAGE_LABEL_LIST: "type,size"  # No brand is detected for the NVMe drive, so it is hidden
       DASHDOT_STORAGE_WIDGET_ITEMS_PER_PAGE: "6"
     healthcheck:
       interval: 30s

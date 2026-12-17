@@ -60,7 +60,6 @@ services:
       # Monitor config
       kuma.navidrome.http.name: "Navidrome (Music Player)"
       kuma.navidrome.http.url: "${NAVIDROME_MONITOR_URL:?[navidrome] Monitor URL missing}"
-      kuma.navidrome.http.max_redirects: "0"
     logging:
       driver: json-file
       options:

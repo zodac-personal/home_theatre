@@ -22,12 +22,14 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       # Monitor config
+      # No redirects are followed, as Traefik redirects to the status page when a service is down: 302 if it has no route (container
+      # is stopped), 307 if the route exists but the app or host isn't responding. Monitor URLs must return a 200 directly
       AUTOKUMA__DEFAULT_SETTINGS: |-
         http.accepted_statuscodes:  [ "200" ]
         http.tag_names: [{"name": "ser" }]
         http.expiry_notification: true
         http.interval: 60
-        http.max_redirects: 1
+        http.max_redirects: 0
         http.max_retries: 5
         http.retry_interval: 60
         http.timeout: 30

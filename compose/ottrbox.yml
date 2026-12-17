@@ -38,7 +38,6 @@ services:
       # Monitor config
       kuma.ottrbox.http.name: "Ottrbox (File Share)"
       kuma.ottrbox.http.url: "${OTTRBOX_MONITOR_URL:?[ottrbox] Monitor URL missing}"
-      kuma.ottrbox.http.max_redirects: "0"
     logging:
       driver: json-file
       options:

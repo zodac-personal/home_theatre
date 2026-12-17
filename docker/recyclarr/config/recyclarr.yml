@@ -21,7 +21,7 @@ sonarr:
       - name: "SD, else 720p"
 
     # Custom formats from the guide to sync to Sonarr
-    # Use `recyclarr list release-profiles` for values you can put here.
+    # Use `recyclarr list custom-formats sonarr` for values you can put here.
     # https://trash-guides.info/Sonarr/sonarr-collection-of-custom-formats/
     custom_formats:
       # Audio definitions

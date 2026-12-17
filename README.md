@@ -703,30 +703,28 @@ database in `storage/speedtest-watcher/data/`, which must stay on a local disk (
 3. In Apprise, save a configuration with the key `speedtest` that holds
    `discord://<webhook_id>/<webhook_token>?format=markdown&fields=no`. The two options turn the alerts into Discord cards.
 4. Create the storage directories with the command above the `user:` line in `compose/speedtest.yml`.
-5. The app is open to everyone until sign-in is turned on, so do the first setup on a temporary container that Traefik ignores:
+5. Start the app, then open `https://speedtest.<domain>`. **It is open to the internet until sign-in is turned on**, so do step 6
+   straight away:
 
     ```bash
-    docker compose -f docker-compose-ser.yml run -d --rm --name speedtest-setup \
-      --label traefik.enable=false -p 127.0.0.1:2003:2003 speedtest
+    docker compose -f docker-compose-ser.yml up -d speedtest --wait
     ```
 
-    From your own PC, run `ssh -L 2003:127.0.0.1:2003 <user>@<SER host IP>`, then open `http://localhost:2003`.
-6. Complete the welcome steps (Ookla, and the speeds from your internet contract), then under **Settings**:
-    - **Schedule**: custom cron `*/30 * * * *` (in UTC). Ookla refuses tests with "Limit reached" if they run too often.
+6. Complete the welcome steps (Ookla, and the speeds that results are judged against), then go straight to **Settings**>
+   **Security**. Turn on **Require sign-in**, with provider URL `https://auth.<domain>`, the client ID from Authelia's
+   configuration, the secret from step 2, the default scopes, and **No access** for people who aren't signed in. Saving sends you
+   to Authelia to sign in. Check that a private window can't see anything.
+7. Set the rest under **Settings**:
+    - **Schedule**: every hour. Ookla limits tests per home IP, and refuses them with "Limit reached" if they run too often. If
+      that happens, pause the tests for a few hours, as every retry counts towards the limit.
     - **Provider**: **Random**, only these servers: `5749`, `25477`, `4953`, `11327`.
     - **Storage**: data retention of `30` days.
     - **Integrations**> **Apprise**: server URL `https://apprise.<domain>` (the public URL, so that Apprise can move to another host),
       key `speedtest`, no URLs and no title. Turn off the messages for finished and skipped tests, paste in the messages from
       [Alert Cards](#alert-cards), then use **Send test** (it sends the finished message, so it looks plainer than the others).
-    - **Security**, last: turn on **Require sign-in**, with provider URL `https://auth.<domain>`, the client ID from
-      Authelia's configuration, the secret from step 2, the default scopes, and **No access** for people who aren't signed in.
-      Saving opens an Authelia error page, as `localhost` isn't a registered redirect address. The settings are saved anyway.
-7. Swap to the real container, then sign in at `https://speedtest.<domain>`:
 
-    ```bash
-    docker stop speedtest-setup
-    docker compose -f docker-compose-ser.yml up -d speedtest --wait
-    ```
+Upgrades and restarts keep these settings. If the data directory is ever lost, or **Factory reset** is used, the app has no login
+again until step 6 is repeated (accepted risk). When moving it to another host, copy the directory before starting it there.
 
 #### Alert Cards
 
@@ -819,8 +817,8 @@ Connection restored:
 
 #### Locked Out
 
-If OIDC breaks, stop the `speedtest` container, uncomment `DISABLE_AUTH` in `compose/speedtest.yml`, then repeat step 5 to fix
-the settings under **Security**. Comment it out again **before** step 7, as the app has no login at all while it is set.
+If OIDC breaks, uncomment `DISABLE_AUTH` in `compose/speedtest.yml`, run step 5 again, and fix the settings under **Security**.
+Then comment it out and run step 5 once more. The app is open to the internet while it is set.
 
 ## Reverse Proxy Security
 

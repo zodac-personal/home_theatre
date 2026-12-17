@@ -8,7 +8,10 @@
 //
 // origin is 'home' for client IPs starting with one of the HOME_IP_PREFIXES in .env (comma separated, e.g. your home
 // IPv6 /64 as '2001:db8:1:2:' and/or your public IPv4), 'external' for everything else. The dashboard hides home
-// traffic by default. Nothing is dropped, so your own access is still there to look at.
+// traffic by default, so your own access is still there to look at.
+//
+// Requests that apps make by themselves in bulk are not sent to Loki (see the stage.drop blocks below). Except for
+// Grafana's own API, only successful ones are dropped, so failures still show up. access.log on disk has every request.
 
 logging {
 	level  = "warn"
@@ -45,6 +48,7 @@ loki.process "traefik_access" {
 		expressions = {
 			start_utc    = "StartUTC",
 			service_name = "ServiceName",
+			method       = "RequestMethod",
 			status       = "DownstreamStatus",
 			client_host  = "ClientHost",
 			path         = "RequestPath",
@@ -112,6 +116,57 @@ loki.process "traefik_access" {
 		separator           = ";"
 		expression          = "^grafana;/(api|apis|public|avatar)/"
 		drop_counter_reason = "grafana_api_or_asset"
+	}
+
+	// OwnTracks on a phone sends its location to Reitti every few seconds. Reitti answers 401 to a wrong token, so a 200
+	// means the token was valid and there is no need to match on the token itself
+	stage.drop {
+		source              = "service,method,status,path"
+		separator           = ";"
+		expression          = `^reitti;POST;200;/api/v1/ingest/owntracks(\?|$)`
+		drop_counter_reason = "owntracks_location"
+	}
+
+	// Emby streams a video as one request per few seconds of playback. Starting and stopping playback, playlists and
+	// direct play (a few large requests) are kept
+	stage.drop {
+		source              = "service,method,status,path"
+		separator           = ";"
+		expression          = `(?i)^emby;GET;(200|206|304);(/emby)?/(videos|audio)/[^/?]+/hls\d*/[^/?]+/\d+\.[a-z0-9]+(\?|$)`
+		drop_counter_reason = "emby_stream_segment"
+	}
+
+	// Emby players also report their position every few seconds. One report per client IP every 5 minutes is kept, so that
+	// someone watching still counts as an active visitor (the dashboard looks at the last 15 minutes)
+	stage.match {
+		selector = `{service="emby", status_class="2xx"} |~ "(?i)\"RequestPath\":\"(/emby)?/Sessions/Playing/Progress[?\"]"`
+
+		// stage.limit can only tell clients apart by a label, so client_ip is one just for this stage
+		stage.labels {
+			values = {
+				client_ip = "",
+			}
+		}
+
+		stage.limit {
+			rate          = 0.0033 // Lines per second: 1 every 5 minutes
+			burst         = 1
+			drop          = true
+			by_label_name = "client_ip"
+		}
+
+		stage.label_drop {
+			values = ["client_ip"]
+		}
+	}
+
+	// Tandoor's service worker downloads the whole app (100+ files) on the first visit and after each upgrade. It asks for
+	// them at /assets/, where they don't exist, so when logged out each one is also redirected to the login page
+	stage.drop {
+		source              = "service,method,status,path"
+		separator           = ";"
+		expression          = `^tandoor;GET;(200|302|304);(/account/login/\?next=)?/(assets|static)/([\w-]+[./])+(js|css|woff2?|ttf|eot|svg|png|ico|json|webmanifest)(\?|$)`
+		drop_counter_reason = "tandoor_asset"
 	}
 
 	// Masks secrets in URLs ('?apikey=abc&term=x' -> '?apikey=***&term=x'), matching on the parameter's name, so no secret

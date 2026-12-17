@@ -647,6 +647,11 @@ requests by default: client IPs starting with one of the `HOME_IP_PREFIXES` in `
 tagged as home traffic, and switching to **Include home** shows them. Grafana's own API and asset requests (the
 dashboard's refreshes, Uptime Kuma's health check) aren't stored at all.
 
+Successful requests that apps make by themselves in bulk aren't stored either: OwnTracks locations sent to Reitti, Emby's
+video segments, and Tandoor's static files. Emby's playback progress reports are thinned to one per client IP every 5
+minutes, so someone watching still counts as an active visitor. Failed requests to these apps are still stored, and
+Traefik's `access.log` has everything. The filters are the `stage.drop` blocks in `docker/grafana/config/config.alloy`.
+
 Login is OIDC through Authelia: `grafana_admins` get Grafana's Admin role and `grafana_users` get Viewer. The
 dashboard can't be saved from the UI. To change it, edit it in the UI, export it as JSON, and replace the file.
 

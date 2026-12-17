@@ -9,7 +9,6 @@ networks:
 
 services:
 
-  # TODO: Blank page on initial load
   # Recipe Manager
   tandoor:
     image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases

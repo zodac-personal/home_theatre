@@ -46,16 +46,58 @@ services:
     labels:
       # Metadata configuration to be used by monitors
       # Notifications
+      # Sent to Apprise, which publishes to Discord. The body recreates Uptime Kuma's own Discord card: it is a Liquid template
+      # (rendered by Uptime Kuma), inside a 'raw' block so that AutoKuma doesn't render it first. Needs 'format=markdown&fields=no'
+      # on the discord:// URL in Apprise. Certificate expiry and test notifications have no heartbeat, only a message.
       kuma.emby_status.notification.name: 'Emby Status Alert'
       kuma.emby_status.notification.active: 'true'
-      kuma.emby_status.notification.config: |
-        {
-          "type": "discord",
-          "disableUrl": false,
-          "discordWebhookUrl": "${UPTIME_KUMA_NOTIFICATION_CHANNEL:?[autokuma] Notification channel missing}",
-          "discordUsername": "emby-status",
-          "discordChannelType": "channel"
-        }
+      kuma.emby_status.notification.config.type: 'webhook'
+      kuma.emby_status.notification.config.httpMethod: 'post'
+      kuma.emby_status.notification.config.webhookURL: "${UPTIME_KUMA_APPRISE_URL:?[autokuma] Apprise notification URL missing}"
+      kuma.emby_status.notification.config.webhookContentType: 'custom'
+      kuma.emby_status.notification.config.webhookAdditionalHeaders: '{"Content-Type": "application/json"}'
+      kuma.emby_status.notification.config.webhookCustomBody: |-
+        {% raw %}
+        {%- capture title -%}
+        {%- if heartbeatJSON == nil -%}Uptime Kuma alert
+        {%- elsif heartbeatJSON.status == 0 -%}❌ Your service {{ name }} went down. ❌
+        {%- else -%}✅ Your service {{ name }} is up! ✅
+        {%- endif -%}
+        {%- endcapture -%}
+        {%- capture body -%}
+        {%- if heartbeatJSON == nil -%}{{ msg }}
+        {%- else -%}
+        {%- assign now = heartbeatJSON.time | replace: ' ', 'T' | append: 'Z' | date: '%s' | plus: 0 -%}
+        **Service Name**
+        {{ name }}
+
+        **Service URL**
+        {{ hostnameOrURL }}
+        {% if heartbeatJSON.status == 0 %}
+        **Went Offline**
+        <t:{{ now }}:F>
+        {% elsif heartbeatJSON.lastDownTime %}
+        {%- assign down = heartbeatJSON.lastDownTime | replace: ' ', 'T' | append: 'Z' | date: '%s' | plus: 0 -%}
+        {%- assign secs = now | minus: down %}
+        **Went Offline**
+        <t:{{ down }}:F>
+
+        **Downtime Duration**
+        {% if secs >= 3600 %}{{ secs | divided_by: 3600 | floor }}h {% endif %}{{ secs | modulo: 3600 | divided_by: 60 | floor }}m{% if secs < 3600 %} {{ secs | modulo: 60 }}s{% endif %}
+        {% endif %}
+        **Time ({{ heartbeatJSON.timezone }})**
+        {{ heartbeatJSON.localDateTime }}
+        {% if heartbeatJSON.status == 0 %}
+        **Error**
+        {{ heartbeatJSON.msg | default: 'N/A' }}
+        {%- elsif heartbeatJSON.ping != nil %}
+        **Ping**
+        {{ heartbeatJSON.ping }} ms
+        {%- endif -%}
+        {%- endif -%}
+        {%- endcapture -%}
+        {"title": {{ title | json }}, "body": {{ body | json }}, "type": "{% if heartbeatJSON == nil %}warning{% elsif heartbeatJSON.status == 0 %}failure{% else %}success{% endif %}", "format": "markdown"}
+        {% endraw %}
       # Tags
       kuma.alertable.tag.name: 'Alertable'
       kuma.alertable.tag.color: '#FFA500'

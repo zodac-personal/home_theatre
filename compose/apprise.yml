@@ -47,6 +47,7 @@ services:
       # Monitor config
       kuma.apprise.http.name: "Apprise (Centralised Notifications)"
       kuma.apprise.http.url: "${APPRISE_MONITOR_URL:?[apprise] Monitor URL missing}"
+      kuma.apprise.http.notification_name_list: '["apprise_status"]'
     logging:
       driver: json-file
       options:

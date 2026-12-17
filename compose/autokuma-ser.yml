@@ -46,6 +46,18 @@ services:
       timeout: 5s
     labels:
       # Metadata configuration to be used by monitors
+      # Notifications
+      # Straight to Discord, as it reports that Apprise itself (or the SER host, or the home connection) is down
+      kuma.apprise_status.notification.name: 'Apprise Status Alert'
+      kuma.apprise_status.notification.active: 'true'
+      kuma.apprise_status.notification.config: |
+        {
+          "type": "discord",
+          "disableUrl": false,
+          "discordWebhookUrl": "${UPTIME_KUMA_NOTIFICATION_CHANNEL:?[autokuma] Notification channel missing}",
+          "discordUsername": "apprise-status",
+          "discordChannelType": "channel"
+        }
       # Tags
       kuma.ser.tag.name: 'SER'
       kuma.ser.tag.color: '#FF77FF'

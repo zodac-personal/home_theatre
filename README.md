@@ -55,6 +55,7 @@ The following services allow you to login/create an account using the IdP:
 - Sonarr (single user only)
 - Speedtest Watcher
 - Tandoor
+- Tracearr
 
 ### No Internal Auth
 
@@ -123,6 +124,12 @@ docker compose -f docker-compose-ser.yml start speedtest
 ```
 
 The copy holds the OIDC client secret and the sign-in keys, so keep it off shared storage.
+
+- `tracearr`
+
+For the `tracearr` container, use **Settings**> **Backup**> **Create Backup**, or schedule them on the same page (see
+[Tracearr](#tracearr)). Backups are written to `./storage/tracearr/backup/`, readable by anyone on the host, so keep that
+directory on a local disk.
 
 #### Manual Backups
 
@@ -320,6 +327,11 @@ docker compose up --build -d reitti-db --wait
 cat backup_reitti.sql | docker compose exec -T reitti-db psql -U ${REITTI_DB_USER} -d ${REITTI_DB_NAME}
 docker compose up --build -d reitti reitti-cache reitti-tile-cache
 ```
+
+### Tracearr DB
+
+TODO: No tested runbook yet. `tracearr-db` is TimescaleDB, whose dumps need extra restore steps, so the plain `pg_dump` runbook
+used for the others doesn't apply. Before a PostgreSQL major upgrade, take a backup in **Settings**> **Backup** and download it.
 
 ### Jellystat DB
 
@@ -861,6 +873,117 @@ Connection restored:
 
 If OIDC breaks, uncomment `DISABLE_AUTH` in `compose/speedtest.yml`, run step 5 again, and fix the settings under **Security**.
 Then comment it out and run step 5 once more. The app is open to the internet while it is set.
+
+### Tracearr
+
+Emby statistics and stream monitoring on Main (`tracearr.<domain>`, `compose/tracearr.yml`), replacing Jellystat. Login is
+OIDC through Authelia, limited to the `tracearr_admins` LLDAP group. The owner account is matched to Authelia by email; anyone
+else must also be linked to an Emby user in Tracearr. Until the owner exists, only the claim code guards the set-up page.
+
+The LLDAP group only decides who can reach Tracearr: Tracearr doesn't read groups, and never creates people from OIDC. To let
+someone else in, find their Emby user in Tracearr (matched by LLDAP username = Emby username, or set its email to their LLDAP
+email), then on their user page set sign-in to **Allow** and the role (**Member** sees only their own activity, **Admin**
+sees everyone's).
+
+TODO: Manage roles through Authelia/LLDAP groups instead, once Tracearr supports it: requested upstream in
+[discussion #1564](https://github.com/connorgallopo/Tracearr/discussions/1564). Check for it on every Tracearr upgrade; if it
+ships, add the `groups` scope to the `Tracearr OIDC` client in Authelia, split `tracearr_admins` into admin and member groups,
+and drop the per-person steps above.
+
+#### Initial Setup
+
+1. Create the `tracearr_admins` group in LLDAP, and add yourself to it. Your LLDAP email becomes the owner account's email.
+2. The `Tracearr OIDC` client is in `docker/authelia/config/configuration.yml`. Put its client ID, and the secret that its
+   digest was made from, in `.env` (`TRACEARR_OIDC_CLIENT_*`), then restart `authelia` on SER. To replace the secret, generate a
+   new one on SER, put the **Digest** in the client and the **Random Password** in `.env`:
+
+    ```bash
+    docker compose -f docker-compose-ser.yml exec authelia authelia crypto hash generate pbkdf2 \
+      --variant sha512 --random --random.length 72 --random.charset rfc3986
+    ```
+
+3. Fill in the other `TRACEARR_*` values in `.env` (see `.env.template`).
+4. Create the storage directories with the command above the `user:` line in `compose/tracearr.yml`.
+5. Start the app, then open `https://tracearr.<domain>` and do step 6 straight away:
+
+    ```bash
+    docker compose up -d tracearr --wait
+    ```
+
+6. Enter the claim code (`TRACEARR_CLAIM_CODE`, also printed in the logs), then follow the set-up steps:
+    - **Media server**: Emby.
+    - **Owner account**: a username and password, with **your LLDAP email**: OIDC matches the owner by email only.
+    - **Connect server**: `http://<MAIN_HOST_IP>:8096` (Emby's published port), with an API key made in Emby's **Dashboard**>
+      **Advanced**> **API Keys**. Set the public address to `https://emby.<domain>`.
+    - **Import history**: Jellystat, and upload the newest `.jsonl` in `./storage/jellystat/data/` (Jellystat's own backups).
+      A backup over ~50MB needs the steps in [Importing a Large Jellystat Backup](#importing-a-large-jellystat-backup).
+      Emby's Playback Reporting plugin is only another import source: Tracearr doesn't need it to track new plays.
+7. Sign out, and sign back in with **Authelia** to check that it opens the owner account. Then turn on **Settings**> **Access**>
+   **Sign-in**> **Single sign-on only**.
+8. Under **Settings**> **Servers**> **Connections**, use **Link your account** on the Emby row to link your own Emby user to the
+   owner (Emby sends no emails, so it otherwise shows as a separate member). For real-time sessions and CPU/memory charts,
+   install **Tracearr SSE** from Emby's **Plugins**> **Catalog** (Notifications row) and restart Emby; without it, Tracearr polls.
+9. Under **Settings**> **Backup**, schedule a weekly backup and keep 4.
+
+#### Importing a Large Jellystat Backup
+
+Imported with a 250MB backup on 2026-12-18. Three things get in the way of a large file:
+
+- **Cloudflare** refuses uploads over 100MB, so upload at `http://<MAIN_HOST_IP>:4023` instead. Sign in there with the owner's
+  password: SSO only works at `https://tracearr.<domain>`, as Authelia only accepts that callback address.
+- **Container limits**: Tracearr saves the upload to `/tmp` (64MB), then reads the whole file into memory, and the image caps
+  Node's heap at 768MB for the 1536M limit. Raise all three for the import only, with an override file outside the repo:
+
+    ```yaml
+    # /tmp/tracearr-import.yml
+    services:
+      tracearr:
+        environment:
+          NODE_OPTIONS: "--max-old-space-size=2048"
+        deploy:
+          resources:
+            limits:
+              memory: "4096M"
+        tmpfs: !override
+          - /tmp:size=768m,noexec,nosuid,nodev
+    ```
+
+    ```bash
+    docker compose -f docker-compose.yml -f /tmp/tracearr-import.yml up -d tracearr --wait
+    # ...import, then go back to the normal limits:
+    docker compose up -d tracearr --wait && rm /tmp/tracearr-import.yml
+    ```
+
+- **Very long titles** (Tracearr 3.3.3): a play whose title is over ~2.7KB fails with `index row size ... exceeds btree
+  version 4 maximum 2704 for index "..._idx_sessions_top_content_covering"`, which aborts the import. One Emby episode had a
+  10,681-character title. Shorten `NowPlayingItemName` and `SeriesName` in the `jf_playback_activity` rows of a copy of the
+  backup (500 characters is plenty), then import the copy. Plays already imported are matched by their Jellystat ID and
+  skipped, so re-running an import doesn't duplicate anything.
+
+#### Decommissioning Jellystat
+
+TODO: Jellystat still runs alongside Tracearr, but is no longer needed now that its history is imported. Remove it soon:
+
+- `docker compose down jellystat jellystat-db`, then delete `./storage/jellystat/` and `./storage/jellystat-db/`
+- `./compose/jellystat.yml`, its include in `docker-compose.yml`, `logos/jellystat.png`, and the `JELLYSTAT_*` values in
+  `.env.template` and `.env`
+- The two `stat.<domain>` rules in `docker/authelia/config/configuration.yml` (restart `authelia` on SER), the
+  `jellystat_admins` group in LLDAP, the `stat` DNS record, and the Uptime Kuma monitor
+- In this README: Jellystat under "No Internal Auth", the "Jellystat DB" runbook and its lines in the combined upgrade, and the
+  Jellystat mentions in the Tracearr section; in `.claude/`: `reference/compose-hardening.md`, `reference/upgrades.md`,
+  `SECURITY_TODO.md` and `ipv6.md`; and the Jellystat comments in `compose/tracearr.yml`
+- Architecture diagram: Jellystat isn't drawn, but Tracearr, its database and its cache are still dashed blue ("new"), so
+  restyle them as normal services and re-export the PNG (see `.claude/skills/architecture-diagram/`)
+
+#### Locked Out
+
+If OIDC breaks, turn password sign-in back on and set a password for the owner, then sign in at
+`https://tracearr.<domain>/login?all`. Turn **Single sign-on only** back on once OIDC is fixed:
+
+```bash
+docker compose exec tracearr node apps/server/dist/scripts/cli.js enable-local-login
+docker compose exec -it tracearr node apps/server/dist/scripts/cli.js reset-password
+```
 
 ## Reverse Proxy Security
 

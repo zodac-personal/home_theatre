@@ -408,6 +408,12 @@ identity_providers:
           - policy: 'one_factor'
             subject:
               - [ "group:speedtest_admins" ]
+      tracearr:
+        default_policy: 'deny'
+        rules:
+          - policy: 'one_factor'
+            subject:
+              - [ "group:tracearr_admins" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user
       servarr:
         default_policy: 'deny'
@@ -814,6 +820,30 @@ identity_providers:
           - 'authorization_code'
         redirect_uris:
           - 'https://speedtest.{{ env "DOMAIN_NAME" }}/signin-oidc'
+        response_types:
+          - 'code'
+        scopes:
+          - 'email'
+          - 'openid'
+          - 'profile'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_post'
+      # https://docs.tracearr.com/configuration/environment - Tracearr (better-auth) sends the secret in the request body and
+      # always uses PKCE (S256). Only 'tracearr_admins' may sign in: the owner is matched by email, everyone else must already
+      # be linked to an Emby user in Tracearr, and roles are set in Tracearr (it doesn't read groups yet: see README "Tracearr").
+      # Its client ID and secret are in .env (TRACEARR_OIDC_CLIENT_*)
+      - client_name: 'Tracearr OIDC'
+        client_id: 'xahJbJwaDtUfgSfIA3TgPYM22ymsqIPhX69MZYuU'
+        client_secret: '$pbkdf2-sha512$310000$9Sc8j78UFol1MpsTLhW4jQ$jDlnDbTeGu4heRTHIEEXN34MXPxHLfnBGnxNE7OopgPZah1CTAF8zZAk3PCGCMtI0cJC4jxyBdtFlUTWuduPHQ'
+        authorization_policy: 'tracearr'
+        public: 'false'
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
+        grant_types:
+          - 'authorization_code'
+        redirect_uris:
+          - 'https://tracearr.{{ env "DOMAIN_NAME" }}/api/v1/auth/oauth2/callback/oidc'
         response_types:
           - 'code'
         scopes:

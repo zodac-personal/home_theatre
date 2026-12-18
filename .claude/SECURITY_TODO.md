@@ -111,9 +111,11 @@ containers.
     `flaresolverr`.
   - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs
     group-writable + setgid (host commands above a new `.env.template` variable for it); then the media apps
-    already non-root: `navidrome`, `audiobookshelf`, `jellystat` stack, `unpackerr`, `recyclarr`,
+    already non-root: `navidrome`, `audiobookshelf`, `unpackerr`, `recyclarr`,
     `doplarr`, `filebrowser`, `ottrbox`. (`romm` is on `2215` without the media group: it only reads the ROM
-    library and writes its own saves dir; revisit if anything else ever writes there.)
+    library and writes its own saves dir; revisit if anything else ever writes there. The `tracearr` stack took `2216` on
+    2026-12-18, also without the media group: it only talks to Emby's API. `jellystat` runs alongside it on the shared
+    ID until it's removed, so it isn't worth migrating.)
     (`unpackerr` creates extracted dirs/files as 755/644 by default, so it also needs group-writable modes,
     `UN_DIR_MODE`/`UN_FILE_MODE` (confirm names in its docs), for the *arrs to move/delete what it extracts.)
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for

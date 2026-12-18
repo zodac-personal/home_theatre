@@ -21,4 +21,5 @@ include:
   - ./compose/sonarqube.yml
   - ./compose/sportarr.yml
   - ./compose/tandoor.yml
+  - ./compose/tracearr.yml
   - ./compose/traefik-kop.yml

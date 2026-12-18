@@ -1,0 +1,206 @@
+networks:
+  tracearr:
+    name: tracearr
+    driver: bridge
+  tracearr-internal:
+    name: tracearr-internal
+    driver: bridge
+    internal: true  # No egress: backing services talk only to their application
+
+services:
+
+  # Statistics and monitoring for Emby (https://docs.tracearr.com/). Jellystat still runs alongside it until
+  # it is decommissioned (README "Tracearr"> "Decommissioning Jellystat")
+  tracearr:
+    image: ghcr.io/connorgallopo/tracearr:3.3.3  # https://github.com/connorgallopo/Tracearr/releases
+    container_name: tracearr
+    hostname: tracearr
+    cap_drop:
+      - ALL
+    depends_on:
+      tracearr-cache:
+        condition: service_healthy
+      tracearr-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "1536M"  # Upstream asks for ~1GB; a restore from Settings> Backup runs pg_restore in here. A large Jellystat
+                           # import needs more, see README "Tracearr"> "Importing a Large Jellystat Backup"
+          pids: 256
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      LOG_LEVEL: "info"
+      # Proxy config
+      TRUST_PROXY: "2"  # Cloudflare, then Traefik: the visitor's IP is the one Cloudflare added to X-Forwarded-For
+      # Authentication config (https://docs.tracearr.com/configuration/environment)
+      # The first set-up needs the claim code (also printed in the logs). Once the owner exists, turn on Settings> Access>
+      # Sign-in> 'Single sign-on only'. If OIDC breaks, see README "Tracearr"> "Locked Out"
+      CLAIM_CODE: "${TRACEARR_CLAIM_CODE:?[tracearr] Claim code missing}"
+      OIDC_ISSUER_URL: "${TRACEARR_OIDC_ISSUER_URL:?[tracearr] OIDC issuer URL missing}"
+      OIDC_CLIENT_ID: "${TRACEARR_OIDC_CLIENT_ID:?[tracearr] OIDC client ID missing}"
+      OIDC_CLIENT_SECRET: "${TRACEARR_OIDC_CLIENT_SECRET:?[tracearr] OIDC client secret missing}"
+      OIDC_PROVIDER_NAME: "Authelia"
+      # Cache config
+      REDIS_URL: "redis://tracearr-cache:6379"
+      # Database config
+      DATABASE_URL: "postgres://${TRACEARR_DB_USER:?[tracearr] Database user missing}:${TRACEARR_DB_PASSWORD:?[tracearr] Database password missing}@tracearr-db:${TRACEARR_DB_PORT:?[tracearr] Database port missing}/${TRACEARR_DB_NAME:?[tracearr] Database name missing}"
+      # Secrets config
+      JWT_SECRET: "${TRACEARR_JWT_SECRET:?[tracearr] JWT secret missing}"
+      COOKIE_SECRET: "${TRACEARR_COOKIE_SECRET:?[tracearr] Cookie secret missing}"
+      BETTER_AUTH_SECRET: "${TRACEARR_BETTER_AUTH_SECRET:?[tracearr] Better Auth secret missing}"  # Upstream will require it once JWT_SECRET is retired
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 60s  # Migrations and the TimescaleDB set-up run on start
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/health" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.http.routers.tracearr.rule: "Host(`tracearr.${DOMAIN_NAME}`)"
+      traefik.http.routers.tracearr.entrypoints: "websecure"
+      traefik.http.routers.tracearr.tls: "true"
+      traefik.http.routers.tracearr.middlewares: "no-forward-auth@file"  # OIDC through Authelia (and the claim code before set-up)
+      traefik.http.services.tracearr.loadbalancer.server.port: "4023"
+      # Monitor config
+      kuma.tracearr.http.name: "Tracearr (Emby Statistics)"
+      kuma.tracearr.http.url: "${TRACEARR_MONITOR_URL:?[tracearr] Monitor URL missing}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - tracearr
+      - tracearr-internal
+    ports:
+      - "${MAIN_HOST_IP}:4023:3000"
+    read_only: true  # Only writes are the poster cache, the backups (both volumes) and /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev  # Uploaded Jellystat backups are saved here first, see the memory limit
+    # Dedicated ID 2216 (same on every host, no host account), shared with tracearr-db and tracearr-cache. The image's own
+    # user is 1001, but it runs as any ID that owns its volumes.
+    # Host setup, from the repo root on Main:
+    #   One-off:
+    #     sudo install -d -o 2216 -g 2216 storage/tracearr storage/tracearr/backup storage/tracearr/image-cache storage/tracearr-cache storage/tracearr-cache/data
+    #   Whenever storage/tracearr-db is deleted (PostgreSQL major upgrade), recreate it before starting tracearr-db:
+    #     sudo install -d -o 2216 -g 2216 storage/tracearr-db
+    user: "2216:2216"
+    volumes:
+      # Persistent volumes
+      - ../storage/tracearr/backup/:/data/backup/  # Settings> Backup (manual and scheduled)
+      - ../storage/tracearr/image-cache/:/data/tracearr/image-cache/  # Poster cache; without it, every poster is re-fetched from Emby
+
+  # Cache and job queue for Tracearr (upstream uses Redis; Valkey is a drop-in replacement that BullMQ supports)
+  tracearr-cache:
+    image: valkey/valkey:9.2.2-alpine  # https://hub.docker.com/r/valkey/valkey
+    container_name: tracearr-cache
+    hostname: tracearr-cache
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "256M"
+          pids: 128
+    environment:
+      VALKEY_EXTRA_FLAGS: "--appendonly yes --loglevel warning"  # Append-only, as upstream, so queued jobs survive a restart
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "valkey-cli", "ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - tracearr-internal
+    read_only: true  # Only writes are its append-only files in /data and /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Same ID as tracearr; host setup is above tracearr's user: line
+    user: "2216:2216"
+    volumes:
+      # Persistent volumes
+      - ../storage/tracearr-cache/data/:/data
+
+  # Database for Tracearr. Upstream requires TimescaleDB with the Toolkit extension, which the -ha image has.
+  # Bumping the TimescaleDB version doesn't update the extension: Tracearr logs a warning until it's updated
+  # (`ALTER EXTENSION timescaledb UPDATE;`, or upstream's TIMESCALEDB_AUTO_UPDATE, which is one-way: rolling back breaks the DB)
+  tracearr-db:
+    image: timescale/timescaledb-ha:pg18.7-ts2.32.3  # https://hub.docker.com/r/timescale/timescaledb-ha/tags
+    container_name: tracearr-db
+    hostname: tracearr-db
+    cap_drop:
+      - ALL
+    # Settings from upstream's compose file (docker/examples/docker-compose.pg18.yml): more locks and decompressed rows for
+    # large imports, and no telemetry
+    command: >-
+      postgres
+      -c timescaledb.license=timescale
+      -c timescaledb.max_tuples_decompressed_per_dml_transaction=100000
+      -c max_locks_per_transaction=4096
+      -c timescaledb.telemetry_level=off
+      -c max_connections=150
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "1536M"  # ~560MB when idle (shared memory included)
+          pids: 256
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PGTZ: "${TIMEZONE:?Timezone missing}"
+      POSTGRES_INITDB_ARGS: "--set=log_timezone=${TIMEZONE:?Timezone missing}"
+      # Database config
+      PGPORT: "${TRACEARR_DB_PORT:?[tracearr-db] Database port missing}"
+      POSTGRES_DB: "${TRACEARR_DB_NAME:?[tracearr-db] Database name missing}"
+      POSTGRES_PASSWORD: "${TRACEARR_DB_PASSWORD:?[tracearr-db] Database password missing}"
+      POSTGRES_USER: "${TRACEARR_DB_USER:?[tracearr-db] Database user missing}"
+      PGDATA: /var/lib/postgresql/data/pgdata  # Same layout as the other databases, rather than the image's default
+    expose:
+      - "${TRACEARR_DB_PORT:?[tracearr-db] Database port missing}"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "pg_isready", "--host", "localhost", "-U", "${TRACEARR_DB_USER:?[tracearr-db] Database user missing}", "-d", "${TRACEARR_DB_NAME:?[tracearr-db] Database name missing}", "-p", "${TRACEARR_DB_PORT:?[tracearr-db] Database port missing}" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - tracearr-internal
+    read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    shm_size: "512mb"  # Upstream: PostgreSQL's shared memory (raise it for very large imports)
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /var/run/postgresql:uid=2216,gid=2216,mode=775  # Giving access to startup root execution
+    ulimits:
+      nofile:  # Upstream: TimescaleDB chunks need many file descriptors
+        soft: 65536
+        hard: 65536
+    # Same ID as tracearr; host setup is above tracearr's user: line
+    user: "2216:2216"
+    volumes:
+      # Persistent volumes
+      - ../storage/tracearr-db/:/var/lib/postgresql/

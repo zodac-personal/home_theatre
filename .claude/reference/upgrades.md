@@ -12,6 +12,10 @@ Load this when: bumping an image version, or performing a DB major-version upgra
    extend (`.claude/SECURITY_TODO.md`, Medium section).
 4. `docker compose up --build -d <service> --wait` to apply, then check the healthcheck goes green and check
    logs before considering it done.
+5. Some release notes are worth watching for a specific feature:
+   - **Tracearr**: mapping OIDC groups to roles, and creating people from OIDC (asked for in
+     [discussion #1564](https://github.com/connorgallopo/Tracearr/discussions/1564)). If it ships, tell the owner: roles could
+     then be managed in LLDAP (README "Tracearr" has the TODO with the steps).
 
 ## Database major-version upgrades
 
@@ -19,6 +23,10 @@ Several services run their own Postgres (or PostGIS) instance as a `-db` sidecar
 copy-pasteable runbook per service (Authelia, Diurnal, Reitti, Jellystat, Linkwarden, LLDAP, RomM, SonarQube) — read the relevant section there rather than reconstructing the steps here, since the exact
 `pg_dump`/`pg_restore` flags and `docker compose down` service lists differ slightly per service (some use
 `-cC` plain-SQL dumps, some use `-Fc` custom-format dumps with `pg_restore --clean --if-exists`).
+
+`tracearr-db` is the exception: it is TimescaleDB, whose dumps need extra restore steps, and README "Tracearr DB" has no
+tested runbook yet. Its image tag pins PostgreSQL and TimescaleDB together (`pg18.7-ts2.32.3`); a TimescaleDB-only bump
+also needs `ALTER EXTENSION timescaledb UPDATE;` (see the comment above its `image:`).
 
 The shared shape across all of them:
 

@@ -54,7 +54,9 @@ controlling the container can start a privileged container with `/` mounted, i.e
 - [ ] **Planned, not now (owner, 2026-12-18):** replace the `/api` bypass on Lidarr, Readarr, Prowlarr and Sportarr with
   basic auth through forward-auth, as for qBittorrent: nzb360 logs in to Authelia as the `nzb360` LDAP account (added to
   each app's group), and the app still checks the API key behind it. First check that nzb360's settings for these apps
-  take a username and password alongside the API key; if not, this approach is out. Readarr may be retired first.
+  offer custom headers alongside the API key; if not, this approach is out. Use a custom `Authorization: Basic` header,
+  as for qBittorrent, not username/password fields: from those fields nzb360 waits for a 401 challenge, which logs a
+  failed `<anonymous>` request for every API call (README "qBittorrent"). Readarr may be retired first.
 - **Bazarr is excluded (owner, 2026-12-18):** its bypass stays until it moves to app-native OIDC, which is on hold
   until a stable v1.6.4+ has the scope fix. Then it leaves this item like Radarr and Sonarr did.
 

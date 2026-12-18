@@ -45,6 +45,8 @@ This is the single highest-value change in the list.
     Logs need `CONTAINERS=1`; container actions additionally need `POST`/`ALLOW_START`/`ALLOW_STOP`/
     `ALLOW_RESTARTS` while `DOZZLE_ENABLE_ACTIONS` is on — give each agent its own proxy instance so the others stay
     read-only.
+  - `grafana-alloy` (SER) — reads Authelia's container logs through the Docker API; needs `CONTAINERS=1` (log
+    reads are under `/containers`). Already non-root (`2010:2010`, socket via `group_add`).
 
 Each consumer above mounts `${DOCKER_SOCKET}` read-write (a `:ro` bind mount does not restrict the API). Whatever
 the container's UID, `cap_drop: ALL` and `no-new-privileges` buy very little next to socket access — anyone

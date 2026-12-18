@@ -6,6 +6,7 @@ http:
       entryPoints:
         - websecure
       tls: {} # Ensures TLS is enabled but uses default certificates
+      # Authelia is the only login: qBittorrent skips its own for SER's IP (README "qBittorrent"), so never drop forward-auth
       middlewares:
         - authelia-forward-auth@file
         - strip-authorization@file  # nzb360 logs in to Authelia with basic auth

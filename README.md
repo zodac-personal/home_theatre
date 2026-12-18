@@ -691,9 +691,13 @@ will need to ensure your user has the same role in the IdP.
 ### qBittorrent
 
 Two instances: the Docker one at `qbittorrent.<domain>` (`compose/qbittorrent.yml`), and one running natively on Main at
-`torrent.<domain>` (`TORRENT_URL`, routed by `docker/traefik/config/dynamic_configs/service_torrent.yml`). Both sit behind
-Authelia for the `qbittorrent_admins` group, in front of qBittorrent's own login. The *arr apps don't go through
-Authelia: they reach qBittorrent directly, over the Docker network or the LAN.
+`torrent.<domain>` (`TORRENT_URL`, routed by `docker/traefik/config/dynamic_configs/service_torrent.yml`). Authelia is
+the only login through those hostnames, for the `qbittorrent_admins` group: both qBittorrents skip their own login for
+requests from SER's IP, which is where Traefik connects from. Anything else still needs qBittorrent's password: LAN
+access to the Web UI port, and the *arr apps, which reach qBittorrent directly over the Docker network or the LAN.
+
+Two consequences. Anything else on SER that can reach Main's Web UI ports skips qBittorrent's login too. And both
+routers must keep `authelia-forward-auth@file`: without it, the public hostnames would have no login at all.
 
 nzb360 can't use Authelia's login page, so it logs in to Authelia with basic auth instead: Authelia accepts an
 `Authorization: Basic ...` header before looking for a session cookie, and the `strip-authorization` middleware removes
@@ -701,13 +705,18 @@ it again before the request reaches qBittorrent. It counts towards Authelia's fa
 
 Setup:
 
-- In LLDAP, create the `qbittorrent_admins` group and add yourself. Create an `nzb360` user with a long random password,
-  in that group only, so its password opens nothing else.
+- In LLDAP, create the `qbittorrent_admins` group and add yourself and anyone else who should have access. Create an
+  `nzb360` user with a long random password, in that group only, so its password opens nothing else.
 - Build the header value on any machine: `printf '%s' 'nzb360:<password>' | base64 -w0`
 - In nzb360, for each qBittorrent server, add a custom header named `Authorization` with the value `Basic <output>`, and
   keep qBittorrent's own username and password as they are.
-- In each qBittorrent's **Web UI** settings, turn off **Use UPnP / NAT-PMP to forward the port from my router**: it would
-  ask the router to publish the Web UI directly, skipping Cloudflare, Traefik and Authelia.
+- In each qBittorrent's **Web UI** settings:
+    - Turn on **Bypass authentication for clients in whitelisted IP subnets**, with SER's LAN IP as a `/32` (e.g.
+      `192.168.1.10/32`) and nothing else.
+    - Leave **Bypass authentication for clients on localhost** and **Enable reverse proxy support** off. With reverse proxy
+      support on, qBittorrent would check the visitor's forwarded IP instead of SER's, and show its login page again.
+    - Turn off **Use UPnP / NAT-PMP to forward the port from my router**: it would ask the router to publish the Web UI
+      directly, skipping Cloudflare, Traefik and Authelia.
 
 Uptime Kuma checks `/images/qbittorrent-tray.svg`, the one path Authelia lets through: qBittorrent has no unauthenticated
 health endpoint, and serves no `favicon.ico`.

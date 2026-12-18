@@ -713,8 +713,9 @@ Setup:
 - In each qBittorrent's **Web UI** settings:
     - Turn on **Bypass authentication for clients in whitelisted IP subnets**, with SER's LAN IP as a `/32` (e.g.
       `192.168.1.10/32`) and nothing else.
-    - Leave **Bypass authentication for clients on localhost** and **Enable reverse proxy support** off. With reverse proxy
-      support on, qBittorrent would check the visitor's forwarded IP instead of SER's, and show its login page again.
+    - Turn off **Bypass authentication for clients on localhost** (the Docker one's healthcheck uses a static file, so it
+      doesn't need it), and leave **Enable reverse proxy support** off. With reverse proxy support on, qBittorrent would
+      check the visitor's forwarded IP instead of SER's, and show its login page again.
     - Turn off **Use UPnP / NAT-PMP to forward the port from my router**: it would ask the router to publish the Web UI
       directly, skipping Cloudflare, Traefik and Authelia.
 

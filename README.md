@@ -863,6 +863,33 @@ config. The other way round, Cloudflare presents no client certificate, every ha
 site behind the proxy goes down at once. To roll back, comment out the `clientAuth` block in
 `config_tls.yml` and restart Traefik.
 
+### Country Whitelist
+
+Requests from countries outside a whitelist are blocked by Cloudflare, before they reach the home connection or
+Oracle. It lives only in the Cloudflare dashboard, not in this repo: a WAF custom rule named `Country whitelist`
+(Security → Security rules), with the action *Block* and this expression:
+
+```text
+(not ip.src.country in {"AA" "BB"})
+```
+
+The codes are the allowed countries ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2), e.g.
+`GB`, not `UK`). The rule has no hostname, so it covers the root domain and every subdomain, but only for DNS
+records that are proxied (orange cloud). It relies on Authenticated Origin Pulls above, without which anyone could
+skip it by connecting to the origin directly.
+
+- **Keep Oracle's country on the list.** Uptime Kuma checks each app through its public URL, so blocking it marks
+  everything as down. Check Oracle's country as Cloudflare sees it, on Oracle:
+  `curl -4 -s https://www.cloudflare.com/cdn-cgi/trace | grep loc=` (and again with `-6` if it has IPv6).
+- **Before travelling**, add the destination's country, or use a VPN that exits at home. The rule doesn't apply
+  to the Cloudflare dashboard, so it can be fixed from anywhere.
+- **To allow one IP from a blocked country**, add `and not ip.src in {203.0.113.10}` to the expression.
+- **Blocked requests don't reach Traefik**, so they're missing from the Grafana dashboard. They're in Cloudflare
+  under Security → Analytics → Events.
+- It doesn't cover anything that bypasses Cloudflare, such as torrent ports or other router port-forwards.
+- Use *Block*, not *Managed Challenge*: native apps (Emby, Navidrome clients, OwnTracks, nzb360) can't complete a
+  browser challenge.
+
 ----
 
 ### RomM

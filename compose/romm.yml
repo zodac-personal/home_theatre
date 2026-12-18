@@ -121,7 +121,7 @@ services:
       traefik.http.middlewares.romm-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.romm.http.name: "RomM (Game ROM Manager)"
-      kuma.romm.http.url: "${ROMM_MONITOR_URL:?[romm] Monitor URL missing}"
+      kuma.romm.http.url: "https://game.${DOMAIN_NAME}/api/heartbeat"
     logging:
       driver: json-file
       options:
@@ -232,7 +232,7 @@ services:
       traefik.http.services.romm-streaming.loadbalancer.server.port: "4015"
       # Monitor config
       kuma.romm-webstation.http.name: "RomM Webstation (Emulator Streaming)"
-      kuma.romm-webstation.http.url: "${ROMM_WEBSTATION_MONITOR_URL:?[romm-webstation] Monitor URL missing}"
+      kuma.romm-webstation.http.url: "https://game.${DOMAIN_NAME}/streaming/api/health"
     logging:
       driver: json-file
       options:
@@ -318,7 +318,7 @@ services:
       traefik.http.services.romm-streaming-retro.loadbalancer.server.port: "4022"
       # Monitor config
       kuma.romm-webstation-retro.http.name: "RomM Webstation Retro (Emulator Streaming)"
-      kuma.romm-webstation-retro.http.url: "${ROMM_WEBSTATION_RETRO_MONITOR_URL:?[romm-webstation-retro] Monitor URL missing}"
+      kuma.romm-webstation-retro.http.url: "https://game.${DOMAIN_NAME}/streaming-retro/api/health"
     logging:
       driver: json-file
       options:

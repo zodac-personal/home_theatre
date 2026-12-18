@@ -54,7 +54,7 @@ services:
       traefik.http.services.prowlarr.loadbalancer.server.port: "4016"
       # Monitor config
       kuma.prowlarr.http.name: "Prowlarr (Torrent Indexer)"
-      kuma.prowlarr.http.url: "${PROWLARR_MONITOR_URL:?[prowlarr] Monitor URL missing}"
+      kuma.prowlarr.http.url: "https://prowlarr.${DOMAIN_NAME}/ping"
     logging:
       driver: json-file
       options:

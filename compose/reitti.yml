@@ -75,7 +75,7 @@ services:
       traefik.http.services.reitti.loadbalancer.server.port: "4010"
       # Monitor config
       kuma.reitti.http.name: "Reitti (Maps Timeline)"
-      kuma.reitti.http.url: "${REITTI_MONITOR_URL:?[reitti] Monitor URL missing}"
+      kuma.reitti.http.url: "https://map.${DOMAIN_NAME}/actuator/health"
     logging:
       driver: json-file
       options:

@@ -70,7 +70,7 @@ services:
       traefik.http.middlewares.dozzle-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.dozzle.http.name: "Dozzle (Docker Log Viewer)"
-      kuma.dozzle.http.url: "${DOZZLE_MONITOR_URL:?[dozzle] Monitor URL missing}"
+      kuma.dozzle.http.url: "https://log.${DOMAIN_NAME}/healthcheck"
     logging:
       driver: json-file
       options:

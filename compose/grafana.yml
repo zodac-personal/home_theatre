@@ -93,7 +93,7 @@ services:
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
       # Monitor config
       kuma.grafana.http.name: "Grafana (Traffic Dashboard)"
-      kuma.grafana.http.url: "${GRAFANA_MONITOR_URL:?[grafana] Monitor URL missing}"
+      kuma.grafana.http.url: "https://access.${DOMAIN_NAME}/api/health"
     logging:
       driver: json-file
       options:

@@ -57,7 +57,7 @@ services:
       traefik.http.services.dash-ser.loadbalancer.server.port: "3001"
       # Monitor config
       kuma.dash-ser.http.name: "Dash [SER] (Server Monitor)"
-      kuma.dash-ser.http.url: "${DASH_SER_MONITOR_URL:?[dash-ser] Monitor URL missing}"
+      kuma.dash-ser.http.url: "https://dash.${DOMAIN_NAME}/ser/info"
     logging:
       driver: json-file
       options:

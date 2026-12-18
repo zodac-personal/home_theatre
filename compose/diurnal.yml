@@ -61,7 +61,7 @@ services:
       traefik.http.services.diurnal.loadbalancer.server.port: "4021"
       # Monitor config
       kuma.diurnal.http.name: "Diurnal (Habit Tracker)"
-      kuma.diurnal.http.url: "${DIURNAL_MONITOR_URL:?[diurnal] Monitor URL missing}"
+      kuma.diurnal.http.url: "https://diurnal.${DOMAIN_NAME}/api/v1/status"
     logging:
       driver: json-file
       options:

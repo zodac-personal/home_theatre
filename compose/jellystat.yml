@@ -58,7 +58,7 @@ services:
       traefik.http.middlewares.jellystat-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.jellystat.http.name: "Jellystat (Emby Statistics)"
-      kuma.jellystat.http.url: "${JELLYSTAT_MONITOR_URL:?[jellystat] Monitor URL missing}"
+      kuma.jellystat.http.url: "https://stat.${DOMAIN_NAME}/auth/isconfigured"
     logging:
       driver: json-file
       options:

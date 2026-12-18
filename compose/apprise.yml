@@ -45,7 +45,7 @@ services:
       traefik.http.services.apprise.loadbalancer.server.port: "8000"
       # Monitor config
       kuma.apprise.http.name: "Apprise (Centralised Notifications)"
-      kuma.apprise.http.url: "${APPRISE_MONITOR_URL:?[apprise] Monitor URL missing}"
+      kuma.apprise.http.url: "https://apprise.${DOMAIN_NAME}/status"
       kuma.apprise.http.max_retries: "30" # Retries are 60s apart, so only alerts after 30 minutes of downtime
       kuma.apprise.http.notification_name_list: '["apprise_status"]'
     logging:

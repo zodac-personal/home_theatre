@@ -67,7 +67,7 @@ services:
       traefik.http.services.tracearr.loadbalancer.server.port: "4023"
       # Monitor config
       kuma.tracearr.http.name: "Tracearr (Emby Statistics)"
-      kuma.tracearr.http.url: "${TRACEARR_MONITOR_URL:?[tracearr] Monitor URL missing}"
+      kuma.tracearr.http.url: "https://tracearr.${DOMAIN_NAME}/health"
     logging:
       driver: json-file
       options:

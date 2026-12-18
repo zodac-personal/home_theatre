@@ -47,7 +47,7 @@ services:
       traefik.http.services.sonarqube.loadbalancer.server.port: "4013"
       # Monitor config
       kuma.sonarqube.http.name: "SonarQube (Code Analysis)"
-      kuma.sonarqube.http.url: "${SONARQUBE_MONITOR_URL:?[sonarqube] Monitor URL missing}"
+      kuma.sonarqube.http.url: "https://sonarqube.${DOMAIN_NAME}/api/system/status"
     logging:
       driver: json-file
       options:

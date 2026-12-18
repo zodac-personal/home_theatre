@@ -63,7 +63,7 @@ services:
       traefik.http.services.homarr.loadbalancer.server.port: "7575"
       # Monitor config
       kuma.homarr.http.name: "Homarr (HomePage)"
-      kuma.homarr.http.url: "${HOMARR_MONITOR_URL:?[homarr] Monitor URL missing}"
+      kuma.homarr.http.url: "https://${DOMAIN_NAME}/api/health/live"
     logging:
       driver: json-file
       options:

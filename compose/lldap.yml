@@ -48,7 +48,7 @@ services:
       traefik.http.services.lldap.loadbalancer.server.port: "17170"
       # Monitor config
       kuma.lldap.http.name: "LLDAP (LDAP Server)"
-      kuma.lldap.http.url: "${LLDAP_MONITOR_URL:?[lldap] Monitor URL missing}"
+      kuma.lldap.http.url: "https://lldap.${DOMAIN_NAME}/"
     logging:
       driver: json-file
       options:

@@ -37,7 +37,7 @@ services:
       traefik.http.services.ottrbox.loadbalancer.server.port: "4020"
       # Monitor config
       kuma.ottrbox.http.name: "Ottrbox (File Share)"
-      kuma.ottrbox.http.url: "${OTTRBOX_MONITOR_URL:?[ottrbox] Monitor URL missing}"
+      kuma.ottrbox.http.url: "https://ftp.${DOMAIN_NAME}/api/health"
     logging:
       driver: json-file
       options:

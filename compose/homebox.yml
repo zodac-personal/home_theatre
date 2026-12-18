@@ -46,7 +46,7 @@ services:
       traefik.http.services.homebox.loadbalancer.server.port: "4011"
       # Monitor config
       kuma.homebox.http.name: "Homebox (House Inventory)"
-      kuma.homebox.http.url: "${HOMEBOX_MONITOR_URL:?[homebox] Monitor URL missing}"
+      kuma.homebox.http.url: "https://inventory.${DOMAIN_NAME}/api/v1/status"
     logging:
       driver: json-file
       options:

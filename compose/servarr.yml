@@ -56,7 +56,7 @@ services:
       traefik.http.services.radarr.loadbalancer.server.port: "4000"
       # Monitor config
       kuma.radarr.http.name: "Radarr (Movie Manager)"
-      kuma.radarr.http.url: "${RADARR_MONITOR_URL:?[radarr] Monitor URL missing}"
+      kuma.radarr.http.url: "https://radarr.${DOMAIN_NAME}/ping"
     logging:
       driver: json-file
       options:
@@ -130,7 +130,7 @@ services:
       traefik.http.services.sonarr.loadbalancer.server.port: "4001"
       # Monitor config
       kuma.sonarr.http.name: "Sonarr (TV Manager)"
-      kuma.sonarr.http.url: "${SONARR_MONITOR_URL:?[sonarr] Monitor URL missing}"
+      kuma.sonarr.http.url: "https://sonarr.${DOMAIN_NAME}/ping"
     logging:
       driver: json-file
       options:
@@ -248,7 +248,7 @@ services:
       traefik.http.services.lidarr.loadbalancer.server.port: "4002"
       # Monitor config
       kuma.lidarr.http.name: "Lidarr (Music Manager)"
-      kuma.lidarr.http.url: "${LIDARR_MONITOR_URL:?[lidarr] Monitor URL missing}"
+      kuma.lidarr.http.url: "https://lidarr.${DOMAIN_NAME}/ping"
     logging:
       driver: json-file
       options:
@@ -314,7 +314,7 @@ services:
       traefik.http.services.readarr.loadbalancer.server.port: "4004"
       # Monitor config
       kuma.readarr.http.name: "Readarr (eBook Manager)"
-      kuma.readarr.http.url: "${READARR_MONITOR_URL:?[readarr] Monitor URL missing}"
+      kuma.readarr.http.url: "https://readarr.${DOMAIN_NAME}/ping"
     logging:
       driver: json-file
       options:

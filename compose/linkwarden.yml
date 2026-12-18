@@ -60,7 +60,7 @@ services:
       traefik.http.middlewares.linkwarden-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.linkwarden.http.name: "Linkwarden (Bookmarks)"
-      kuma.linkwarden.http.url: "${LINKWARDEN_MONITOR_URL:?[linkwarden] Monitor URL missing}"
+      kuma.linkwarden.http.url: "https://bookmark.${DOMAIN_NAME}/"
     logging:
       driver: json-file
       options:

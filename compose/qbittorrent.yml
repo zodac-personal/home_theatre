@@ -47,7 +47,7 @@ services:
       traefik.http.services.qbittorrent.loadbalancer.server.port: "9000"
       # Monitor config
       kuma.qbittorrent.http.name: "qBittorrent (Torrent Downloader)"
-      kuma.qbittorrent.http.url: "${QBITTORRENT_MONITOR_URL:?[qbittorrent] Monitor URL missing}"
+      kuma.qbittorrent.http.url: "https://qbittorrent.${DOMAIN_NAME}/images/qbittorrent-tray.svg"
     logging:
       driver: json-file
       options:

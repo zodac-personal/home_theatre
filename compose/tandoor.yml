@@ -83,7 +83,7 @@ services:
       traefik.http.services.tandoor.loadbalancer.server.port: "4014"
       # Monitor config
       kuma.tandoor.http.name: "Tandoor (Recipes)"
-      kuma.tandoor.http.url: "${TANDOOR_MONITOR_URL:?[tandoor] Monitor URL missing}"
+      kuma.tandoor.http.url: "https://recipe.${DOMAIN_NAME}/api/server-settings/current/"
     logging:
       driver: json-file
       options:

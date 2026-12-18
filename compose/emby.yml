@@ -47,7 +47,7 @@ services:
       traefik.http.services.emby.loadbalancer.server.port: "8096"
       # Monitor config
       kuma.emby.http.name: "Emby (Media Server)"
-      kuma.emby.http.url: "${EMBY_MONITOR_URL:?[emby] Monitor URL missing}"
+      kuma.emby.http.url: "https://emby.${DOMAIN_NAME}/emby/system/info/public?format=json"
       kuma.emby.http.max_retries: "3"
       kuma.emby.http.notification_name_list: '["emby_status"]'
       kuma.emby.http.tag_names: '[{"name": "alertable"}]'
@@ -138,7 +138,7 @@ services:
       traefik.http.services.dispatcharr.loadbalancer.server.port: "9191"
       # Monitor config
       kuma.dispatcharr.http.name: "Dispatcharr (IPTV Channel Manager)"
-      kuma.dispatcharr.http.url: "${DISPATCHARR_MONITOR_URL:?[dispatcharr] Monitor URL missing}"
+      kuma.dispatcharr.http.url: "https://dispatcharr.${DOMAIN_NAME}/api/core/version/"
     logging:
       driver: json-file
       options:

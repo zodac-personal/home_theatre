@@ -116,8 +116,9 @@ Add Uptime Kuma labels so `autokuma` picks the service up automatically:
 
 ```yaml
 kuma.<service>.http.name: "<Human Readable Name>"
-kuma.<service>.http.url: "${<SERVICE>_MONITOR_URL:?[<service>] Monitor URL missing}"
+kuma.<service>.http.url: "https://<subdomain>.${DOMAIN_NAME}/<health path>"
 ```
 
-The URL itself is a required env var (see `secrets-and-env.md` for the `${VAR:?...}` pattern) — add it to
-`.env.template`.
+Write the URL inline, using the same subdomain as the service's router `Host(...)` rule and a health endpoint that
+needs no login. Don't add a `<SERVICE>_MONITOR_URL` env var: the per-service URL variables were removed because each
+one only repeated the router's subdomain.

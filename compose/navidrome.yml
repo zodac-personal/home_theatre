@@ -59,7 +59,7 @@ services:
       traefik.http.services.navidrome.loadbalancer.server.port: "4003"
       # Monitor config
       kuma.navidrome.http.name: "Navidrome (Music Player)"
-      kuma.navidrome.http.url: "${NAVIDROME_MONITOR_URL:?[navidrome] Monitor URL missing}"
+      kuma.navidrome.http.url: "https://music.${DOMAIN_NAME}/ping"
     logging:
       driver: json-file
       options:

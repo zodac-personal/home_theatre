@@ -45,7 +45,7 @@ services:
       traefik.http.middlewares.audiobookshelf-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.audiobookshelf.http.name: "AudioBookShelf (eBook/Audiobook Reader)"
-      kuma.audiobookshelf.http.url: "${AUDIOBOOKSHELF_MONITOR_URL:?[audiobookshelf] Monitor URL missing}"
+      kuma.audiobookshelf.http.url: "https://book.${DOMAIN_NAME}/healthcheck"
     logging:
       driver: json-file
       options:

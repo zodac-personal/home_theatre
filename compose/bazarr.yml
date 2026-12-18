@@ -46,7 +46,7 @@ services:
       traefik.http.services.bazarr.loadbalancer.server.port: "4009"
       # Monitor config
       kuma.bazarr.http.name: "Bazarr (Subtitle Manager)"
-      kuma.bazarr.http.url: "${BAZARR_MONITOR_URL:?[bazarr] Monitor URL missing}"
+      kuma.bazarr.http.url: "https://bazarr.${DOMAIN_NAME}/api/system/ping"
     logging:
       driver: json-file
       options:

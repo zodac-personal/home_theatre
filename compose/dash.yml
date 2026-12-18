@@ -60,7 +60,7 @@ services:
       traefik.http.middlewares.dash-root-to-main.redirectregex.permanent: "true"
       # Monitor config
       kuma.dash.http.name: "Dash [Main] (Server Monitor)"
-      kuma.dash.http.url: "${DASH_MONITOR_URL:?[dash] Monitor URL missing}"
+      kuma.dash.http.url: "https://dash.${DOMAIN_NAME}/main/info"
     logging:
       driver: json-file
       options:

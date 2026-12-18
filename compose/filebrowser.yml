@@ -45,7 +45,7 @@ services:
       traefik.http.middlewares.filebrowser-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.filebrowser.http.name: "FileBrowser (Document Viewer)"
-      kuma.filebrowser.http.url: "${FILEBROWSER_MONITOR_URL:?[filebrowser] Monitor URL missing}"
+      kuma.filebrowser.http.url: "https://file.${DOMAIN_NAME}/health"
     logging:
       driver: json-file
       options:

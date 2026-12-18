@@ -391,7 +391,7 @@
         <mxCell id="nFLrENYFJLQG_o7xyKyQ-14" parent="ROIVXRoGKlTalxw2WbaJ-40" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/qbittorrent/qBittorrent&quot;&gt;qBittorrent&lt;/a&gt;&lt;div&gt;&lt;i&gt;&lt;sub&gt;Download Client&lt;/sub&gt;&lt;/i&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="40" width="120" as="geometry" />
         </mxCell>
-        <mxCell id="gErYVcJsU2c04pcpEg-A-12" parent="ROIVXRoGKlTalxw2WbaJ-40" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#f8cecc;strokeColor=#b85450;" value="" vertex="1">
+        <mxCell id="gErYVcJsU2c04pcpEg-A-12" parent="ROIVXRoGKlTalxw2WbaJ-40" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
           <mxGeometry height="10" width="10" x="110" as="geometry" />
         </mxCell>
         <mxCell id="4llZug0oc3wIDcsTs2dC-1" connectable="0" parent="1" style="group" value="" vertex="1">

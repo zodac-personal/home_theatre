@@ -179,11 +179,6 @@ containers.
   `CookieSession`), give it its own Traefik middleware and chain, use that only on the `qbittorrent` and
   `torrent-router` routers (and the *arrs, if item 9's basic-auth plan goes ahead), and restrict the default
   `forward-auth` endpoint to `CookieSession`.
-- [ ] **15. LLDAP's LDAP port is published on the LAN (2026-12-18).** `compose/lldap.yml` publishes `3890` (plaintext
-  LDAP) on `${REVERSE_PROXY_HOST_IP}`. LLDAP has no lockout and Authelia's `regulation` doesn't apply, so anyone on the
-  LAN can guess passwords against it without limit. Authelia uses the `lldap` Docker network, and the owner confirmed
-  (2026-12-18) that nothing outside the repo binds to it, so remove that port mapping (`17170` is item 2's LAN fallback,
-  so keep that one).
 
 ----
 

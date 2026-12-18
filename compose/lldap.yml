@@ -57,8 +57,10 @@ services:
     networks:
       - lldap
       - lldap-internal
+    # LDAP (3890) is deliberately not published: Authelia uses the lldap network, and on the LAN it would be plaintext LDAP
+    # open to unlimited password guessing (LLDAP has no lockout, and Authelia's regulation doesn't apply). 17170 is the web
+    # UI's LAN fallback (.claude/SECURITY_TODO.md, accepted risk 2)
     ports:
-      - "${REVERSE_PROXY_HOST_IP}:3890:3890"
       - "${REVERSE_PROXY_HOST_IP}:17170:17170"
     read_only: true  # State lives in lldap-db; only writes are /data (config copy on first boot) and /tmp
     restart: unless-stopped

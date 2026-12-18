@@ -339,7 +339,7 @@ identity_providers:
       homebox:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:homebox_admins" ]
       linkwarden:
@@ -372,7 +372,7 @@ identity_providers:
       synology:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:synology_admins" ]
       # 'ftp_admins' (just the Ottrbox admin, also in 'ftp_users') matches first, so only that login needs the second
@@ -400,23 +400,26 @@ identity_providers:
             subject:
               - [ "group:diurnal_admins" ]
               - [ "group:diurnal_users" ]
+      # 'filebrowser_admins' matches first, so only admins need the second factor. Public shares never reach Authelia
       filebrowser:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:filebrowser_admins" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:filebrowser_users" ]
       dozzle:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:dozzle_admins" ]
       grafana:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:grafana_admins" ]
               - [ "group:grafana_users" ]

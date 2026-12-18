@@ -38,6 +38,7 @@ session:
   redis:
     host: '{{ env "REDIS_HOSTNAME" }}'
     port: '{{ env "REDIS_PORT" }}'
+    password: '{{ env "REDIS_PASSWORD" }}'
 
 # Security configuration
 regulation:
@@ -140,7 +141,8 @@ access_control:
         - '^/manifest\.json$'
         - '^/.*\.css$'
         - '^/.*\.jpg$'
-        - '^/.*\.js$'
+        - '^/assets/.*\.js$'
+        - '^/env\.js$'  # Generated from JS_* env vars, none of which are set
         - '^/.*\.png$'
         - '^/.*\.svg$'
       policy: 'bypass'

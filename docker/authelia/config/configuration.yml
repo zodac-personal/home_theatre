@@ -71,7 +71,9 @@ authentication_backend:
       username: 'uid'
       mail: 'mail'
 
-# ACL rules for forward-auth services
+# ACL rules for forward-auth services. Only hosts whose router uses authelia-forward-auth@file belong here: the rest are
+# never checked against these rules (OIDC apps get their factor from identity_providers.oidc.authorization_policies, and
+# Oracle's routes, Uptime Kuma's included, have no Authelia at all)
 access_control:
   default_policy: 'deny'
   rules:
@@ -106,11 +108,10 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:dash_admins" ]
-    # Traefik
+    # Traefik (/ping has its own router without forward-auth, in compose/traefik.yml)
     - domain: 'traefik.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'
-        - '^/ping'
       policy: 'bypass'
       methods:
         - 'GET'
@@ -118,21 +119,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:traefik_admins" ]
-    # FTP
-    - domain: 'ftp.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/health'
-        - '^/api/public/(.*)$'
-        - '^/share/(.*)?$'
-        - '^/static/(.*)?$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'ftp.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
-      subject:
-        - [ "group:ftp_users" ]
     # Jellystat
     - domain: 'stat.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -165,24 +151,6 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:navidrome_admins" ]
-    # Uptime-Kuma
-    - domain: 'monitor.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/api/.*'
-        - '^/assets.*'
-        - '^/favicon\.ico$'
-        - '^/icon.svg'
-        - '^/manifest.json$'
-        - '^/metrics'
-        - '^/status'
-        - '^/upload/.*'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'monitor.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
-      subject:
-        - [ "group:uptimekuma_admins" ]
     # qBittorrent: the Docker one and the native one on Main. nzb360 logs in with basic auth, as a dedicated account that
     # is only in qbittorrent_admins. The bypassed image is Uptime Kuma's check: qBittorrent has no unauthenticated health
     # endpoint, and serves no favicon.ico

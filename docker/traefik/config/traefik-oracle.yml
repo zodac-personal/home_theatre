@@ -36,11 +36,11 @@ core:
 # Logs - https://doc.traefik.io/traefik/observability/logs/
 ################################################################
 
+# No filePath, so Traefik logs to stdout and the container's json-file driver (see compose/traefik-oracle.yml) owns
+# rotation. maxSize/compress are lumberjack settings that only apply with filePath, so they are left out, as on SER.
 log:
   level: INFO # Options: DEBUG, INFO, WARN, ERROR (Default), PANIC, FATAL
   noColor: false # Set to 'true' if format is 'json'
-  maxSize: 100 # In megabytes
-  compress: true # gzip compression when rotating
 
 accessLog:
   filePath: "/var/log/traefik/access/access.log"

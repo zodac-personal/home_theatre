@@ -20,9 +20,10 @@ that baseline.
 
 ### 3. Everything is single-factor
 
-- [ ] Enable WebAuthn (`WEBAUTHN_DISABLE`) and move the administrative hostnames to `two_factor`: `traefik.`,
-  `access.`, `ftp.` — plus the `filebrowser` and `dozzle` OIDC `authorization_policies` (`file.` and `log.` moved
-  from forward-auth to app-native OIDC, so their factor is now set there, not in `access_control`)
+- [ ] Enable WebAuthn (`WEBAUTHN_DISABLE`) and move the administrative hostnames to `two_factor`: `traefik.` in
+  `access_control`, plus the `grafana` (`access.`), `ottrbox` (`ftp.`), `filebrowser` (`file.`) and `dozzle` (`log.`)
+  OIDC `authorization_policies`. Those four use app-native OIDC behind `no-forward-auth@file`, so their factor is set
+  there, not in `access_control`
 
 `compose/authelia.yml` sets `TOTP_DISABLE: "true"` and `WEBAUTHN_DISABLE: "true"`, and every rule in
 `access_control` is `one_factor`. One leaked LDAP password gives an attacker the Traefik dashboard, Dozzle (with
@@ -135,7 +136,10 @@ containers.
   is also unanchored at the end, so it matches any path starting with `/status`.)
 - [ ] **LDAP bind uses the admin account.** `configuration.yml` binds as `cn=admin,ou=people,...` with
   `LLDAP_ADMIN_PASSWORD` — full write access to the directory for something that only needs read. LLDAP supports a
-  dedicated read-only service account.
+  dedicated read-only service account. Catch (2026-12-18): Authelia's password reset
+  (`identity_validation.reset_password`) writes the new password through this bind, so a strictly read-only account
+  breaks it. Put the service account in `lldap_password_manager` instead (it can reset non-admin passwords, nothing
+  more), or turn password reset off.
 - [ ] **`jwks_uri` on every OIDC client points at Authelia's own JWKS.** In a client block that field declares the
   *client's* key set (for `private_key_jwt` or signed request objects), not the provider's. Pointing it at
   `https://auth.<domain>/jwks.json` on every client is copy-paste — harmless in practice, but it makes the
@@ -150,6 +154,44 @@ containers.
   in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`,
   sportarr `4.1.7.810-dev`. Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass
   in item 9. (Readarr is retired upstream, and a candidate for removal.)
+- [ ] **12. Forward-auth-only apps have no login on the LAN (2026-12-18; Medium, owner).** LAN-only: the router
+  forwards none of these ports, so they aren't reachable from the internet. Lidarr, Readarr and Prowlarr have
+  `AuthenticationMethod` `External`, Sportarr has authentication disabled (`disabledforlocaladdresses`), and Bazarr has
+  `auth.type: null` (checked in their `storage/` configs). Each publishes its port on `${MAIN_HOST_IP}` so Traefik on SER
+  can reach it through traefik-kop, so any LAN device (Wi-Fi guests, IoT, VPN clients), any container on Main or SER, or
+  a malicious web page in a LAN browser (DNS rebinding) gets full control with no login. Fix: allow only SER's IP to
+  these ports with a `DOCKER-USER` iptables/nftables rule on Main (Docker's documented way to filter published ports;
+  `ufw` rules don't apply to them). Ports: Lidarr `4002`, Readarr `4004`, Bazarr `4009`, Prowlarr `4016`, Sportarr
+  `4018`; also worth including Navidrome `4003`, Dispatcharr `9191` and qBittorrent `9000` (item 13). Unpublishing
+  isn't an option while Traefik is on another host, and item 9 doesn't close this, as it covers only the public
+  hostnames. The deferred Apprise LAN item above is the same gap on SER: worth fixing together.
+- [ ] **13. Anything on SER can sign in as any user of three apps on Main (2026-12-18).** Navidrome
+  (`ND_EXTAUTH_TRUSTEDSOURCES`) and Dispatcharr (`DISPATCHARR_TRUSTED_PROXIES`) accept a `Remote-User` header from
+  `${REVERSE_PROXY_HOST_IP}`, and qBittorrent skips its own login for that IP (README "qBittorrent" already notes this
+  one). Every container on SER reaches Main with SER's IP, not only Traefik, so one compromised internet-facing app there
+  (Homarr, Apprise, ...) can send `Remote-User: <admin>` straight to `<main-ip>:4003` and be that user. The item 12
+  firewall doesn't help, as the traffic does come from SER. A real fix gives Traefik a source IP of its own (a
+  dedicated address on SER with an SNAT rule for Traefik's network, or macvlan) and trusts only that; otherwise move
+  this to Accepted risks.
+- [ ] **14. Basic auth is accepted on every forward-auth host (2026-12-18).** Authelia's default `forward-auth` endpoint
+  takes `Authorization: Basic` for any LDAP user, so a leaked password works without a browser against the Traefik
+  dashboard, Dispatcharr and every other gated host, not just qBittorrent. Authelia's documented fix
+  (`server.endpoints.authz`): add a second endpoint (e.g. `forward-auth-basic`, `HeaderAuthorization` +
+  `CookieSession`), give it its own Traefik middleware and chain, use that only on the `qbittorrent` and
+  `torrent-router` routers (and the *arrs, if item 9's basic-auth plan goes ahead), and restrict the default
+  `forward-auth` endpoint to `CookieSession`.
+- [ ] **15. LLDAP's LDAP port is published on the LAN (2026-12-18).** `compose/lldap.yml` publishes `3890` (plaintext
+  LDAP) on `${REVERSE_PROXY_HOST_IP}`. LLDAP has no lockout and Authelia's `regulation` doesn't apply, so anyone on the
+  LAN can guess passwords against it without limit. Authelia uses the `lldap` Docker network, and the owner confirmed
+  (2026-12-18) that nothing outside the repo binds to it, so remove that port mapping (`17170` is item 2's LAN fallback,
+  so keep that one).
+- [ ] **16. Authelia `resources` regexes match the query string too (2026-12-18).** Authelia matches each rule against
+  the path *and* query, so Jellystat's `'^/.*\.png$'` bypass (and its `.css`, `.jpg`, `.svg` siblings) matches
+  `/api/getUsers?x=.png`, removing Authelia from any Jellystat API call (its own JWT login still applies). Use
+  `'^/[^?]*\.png$'` and so on. While there: Apprise's `'^/status'`, Bazarr's `'^/system/ping'` and Dash's
+  `'^/(main|ser)/info'` aren't anchored at the end, so they match any longer path (check each with
+  `authelia access-control check-policy`). Once fixed, add the query-string point to the
+  `access_control` notes in `.claude/reference/reverse-proxy-and-auth.md`.
 
 ----
 

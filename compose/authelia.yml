@@ -43,6 +43,7 @@ services:
       SERVER_PORT: "${AUTHELIA_INTERNAL_PORT:-9091}"
       # Session configuration
       REDIS_HOSTNAME: "authelia-cache"
+      REDIS_PASSWORD: "${AUTHELIA_CACHE_PASSWORD:?[authelia] Cache password missing}"
       REDIS_PORT: "6379"
       # SMTP configuration
       SMTP_EMAIL_ADDRESS: "${SMTP_EMAIL_ADDRESS:?[authelia] Missing SMTP email address}"
@@ -115,7 +116,7 @@ services:
           memory: "256M"
           pids: 128
     environment:
-      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
+      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning --requirepass ${AUTHELIA_CACHE_PASSWORD:?[authelia-cache] Cache password missing}"
     healthcheck:
       interval: 30s
       retries: 3

@@ -132,8 +132,7 @@ containers.
 - [ ] **Apprise configuration keys are guessable.** Deferred by the owner (2026-12-17). `POST /notify/<key>` bypasses Authelia,
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
-  in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay. (Apprise's `^/status` bypass
-  is also unanchored at the end, so it matches any path starting with `/status`.)
+  in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
 - [ ] **LDAP bind uses the admin account.** `configuration.yml` binds as `cn=admin,ou=people,...` with
   `LLDAP_ADMIN_PASSWORD` — full write access to the directory for something that only needs read. LLDAP supports a
   dedicated read-only service account. Catch (2026-12-18): Authelia's password reset
@@ -185,13 +184,6 @@ containers.
   LAN can guess passwords against it without limit. Authelia uses the `lldap` Docker network, and the owner confirmed
   (2026-12-18) that nothing outside the repo binds to it, so remove that port mapping (`17170` is item 2's LAN fallback,
   so keep that one).
-- [ ] **16. Authelia `resources` regexes match the query string too (2026-12-18).** Authelia matches each rule against
-  the path *and* query, so Jellystat's `'^/.*\.png$'` bypass (and its `.css`, `.jpg`, `.svg` siblings) matches
-  `/api/getUsers?x=.png`, removing Authelia from any Jellystat API call (its own JWT login still applies). Use
-  `'^/[^?]*\.png$'` and so on. While there: Apprise's `'^/status'`, Bazarr's `'^/system/ping'` and Dash's
-  `'^/(main|ser)/info'` aren't anchored at the end, so they match any longer path (check each with
-  `authelia access-control check-policy`). Once fixed, add the query-string point to the
-  `access_control` notes in `.claude/reference/reverse-proxy-and-auth.md`.
 
 ----
 

@@ -81,7 +81,7 @@ access_control:
     - domain: 'apprise.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'
-        - '^/status'
+        - '^/status$'
       policy: 'bypass'
       methods:
         - 'GET'
@@ -100,7 +100,7 @@ access_control:
     - domain: 'dash.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'
-        - '^/(main|ser)/info'
+        - '^/(main|ser)/info$'
       policy: 'bypass'
       methods:
         - 'GET'
@@ -125,12 +125,12 @@ access_control:
         - '^/auth/isconfigured$'
         - '^/favicon\.ico$'
         - '^/manifest\.json$'
-        - '^/.*\.css$'
-        - '^/.*\.jpg$'
-        - '^/assets/.*\.js$'
+        - '^/[^?]*\.css$'
+        - '^/[^?]*\.jpg$'
+        - '^/assets/[^?]*\.js$'
         - '^/env\.js$'  # Generated from JS_* env vars, none of which are set
-        - '^/.*\.png$'
-        - '^/.*\.svg$'
+        - '^/[^?]*\.png$'
+        - '^/[^?]*\.svg$'
       policy: 'bypass'
       methods:
         - 'GET'
@@ -214,7 +214,7 @@ access_control:
     - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'
-        - '^/system/ping'
+        - '^/system/ping$'
       policy: 'bypass'
       methods:
         - 'GET'

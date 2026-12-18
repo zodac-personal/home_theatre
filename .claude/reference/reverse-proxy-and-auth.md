@@ -87,6 +87,10 @@ Notes from past review findings, worth checking against when writing a new rule:
 - Anchor regexes precisely. `^/api.*$` matches `/apifoo`, not just `/api/...` — prefer `^/api/(.*)$` or
   similar. `^/api/logs/status?$` makes the `?` apply to the `s`, matching `/api/logs/statu` too, when
   `^/api/logs/status$` was almost certainly intended.
+- Authelia matches `resources` against the path **and the query string**. A suffix rule like `^/.*\.png$` therefore
+  matches `/api/users?x=.png` and bypasses Authelia for any endpoint. Write `[^?]*` instead of `.*` before a suffix
+  (`^/[^?]*\.png$`), and end exact paths with `$` (`^/status$`, not `^/status`). Check a rule with
+  `authelia access-control check-policy` before relying on it.
 - `bypass` should cover only paths a genuinely external, unauthenticated caller needs (health checks, public
   webhooks). Services reachable from other containers over the Docker network don't need their API
   bypassed for that — see `.claude/SECURITY_TODO.md` #9 for the *arr apps' overly broad `^/api.*$` bypass.

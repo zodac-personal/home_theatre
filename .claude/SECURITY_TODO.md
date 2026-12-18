@@ -62,6 +62,12 @@ controlling the container can start a privileged container with `/` mounted, i.e
 ### 9. Full unauthenticated API bypass on the *arr apps
 
 - [ ] Narrow the bypasses to the specific paths external callers actually use, or drop them entirely.
+- [ ] **Planned, not now (owner, 2026-12-18):** replace the `/api` bypass on Lidarr, Readarr, Prowlarr and Sportarr with
+  basic auth through forward-auth, as for qBittorrent: nzb360 logs in to Authelia as the `nzb360` LDAP account (added to
+  each app's group), and the app still checks the API key behind it. First check that nzb360's settings for these apps
+  take a username and password alongside the API key; if not, this approach is out. Readarr may be retired first.
+- **Bazarr is excluded (owner, 2026-12-18):** its bypass stays until it moves to app-native OIDC, which is on hold
+  until a stable v1.6.4+ has the scope fix. Then it leaves this item like Radarr and Sonarr did.
 
 `docker/authelia/config/configuration.yml` bypasses `^/api.*$` for GET/POST/PUT/DELETE on lidarr, readarr, bazarr,
 prowlarr and sportarr. That is the entire management API — add/remove series, edit download clients, read config —
@@ -70,8 +76,8 @@ networks, so the bypass is only needed for genuinely external callers. (radarr a
 they use app-native OIDC behind `no-forward-auth@file`, with the API gated by the app's API key.)
 
 One such caller is the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs through the public
-hostnames (owner, 2026-12-18). It could go through forward-auth with basic auth instead, as it now does for qBittorrent
-(README "qBittorrent"), if its settings for these apps take a username and password: check before relying on it.
+hostnames (owner, 2026-12-18). Sportarr isn't in nzb360, so its bypass may have no external caller at all: check its
+access log before keeping it.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 

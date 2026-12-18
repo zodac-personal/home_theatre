@@ -56,6 +56,9 @@ controlling the container can start a privileged container with `/` mounted, i.e
 ### 6. qBittorrent is internet-facing on two hostnames with no forward auth
 
 - [ ] Put both routers behind `authelia-forward-auth@file` and add the matching `access_control` rules.
+- [ ] **Committed (2026-12-18), not yet deployed.** Both routers use `authelia-forward-auth@file,strip-authorization@file`
+  for `qbittorrent_admins`, and nzb360 logs in with basic auth (README "qBittorrent"). Remove this item once it's live,
+  nzb360 has its header and both instances have Web UI UPnP off.
 
 `compose/qbittorrent.yml` and `docker/traefik/config/dynamic_configs/service_torrent.yml` both route to it via
 `no-forward-auth@file`, and there is no `access_control` entry for either. It falls back to qBittorrent's own WebUI

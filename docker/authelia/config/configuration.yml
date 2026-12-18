@@ -46,9 +46,9 @@ regulation:
   find_time: '120'
   ban_time: '300'
 
-# Second factor, only asked for by 'two_factor' rules/policies (see .claude/SECURITY_TODO.md item 3). Both methods are
-# offered: a passkey (on iPhones, iCloud Keychain + Face ID) as the normal path, and a code (e.g. iOS's Passwords app) as
-# the fallback. Users register either from the portal's settings, after a one-time code sent by email
+# Second factor, only asked for by 'two_factor' rules/policies (which apps, and why: .claude/reference/
+# reverse-proxy-and-auth.md). Both methods are offered: a passkey (on iPhones, iCloud Keychain + Face ID) as the normal
+# path, and a code (e.g. iOS's Passwords app) as the fallback. Users register either from the portal's settings, after a one-time code sent by email
 # https://www.authelia.com/configuration/second-factor/webauthn/
 webauthn:
   disable: false

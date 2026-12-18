@@ -18,21 +18,6 @@ that baseline.
 
 ## Critical
 
-### 3. Everything is single-factor
-
-Scope decided by the owner (2026-12-18): `two_factor` only where a takeover is high-value, with family staying on a
-password. WebAuthn (passkeys) and TOTP are both offered, set in `configuration.yml`. The Ottrbox pilot (`ftp_admins`) is
-deployed and verified. The rest is committed (2026-12-18) but not yet deployed:
-
-- [ ] Deploy and verify: `two_factor` for `filebrowser_admins` (`filebrowser_users` stay on `one_factor`), and for
-  everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies. Each app's own password login is already off
-  (Grafana, FileBrowser, Homebox: in this repo; Dozzle: OIDC only; Ottrbox: checked by the owner)
-- [ ] Synology DSM: check that its own password login is off, or give it DSM's built-in 2FA, else it skips Authelia
-
-Deliberately left at `one_factor`: Traefik's dashboard (read-only, and Oracle's has no auth at all, accepted risk 1),
-Ottrbox's and FileBrowser's non-admin users, qBittorrent (nzb360's basic auth can't do a second factor), and the *arrs
-(their `/api` bypass, item 9, makes MFA on the UI moot for now).
-
 ### 4. Containers with direct Docker API access
 
 - [ ] Put **every** remaining Docker API consumer behind a socket proxy — owner decision (2026-11-20): address all
@@ -201,5 +186,5 @@ Decided by the owner; revisit only if the stated condition changes.
   `rate-limit` (100 requests a second per IP); a stricter limit on its login and reset endpoints was offered and declined
   (2026-12-18).
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
-  `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. The single
-  factor in front of them is item 3.
+  `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
+  also needs a second factor (2026-12-19).

@@ -94,10 +94,13 @@ Notes from past review findings, worth checking against when writing a new rule:
 - `bypass` should cover only paths a genuinely external, unauthenticated caller needs (health checks, public
   webhooks). Services reachable from other containers over the Docker network don't need their API
   bypassed for that — see `.claude/SECURITY_TODO.md` #9 for the *arr apps' overly broad `^/api.*$` bypass.
-- Use `two_factor` only where a takeover is high-value (Grafana, Dozzle, Homebox, the NAS, and the admin
-  groups of Ottrbox/FileBrowser), and `one_factor` elsewhere so family stay on a password — see
-  `.claude/SECURITY_TODO.md` #3 for the agreed scope. A basic-auth client (nzb360) can never pass `two_factor`.
-  For an OIDC app, MFA only holds if the app's own password login is off.
+- Use `two_factor` only where a takeover is high-value, and `one_factor` elsewhere so family stay on a password.
+  Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
+  `ftp_admins` (Ottrbox) and `filebrowser_admins`, whose non-admin users and public shares are unaffected.
+  Deliberately left at `one_factor`: Traefik's dashboard (read-only; Oracle's has no auth at all), qBittorrent
+  (nzb360's basic auth can never pass `two_factor`), and the *arrs (their `/api` bypass makes MFA on the UI moot).
+  For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, DSM
+  included).
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return
   to) is shown "Register your first device" after their password, even if nothing they use needs MFA. Authelia decides
   this instance-wide, and `default_redirection_url` doesn't help, as it only applies after the second factor

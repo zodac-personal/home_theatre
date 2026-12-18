@@ -4,6 +4,8 @@
 
 # Container content
 .env
+.env.pre-split
+env/**/*.env
 certs/
 storage/
 backup_*

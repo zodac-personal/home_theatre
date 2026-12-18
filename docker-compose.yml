@@ -1,25 +1,51 @@
+# Each file is interpolated only from the env files listed with it (see .claude/reference/secrets-and-env.md).
+# Don't keep a root '.env' as well: Compose would apply it to every file below, overriding these.
 include:
-  - ./compose/audiobookshelf.yml
-  - ./compose/autokuma.yml
-  - ./compose/bazarr.yml
-  - ./compose/dash.yml
-  - ./compose/diurnal.yml
-  - ./compose/doplarr.yml
-  - ./compose/dozzle-agent.yml
-  - ./compose/emby.yml
-  - ./compose/filebrowser.yml
-  - ./compose/homebox.yml
-  - ./compose/jellystat.yml
-  - ./compose/linkwarden.yml
-  - ./compose/navidrome.yml
-  - ./compose/ottrbox.yml
-  - ./compose/prowlarr.yml
-  - ./compose/qbittorrent.yml
-  - ./compose/reitti.yml
-  - ./compose/romm.yml
-  - ./compose/servarr.yml
-  - ./compose/sonarqube.yml
-  - ./compose/sportarr.yml
-  - ./compose/tandoor.yml
-  - ./compose/tracearr.yml
-  - ./compose/traefik-kop.yml
+  - path: ./compose/audiobookshelf.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
+  - path: ./compose/autokuma.yml
+    env_file: [ ./env/base.env, ./env/shared/uptime-kuma-login.env, ./env/autokuma.env ]
+  - path: ./compose/bazarr.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
+  - path: ./compose/dash.yml
+    env_file: [ ./env/base.env, ./env/dash.env ]
+  - path: ./compose/diurnal.yml
+    env_file: [ ./env/base.env, ./env/diurnal.env ]
+  - path: ./compose/doplarr.yml
+    env_file: [ ./env/base.env ]
+  - path: ./compose/dozzle-agent.yml
+    env_file: [ ./env/base.env ]
+  - path: ./compose/emby.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/emby.env ]
+  - path: ./compose/filebrowser.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/filebrowser.env ]
+  - path: ./compose/homebox.yml
+    env_file: [ ./env/base.env, ./env/homebox.env ]
+  - path: ./compose/jellystat.yml
+    env_file: [ ./env/base.env, ./env/jellystat.env ]
+  - path: ./compose/linkwarden.yml
+    env_file: [ ./env/base.env, ./env/linkwarden.env ]
+  - path: ./compose/navidrome.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/navidrome.env ]
+  - path: ./compose/ottrbox.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
+  - path: ./compose/prowlarr.yml
+    env_file: [ ./env/base.env ]
+  - path: ./compose/qbittorrent.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
+  - path: ./compose/reitti.yml
+    env_file: [ ./env/base.env, ./env/reitti.env ]
+  - path: ./compose/romm.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/romm.env ]
+  - path: ./compose/servarr.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/servarr.env ]
+  - path: ./compose/sonarqube.yml
+    env_file: [ ./env/base.env, ./env/sonarqube.env ]
+  - path: ./compose/sportarr.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
+  - path: ./compose/tandoor.yml
+    env_file: [ ./env/base.env, ./env/tandoor.env ]
+  - path: ./compose/tracearr.yml
+    env_file: [ ./env/base.env, ./env/tracearr.env ]
+  - path: ./compose/traefik-kop.yml
+    env_file: [ ./env/base.env, ./env/shared/traefik-provider.env ]

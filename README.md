@@ -155,11 +155,11 @@ to **Tools**> **Import/Export**> **Export Inventory**.
 
 RomM has no built-in backup, so take a full one by hand before any upgrade (and before changing its storage, IDs or
 emulator streaming). This covers the database dump, all RomM storage (app data, cache, the raw PostgreSQL cluster
-and both webstations' emulator configs/firmware/keys), the saves directory, the config and `.env`. The ROM library
+and both webstations' emulator configs/firmware/keys), the saves directory, the config and RomM's env files. The ROM library
 itself is mounted read-only into RomM, so it isn't touched and isn't included. Run from the repo root on Main:
 
 ```bash
-source .env
+for f in env/*.env env/shared/*.env; do source "${f}"; done  # this host's env files
 BACKUP="backup_romm_$(date +%Y%m%d_%H%M)"  # 'backup_*' is gitignored
 mkdir "${BACKUP}" && chmod 700 "${BACKUP}"
 
@@ -172,11 +172,11 @@ docker compose stop romm romm-webstation romm-webstation-retro romm-cache romm-d
 # Files (sudo, as they're owned by the container's user), keeping ownership and permissions
 sudo tar -czpf "${BACKUP}/storage.tar.gz" --exclude=storage/romm/data/tmp storage/romm*  # tmp: RomM's rebuildable caches
 sudo tar -czpf "${BACKUP}/saves.tar.gz" -C "$(dirname "${ROM_SAVES_DIRECTORY}")" "$(basename "${ROM_SAVES_DIRECTORY}")"
-cp docker/romm/config/config.yml .env "${BACKUP}/"
+cp docker/romm/config/config.yml env/base.env env/shared/media-paths.env env/romm.env "${BACKUP}/"
 sudo chown -R "$(id -u):$(id -g)" "${BACKUP}"
 
 # Check the backup is complete and readable before going any further
-ls -lah "${BACKUP}"  # -a, or the .env copy doesn't show
+ls -lh "${BACKUP}"
 grep -c "CREATE TABLE" "${BACKUP}/romm.sql"
 grep -c "PostgreSQL database dump complete" "${BACKUP}/romm.sql"  # 1 if pg_dump finished, 0 if the dump was cut short
 tar -tzf "${BACKUP}/storage.tar.gz" | cut -d/ -f2 | sort -u
@@ -186,13 +186,13 @@ tar -tzf "${BACKUP}/saves.tar.gz" | wc -l
 docker compose start romm-db romm-cache romm
 ```
 
-The backup holds `.env`, so it contains secrets: keep it off shared storage, and delete it once it's no longer needed.
+The backup holds RomM's env files, so it contains secrets: keep it off shared storage, and delete it once it's no longer needed.
 
 To roll back to a backup, stop the stack, put the files back, check out the compose/config files from the commit that
 matches the backup, then start it again:
 
 ```bash
-source .env
+for f in env/*.env env/shared/*.env; do source "${f}"; done  # this host's env files
 BACKUP="backup_romm_YYYYMMDD_HHMM"
 docker compose down romm romm-webstation romm-webstation-retro romm-cache romm-db
 sudo rm -rf storage/romm storage/romm-cache storage/romm-db storage/romm-webstation storage/romm-webstation-retro
@@ -257,7 +257,8 @@ Better backup solutions
 
 When upgrading major versions of databases, the existing database needs to be backed up, the container updated, and the
 backup restored on the new
-container. For the following, use `source .env` to ensure the variables are loaded into the terminal.
+container. For the following, load the env files into the terminal first, from the repo root:
+`for f in env/*.env env/shared/*.env; do source "${f}"; done`.
 
 ### Authelia DB
 
@@ -657,7 +658,7 @@ them to Loki, which keeps 13 months. The **Traefik traffic** dashboard is provis
 `docker/grafana/config/dashboards/` and is the home page. It shows requests per day and per service, a map and table by
 country, active visitors (distinct IPs per service in the last 15 minutes), client IPs, and Authelia's failed logins.
 Every panel follows the **Traffic**, **Service**, **Status** and **IP** filters at the top. **Traffic** hides your own
-requests by default: client IPs starting with one of the `HOME_IP_PREFIXES` in `.env` (e.g. your home IPv6 /64) are
+requests by default: client IPs starting with one of the `HOME_IP_PREFIXES` in `env/grafana.env` (e.g. your home IPv6 /64) are
 tagged as home traffic, and switching to **Include home** shows them. Grafana's own API and asset requests (the
 dashboard's refreshes, Uptime Kuma's health check) aren't stored at all.
 
@@ -672,7 +673,7 @@ dashboard can't be saved from the UI. To change it, edit it in the UI, export it
 First-time setup, on SER:
 
 - Create a free MaxMind GeoLite account and license key, and set `GEOIPUPDATE_ACCOUNT_ID`/`GEOIPUPDATE_LICENSE_KEY`
-  in `.env`.
+  in `env/grafana.env`.
 - Create the `grafana_admins` and `grafana_users` groups in LLDAP.
 - Run the one-off host setup at the top of `compose/grafana.yml`.
 
@@ -900,15 +901,15 @@ and drop the per-person steps above.
 
 1. Create the `tracearr_admins` group in LLDAP, and add yourself to it. Your LLDAP email becomes the owner account's email.
 2. The `Tracearr OIDC` client is in `docker/authelia/config/configuration.yml`. Put its client ID, and the secret that its
-   digest was made from, in `.env` (`TRACEARR_OIDC_CLIENT_*`), then restart `authelia` on SER. To replace the secret, generate a
-   new one on SER, put the **Digest** in the client and the **Random Password** in `.env`:
+   digest was made from, in `env/tracearr.env` (`TRACEARR_OIDC_CLIENT_*`), then restart `authelia` on SER. To replace the secret, generate a
+   new one on SER, put the **Digest** in the client and the **Random Password** in `env/tracearr.env`:
 
     ```bash
     docker compose -f docker-compose-ser.yml exec authelia authelia crypto hash generate pbkdf2 \
       --variant sha512 --random --random.length 72 --random.charset rfc3986
     ```
 
-3. Fill in the other `TRACEARR_*` values in `.env` (see `.env.template`).
+3. Fill in the other `TRACEARR_*` values in `env/tracearr.env` (see `env/tracearr.env.template`).
 4. Create the storage directories with the command above the `user:` line in `compose/tracearr.yml`.
 5. Start the app, then open `https://tracearr.<domain>` and do step 6 straight away:
 
@@ -971,8 +972,8 @@ Imported with a 250MB backup on 2026-12-18. Three things get in the way of a lar
 TODO: Jellystat still runs alongside Tracearr, but is no longer needed now that its history is imported. Remove it soon:
 
 - `docker compose down jellystat jellystat-db`, then delete `./storage/jellystat/` and `./storage/jellystat-db/`
-- `./compose/jellystat.yml`, its include in `docker-compose.yml`, `logos/jellystat.png`, and the `JELLYSTAT_*` values in
-  `.env.template` and `.env`
+- `./compose/jellystat.yml`, its include in `docker-compose.yml`, `logos/jellystat.png`, and `env/jellystat.env.template` and
+  `env/jellystat.env`
 - The two `stat.<domain>` rules in `docker/authelia/config/configuration.yml` (restart `authelia` on SER), the
   `jellystat_admins` group in LLDAP, the `stat` DNS record, and the Uptime Kuma monitor
 - In this README: Jellystat under "No Internal Auth", the "Jellystat DB" runbook and its lines in the combined upgrade, and the
@@ -999,7 +1000,7 @@ docker compose exec -it tracearr node apps/server/dist/scripts/cli.js reset-pass
 host, so that port cannot be container-only and is bound to the LAN IP. Anything on the LAN that can reach
 it could otherwise write a router for an existing hostname pointing at a backend of its choice - silent
 interception on a legitimate TLS name. It is therefore password-protected via `TRAEFIK_PROVIDER_PASSWORD`
-in `.env` (never committed; `.env.template` carries only a placeholder). Generate one with
+in `env/shared/traefik-provider.env` (never committed; its `.template` carries only a placeholder). Generate one with
 `openssl rand -hex 32`, and keep it alphanumeric - it is word-split into `valkey-server`'s arguments and
 `sed`-substituted into the Traefik config, so spaces and `| & \` would break one or the other.
 

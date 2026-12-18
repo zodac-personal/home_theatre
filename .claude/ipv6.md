@@ -6,7 +6,7 @@ connectability.
 **Status: planned, nothing implemented.** Written 2026-11-26 from a read-only review. Re-check the "Verified"
 section before relying on it, and tick the boxes below as phases complete.
 
-Real addresses, prefixes, ISP and router details belong in `.env` or nowhere, never in this file
+Real addresses, prefixes, ISP and router details belong in the gitignored `env/` files or nowhere, never in this file
 (see [`no-personal-info.md`](reference/no-personal-info.md)).
 
 ## Goal

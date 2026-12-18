@@ -1,22 +1,48 @@
 # Secrets & environment variables
 
-Load this when: adding a new configurable value, adding a new service that needs credentials, or touching
-`.env.template`.
+Load this when: adding a new configurable value, adding a new service that needs credentials, or touching any
+`env/*.env.template`.
 
-## `.env` vs `.env.template`
+## Layout: `env/`
 
-- `.env.template` is tracked and is the source of truth for *which* variables exist, with placeholder/example
-  values and inline comments explaining format or where to obtain a real value (e.g. API key URLs, timezone
-  database link).
-- `.env` is the real secrets file, gitignored, created by copying and filling in the template.
-- Every variable a compose file references should have a corresponding entry in `.env.template`, even if the
-  real value is a long-lived secret with no sensible placeholder (use a descriptive dummy like
-  `"traefikProviderPassword"`).
-- The single flat `.env.template` is itself acknowledged as provisional — its first line is
-  `# TODO: Split into different .env files (base + application)`, and it's the owner's #1 current priority
-  (see `.claude/CLAUDE.md`'s "Current priorities"), not just a stray comment. Don't treat the current
-  one-file layout as a settled design to defend; if you're adding a large batch of new variables, it's worth
-  asking whether this is the moment that split happens rather than growing the single file further.
+Values come from small env files under `env/`, one set per included compose file, not from a single `.env`:
+
+- `env/base.env`: values every compose file on every host may use (user/group IDs, `DOMAIN_NAME`, `TIMEZONE`, the
+  three host IPs, `DOCKER_SOCKET`, plus `HOST_USERNAME`, which only the personal-info guard reads).
+- `env/<name>.env`: values used by exactly one `compose/<name>.yml` (e.g. `env/tandoor.env`). A compose file
+  that needs nothing beyond base and shared values has no file of its own.
+- `env/shared/<topic>.env`: values needed by more than one compose file, named for what they hold
+  (`traefik-provider`, `lldap-admin`, `uptime-kuma-login`, `uptime-kuma-port`, `media-paths`). Each user lists
+  the shared file, so a value lives in one place and no compose file sees another app's unrelated secrets.
+
+Each root compose file wires them up per include, with Compose's own `include:` → `env_file:`
+([docs](https://docs.docker.com/reference/compose-file/include/)):
+
+```yaml
+include:
+  - path: ./compose/tandoor.yml
+    env_file: [ ./env/base.env, ./env/tandoor.env ]
+```
+
+A compose file is interpolated only from the files listed with it, so `${ROMM_DB_PASSWORD}` in
+`compose/tandoor.yml` is simply unset. A listed file that doesn't exist makes `docker compose` fail at once,
+naming the file. Each host only needs `base.env` plus the files its own root compose file lists; Oracle, for
+example, holds no home-network secrets.
+
+Rules:
+
+- **Never keep a root `.env` as well.** Compose applies it to *every* include, and its values override the
+  `env_file:` ones, which silently undoes the isolation.
+- Each real `env/**/*.env` file is gitignored. Its tracked `<file>.env.template` sits beside it and is the source of
+  truth for which variables exist, with placeholder values and comments on format or where to get a real value. Set
+  up a host by copying each template its root compose file lists to the same name without `.template`.
+- A new variable goes in the file for the one compose file that uses it. If a second compose file starts using
+  it, move it to an `env/shared/` file and list that file for both includes. Don't list another app's own file.
+- A new compose file needs its include entry with an `env_file:` list (at least `./env/base.env`).
+- Load a host's values into a shell (for runbooks that use `${...}`) with
+  `for f in env/*.env env/shared/*.env; do source "${f}"; done` from the repo root.
+- AutoKuma monitor URLs are written inline in each compose file (`https://<sub>.${DOMAIN_NAME}/...`), not as
+  variables: see "Monitoring labels" in `reverse-proxy-and-auth.md`.
 
 ## Required-variable guard pattern
 
@@ -55,13 +81,13 @@ Container IDs are moving to one hard-coded UID per app (same on every host) — 
 - `PUID_ROOT` / `PGID_ROOT` (`0:0`) — only for containers that genuinely need root (document why in a
   comment next to the `user:` line). Socket access is not a reason: use `group_add` with the docker GID.
 - `PUID_NON_ROOT` / `PGID_NON_ROOT` (`1000:1000`) — legacy shared ID (the host login user on Main/SER); removed
-  from `.env.template` once no service uses it. Don't use it for new services.
+  from `env/base.env.template` once no service uses it. Don't use it for new services.
 - Oracle has no ID variables; its services already use hard-coded IDs.
 
 ## Directory mount variables
 
 Host media/data directories (`MOVIE_DIRECTORY`, `MUSIC_DIRECTORY`, `TV_SHOWS_DIRECTORY`, etc.) are defined
-once in `.env`/`.env.template` and referenced from whichever compose file needs them, rather than hardcoding
-paths per service. When adding a service that needs a new category of host directory, add the variable to
-`.env.template` with a comment describing the expected structure (see `ROM_GAMES_AND_BIOS_PARENT_DIRECTORY`
-for an example of documenting an expected sub-layout).
+once in `env/shared/media-paths.env` and referenced from whichever compose file needs them, rather than hardcoding
+paths per service; list that file for any include that uses one. When adding a service that needs a new category
+of host directory, add the variable to `env/shared/media-paths.env.template` with a comment describing the expected
+structure (see `ROM_GAMES_AND_BIOS_PARENT_DIRECTORY` for an example of documenting an expected sub-layout).

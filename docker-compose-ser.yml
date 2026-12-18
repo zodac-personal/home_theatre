@@ -1,11 +1,23 @@
+# Each file is interpolated only from the env files listed with it (see .claude/reference/secrets-and-env.md).
+# Don't keep a root '.env' as well: Compose would apply it to every file below, overriding these.
 include:
-  - ./compose/apprise.yml
-  - ./compose/authelia.yml
-  - ./compose/autokuma-ser.yml
-  - ./compose/dash-ser.yml
-  - ./compose/dozzle.yml
-  - ./compose/grafana.yml
-  - ./compose/homarr.yml
-  - ./compose/lldap.yml
-  - ./compose/speedtest.yml
-  - ./compose/traefik.yml
+  - path: ./compose/apprise.yml
+    env_file: [ ./env/base.env, ./env/apprise.env ]
+  - path: ./compose/authelia.yml
+    env_file: [ ./env/base.env, ./env/shared/lldap-admin.env, ./env/authelia.env ]
+  - path: ./compose/autokuma-ser.yml
+    env_file: [ ./env/base.env, ./env/shared/uptime-kuma-login.env, ./env/autokuma-ser.env ]
+  - path: ./compose/dash-ser.yml
+    env_file: [ ./env/base.env ]
+  - path: ./compose/dozzle.yml
+    env_file: [ ./env/base.env, ./env/dozzle.env ]
+  - path: ./compose/grafana.yml
+    env_file: [ ./env/base.env, ./env/grafana.env ]
+  - path: ./compose/homarr.yml
+    env_file: [ ./env/base.env, ./env/homarr.env ]
+  - path: ./compose/lldap.yml
+    env_file: [ ./env/base.env, ./env/shared/lldap-admin.env, ./env/lldap.env ]
+  - path: ./compose/speedtest.yml
+    env_file: [ ./env/base.env ]
+  - path: ./compose/traefik.yml
+    env_file: [ ./env/base.env, ./env/shared/traefik-provider.env, ./env/traefik.env ]

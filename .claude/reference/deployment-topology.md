@@ -58,7 +58,7 @@ health/logs on Main before assuming the label is wrong.
 - `storage/` — bind-mounted, per-service persistent data (`../storage/<service>/...` from each compose file).
   Gitignored; never commit it or treat it as source. `-db`/`-cache` suffixed dirs back internal-network-only
   services.
-- `.env` (gitignored) / `.env.template` (tracked) — see `secrets-and-env.md`.
+- `env/` — per-include env files: gitignored `*.env` beside each tracked `*.env.template`; see `secrets-and-env.md`.
 - `doc/` — architecture diagram (`home_theatre.drawio`/`.png`) and CI lint configs.
 - `.claude/` — AI-facing material: `CLAUDE.md` (index), `reference/` (this directory), `SECURITY_TODO.md`
   (live security backlog).

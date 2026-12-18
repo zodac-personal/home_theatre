@@ -30,7 +30,7 @@ also needs `ALTER EXTENSION timescaledb UPDATE;` (see the comment above its `ima
 
 The shared shape across all of them:
 
-1. `source .env` so `${SERVICE_DB_USER}` etc. are available in the shell.
+1. `for f in env/*.env env/shared/*.env; do source "${f}"; done` (from the repo root) so `${SERVICE_DB_USER}` etc. are available in the shell.
 2. Dump the current database *before* touching anything else.
 3. `docker compose down <service> <service>-db` (and any cache/tile-cache sidecars).
 4. Bump the Postgres/PostGIS image version in `compose/<service>.yml`.

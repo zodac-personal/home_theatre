@@ -5,7 +5,7 @@ whenever a Write/Edit/Bash tool call is unexpectedly blocked with a message from
 `check-no-personal-info.sh`.
 
 **This repo must never have personal information committed to it.** That means, outside of the gitignored
-`.env`: no real domain name, no real external/host IPs, no real host usernames or absolute host file paths,
+env files (`env/**/*.env`): no real domain name, no real external/host IPs, no real host usernames or absolute host file paths,
 no secrets of any kind. This applies to documentation and `.claude/` reference material as much as it applies
 to compose files — a leaked domain in a markdown file is exactly as bad as one in a `.yml`.
 
@@ -18,19 +18,19 @@ A `PreToolUse` hook (`.claude/settings.json` → `.claude/hooks/check-no-persona
 `Write`, `Edit`, and `Bash` tool call in this project and **blocks** it if the content being written/run
 contains:
 
-- The literal value of `.env`'s `DOMAIN_NAME`, `MAIN_HOST_IP`, `REVERSE_PROXY_HOST_IP`, or (if set)
-  `HOST_USERNAME` — the guard reads these from the gitignored `.env` at check time, so it always tracks
+- The literal value of `DOMAIN_NAME`, `MAIN_HOST_IP`, `REVERSE_PROXY_HOST_IP`, or (if set) `HOST_USERNAME` —
+  the guard reads these from the gitignored `env/base.env` at check time, so it always tracks
   whatever your real values currently are without them being written down anywhere else.
 - An absolute path under `/home/<name>/` or `/Users/<name>/`, unless `<name>` is `dev` (the sandbox's fixed,
   documented, non-personal user — see `ai-sandbox/README.md`) or the path follows this repo's own
   `/path/to/...` placeholder convention (see `secrets-and-env.md`).
 
-When it blocks something, the reason names *which* `.env` variable or path pattern matched — deliberately
+When it blocks something, the reason names *which* env variable or path pattern matched — deliberately
 never the matched value itself, so the guard's own messages don't leak the secret into the transcript/logs
 it's trying to keep the secret out of.
 
 Self-test: `.claude/hooks/tests/run-hook-tests.sh` (also run automatically on every sandbox open by
-`ai-sandbox`'s `setup.sh`) exercises the guard against a fixture `.env`, never the real one. Run it after
+`ai-sandbox`'s `setup.sh`) exercises the guard against a fixture env file, never the real one. Run it after
 editing the hook.
 
 ## What the guard does NOT catch
@@ -62,5 +62,6 @@ where a template placeholder belongs); it is not a reason to stop checking your 
 ## Setting it up on a fresh clone
 
 The hook is wired in tracked `.claude/settings.json`, so it's active as soon as Claude Code loads this
-project — no separate install step. If you've just added or edited `.env`, the guard picks up the new values
-immediately (it re-reads `.env` on every check, nothing is cached).
+project — no separate install step. If you've just added or edited `env/base.env`, the guard picks up the new values
+immediately (it re-reads it on every check, nothing is cached). If `env/base.env` is missing, the guard
+has no real values to look for and only the path patterns apply.

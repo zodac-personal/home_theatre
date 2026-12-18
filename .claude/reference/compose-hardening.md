@@ -54,7 +54,7 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 ## Container user IDs
 
 Owner decision (2026-11-20): every app gets its **own** UID, the **same on every host**, hard-coded in its
-compose file (not `.env`), with no host account behind it. This replaces the shared `PUID_NON_ROOT`, which is
+compose file (not an env file), with no host account behind it. This replaces the shared `PUID_NON_ROOT`, which is
 the host login user on Main/SER — so any container escape landed as an account with sudo/docker access, and
 every app could read every other app's files. Migration is tracked in `.claude/SECURITY_TODO.md`
 ("Per-app container UIDs").
@@ -66,7 +66,7 @@ Rules:
 - **Image-fixed IDs win** where the image genuinely requires one — document why above `user:`.
 - **Shared data** (media libraries, downloads, documents) is reached through one shared **media group, GID
   `3000`**, via `group_add`, with group-writable, setgid directories — never by sharing a UID.
-- **Host commands live above the service's `user:` line** (or above the `.env.template` variable they relate
+- **Host commands live above the service's `user:` line** (or above the `env/*.env.template` variable they relate
   to, for host-wide setup like the media group) — never in a separate doc. Each block says which host, that it
   runs from the repo root, and when it must be re-run.
 - New service: take the next free ID in its range and add it to the list below.

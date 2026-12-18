@@ -81,8 +81,8 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 from `docker inspect`, `/proc/<pid>/environ` and any crash dump.
 
 The Traefik redis-password indirection in `compose/traefik.yml` is the same idea; it just has not reached Authelia.
-Worth doing alongside the `.env` split (`.claude/reference/secrets-and-env.md`), as both change how secrets reach
-containers.
+The `.env` split is done (secrets now come from per-app `env/*.env` files, `.claude/reference/secrets-and-env.md`),
+so this is the next step in how secrets reach containers: the `*_FILE` targets can be files beside `env/authelia.env`.
 
 ----
 
@@ -100,7 +100,7 @@ containers.
   - [ ] Phase 2 — household/tools already non-root: `homebox`, `diurnal` stack, `sonarqube` stack, `whisper`,
     `flaresolverr`.
   - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs
-    group-writable + setgid (host commands above a new `.env.template` variable for it); then the media apps
+    group-writable + setgid (host commands above a new `env/base.env.template` variable for it); then the media apps
     already non-root: `navidrome`, `audiobookshelf`, `unpackerr`, `recyclarr`,
     `doplarr`, `filebrowser`, `ottrbox`. (`romm` is on `2215` without the media group: it only reads the ROM
     library and writes its own saves dir; revisit if anything else ever writes there. The `tracearr` stack took `2216` on
@@ -112,7 +112,7 @@ containers.
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
     `prowlarr`), `sportarr`, `emby` (root with only its own login), `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
-  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `.env.template` and the docs once nothing uses them.
+  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses them.
 
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,

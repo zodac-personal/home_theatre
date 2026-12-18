@@ -14,8 +14,8 @@ relevant to the task in front of you; each is written to stand alone once loaded
 
 This is the one rule that applies to every single edit, unconditionally, regardless of what task you're
 doing: **no personal information — real domain name, real host IPs, real host usernames/paths, secrets of
-any kind — ever gets committed to this repo.** Outside the gitignored `.env`, only placeholder/example values
-belong in tracked files (docs included — `.claude/` itself is not exempt).
+any kind — ever gets committed to this repo.** Outside the gitignored `env/**/*.env` files, only
+placeholder/example values belong in tracked files (docs included — `.claude/` itself is not exempt).
 
 This is enforced by a live `PreToolUse` hook, not just a written rule — see
 [`no-personal-info.md`](reference/no-personal-info.md) before assuming a blocked Write/Edit/Bash call is a
@@ -28,7 +28,7 @@ not replace thinking about this on every edit.
 |---|---|
 | [`no-personal-info.md`](reference/no-personal-info.md) | A Write/Edit/Bash call gets blocked unexpectedly, or you're adjusting the guard itself |
 | [`deployment-topology.md`](reference/deployment-topology.md) | Add/move a service between hosts, touch `traefik-kop`/the Redis provider, or need repo-layout orientation |
-| [`secrets-and-env.md`](reference/secrets-and-env.md) | Add a new env var, add a service needing credentials, or edit `.env.template` |
+| [`secrets-and-env.md`](reference/secrets-and-env.md) | Add a new env var, add a service needing credentials, or edit an `env/*.env.template` |
 | [`compose-hardening.md`](reference/compose-hardening.md) | Add a new service to any `compose/*.yml`, or touch an existing service's security settings (caps, user, networks, volumes, limits) |
 | [`reverse-proxy-and-auth.md`](reference/reverse-proxy-and-auth.md) | Expose a service through Traefik, or edit `docker/authelia/config/configuration.yml` |
 | [`upgrades.md`](reference/upgrades.md) | Bump a pinned image version, or do a DB major-version upgrade |
@@ -61,13 +61,11 @@ WatchYourLAN to replace it. Load it before adding any network or new-device scan
 In this order, per the owner (2026-09-17) — if asked what to work on, or whether something is worth doing
 now, weigh it against this list rather than treating every open item as equally urgent:
 
-1. **Split `.env`/`.env.template`** into base + per-application files — currently every app gets every value,
-   which the owner wants to change next. See [`secrets-and-env.md`](reference/secrets-and-env.md).
-2. **Work through `.claude/SECURITY_TODO.md`**, roughly in its stated order (Critical → High → Medium).
-3. **Further hardening best-practices** beyond what's already in `SECURITY_TODO.md` — lower priority, revisit
-   after 1 and 2. Don't assume that file is exhaustive; if you spot something while working on something
+1. **Work through `.claude/SECURITY_TODO.md`**, roughly in its stated order (Critical → High → Medium).
+2. **Further hardening best-practices** beyond what's already in `SECURITY_TODO.md` — lower priority, revisit
+   after 1. Don't assume that file is exhaustive; if you spot something while working on something
    else, it's worth a mention, but not worth stopping to fix unprompted.
-4. **Reorganise `README.md`** into a proper, formal doc. It is currently, in the owner's own words, "a
+3. **Reorganise `README.md`** into a proper, formal doc. It is currently, in the owner's own words, "a
    braindump of different apps and processes" — its multiple `TODO:` markers and unstructured Backups/Misc
    Info sections are known and expected, not oversights to quietly patch one at a time. Don't treat its
    current structure as a template to preserve when this work starts; ask what shape is wanted.

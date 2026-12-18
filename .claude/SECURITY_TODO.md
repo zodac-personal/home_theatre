@@ -27,7 +27,8 @@ internet, and both are a few lines of config.
 - [x] Rotated the API keys of Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr and Sportarr (2026-12-17).
 - [x] Rotated the qBittorrent password and Jellystat's Emby API key (2026-12-17).
 - [x] Rotated the Discord webhooks and the credentials in Apprise and Dispatcharr (2026-12-18).
-- [ ] Rotate the other credentials stored in the exposed apps: Prowlarr's indexer logins and Bazarr's provider logins.
+- [x] Rotated Bazarr's provider logins (2026-12-18).
+- [ ] Rotate the other credentials stored in the exposed apps: Prowlarr's indexer logins.
 - [x] Reviewed past external requests to the exposed apps (2026-12-17), from SER's `access.log` for 2026-11-19 to
   2026-12-16: no sign of the bypass being used. The log doesn't go back to 2025-09, when the bypass was introduced.
 

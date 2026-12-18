@@ -59,9 +59,6 @@ services:
       BACKEND_USER: "${AUTHELIA_DB_USER?[authelia] Database user missing}"
       # Enable the template filter for substitutions in configuration.yml
       X_AUTHELIA_CONFIG_FILTERS: "template"
-      # 2FA config
-      TOTP_DISABLE: "true"
-      WEBAUTHN_DISABLE: "true"
       # Secrets
       RESET_PASSWORD_SECRET: "${AUTHELIA_RESET_PASSWORD_SECRET:?[authelia] Missing reset password secret}"
       OIDC_HMAC_SECRET: "${AUTHELIA_OIDC_HMAC_SECRET:?[authelia] Missing OIDC HMAC secret}"

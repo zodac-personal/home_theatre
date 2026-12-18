@@ -94,9 +94,10 @@ Notes from past review findings, worth checking against when writing a new rule:
 - `bypass` should cover only paths a genuinely external, unauthenticated caller needs (health checks, public
   webhooks). Services reachable from other containers over the Docker network don't need their API
   bypassed for that — see `.claude/SECURITY_TODO.md` #9 for the *arr apps' overly broad `^/api.*$` bypass.
-- Prefer `two_factor` over `one_factor` for hostnames whose compromise is high-value (`traefik.`, `access.`,
-  `log.`, `file.`, `ftp.`) — see `.claude/SECURITY_TODO.md` #3; single-factor is the current repo-wide state,
-  not a target to preserve.
+- Use `two_factor` only where a takeover is high-value (Grafana, Dozzle, the NAS, and the admin groups of
+  Ottrbox/FileBrowser), and `one_factor` elsewhere so family stay on a password — see `.claude/SECURITY_TODO.md` #3
+  for the agreed scope. A basic-auth client (nzb360) can never pass `two_factor`. For an OIDC app, MFA only holds if
+  the app's own password login is off.
 - Use a dedicated LDAP group per service (`<service>_admins`) rather than reusing an existing group, matching
   the existing one-group-per-service convention.
 

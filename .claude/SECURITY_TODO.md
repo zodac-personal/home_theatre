@@ -20,17 +20,24 @@ that baseline.
 
 ### 3. Everything is single-factor
 
-- [ ] Enable WebAuthn (`WEBAUTHN_DISABLE`) and move the administrative hostnames to `two_factor`: `traefik.` in
-  `access_control`, plus the `grafana` (`access.`), `ottrbox` (`ftp.`), `filebrowser` (`file.`) and `dozzle` (`log.`)
-  OIDC `authorization_policies`. Those four use app-native OIDC behind `no-forward-auth@file`, so their factor is set
-  there, not in `access_control`
+Scope decided by the owner (2026-12-18): `two_factor` only where a takeover is high-value, with family staying on a
+password. WebAuthn (passkeys) and TOTP are both offered, and are now explicit in `configuration.yml`. (The old
+`TOTP_DISABLE`/`WEBAUTHN_DISABLE` env vars in `compose/authelia.yml` never did anything: Authelia reads only
+`AUTHELIA_`-prefixed variables, and both methods default to on.) All five are OIDC `authorization_policies`, as these apps
+sit behind `no-forward-auth@file`:
 
-`compose/authelia.yml` sets `TOTP_DISABLE: "true"` and `WEBAUTHN_DISABLE: "true"`, and every rule in
-`access_control` is `one_factor`. One leaked LDAP password gives an attacker the Traefik dashboard, Dozzle (with
-container actions on every host), FileBrowser and the *arr stack. `regulation` (3 tries / 120s, 5-minute ban) slows
-guessing but does nothing against credential reuse or phishing.
+- [ ] **Pilot: `ottrbox`**, `two_factor` for `ftp_admins` only (committed 2026-12-18, not yet deployed). Before deploying,
+  create `ftp_admins` in LLDAP with just the Ottrbox admin, who stays in `ftp_users`. Ottrbox's admin flag is set in the
+  app, not from this group. Check in Ottrbox's settings that its own password login is off, else it skips Authelia
+- [ ] `filebrowser`: `two_factor` for `filebrowser_admins`, `one_factor` for `filebrowser_users`. Public shares never
+  reach Authelia
+- [ ] `grafana`, `dozzle` and `synology`: `two_factor` for everyone in the policy. For DSM, also check that its own
+  password login is off, or give it DSM's built-in 2FA
 
-This is the single highest-value change in the list.
+Deliberately left at `one_factor`: Traefik's dashboard (read-only, and Oracle's has no auth at all, accepted risk 1),
+Ottrbox's and FileBrowser's non-admin users, qBittorrent (nzb360's basic auth can't do a second factor), and the *arrs
+(their `/api` bypass, item 9, makes MFA on the UI moot for now). Before this, one leaked LDAP password gave an attacker
+Dozzle (with container actions on every host), FileBrowser, Grafana and the NAS.
 
 ### 4. Containers with direct Docker API access
 

@@ -46,6 +46,19 @@ regulation:
   find_time: '120'
   ban_time: '300'
 
+# Second factor, only asked for by 'two_factor' rules/policies (see .claude/SECURITY_TODO.md item 3). Both methods are
+# offered: a passkey (on iPhones, iCloud Keychain + Face ID) as the normal path, and a code (e.g. iOS's Passwords app) as
+# the fallback. Users register either from the portal's settings, after a one-time code sent by email
+# https://www.authelia.com/configuration/second-factor/webauthn/
+webauthn:
+  disable: false
+  display_name: '{{ env "DOMAIN_NAME" }}'
+# https://www.authelia.com/configuration/second-factor/time-based-one-time-password/
+# SHA1, 6 digits and 30s are left at their defaults: many authenticator apps support nothing else
+totp:
+  disable: false
+  issuer: '{{ env "DOMAIN_NAME" }}'
+
 # Backend configuration
 storage:
   encryption_key: '{{ env "STORAGE_ENCRYPTION_KEY" }}'
@@ -362,9 +375,14 @@ identity_providers:
           - policy: 'one_factor'
             subject:
               - [ "group:synology_admins" ]
+      # 'ftp_admins' (just the Ottrbox admin, also in 'ftp_users') matches first, so only that login needs the second
+      # factor. Ottrbox's own admin flag is set in the app, not from this group. Uploads and shares never reach Authelia
       ottrbox:
         default_policy: 'deny'
         rules:
+          - policy: 'two_factor'
+            subject:
+              - [ "group:ftp_admins" ]
           - policy: 'one_factor'
             subject:
               - [ "group:ftp_users" ]

@@ -117,7 +117,9 @@ unauthenticated.
 
 ### 7. Dozzle container actions sit behind one factor
 
-- [ ] Either set `DOZZLE_ENABLE_ACTIONS: "false"` or move the `dozzle` OIDC `authorization_policy` to `two_factor`.
+- [x] **Actions kept; admins only (owner, 2026-12-18)** — container actions are a requirement. The `dozzle` OIDC
+  `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role in the
+  `dozzle_roles` claim. What remains is the single factor, tracked in item 3 (which already lists the `dozzle` policy).
 
 `compose/dozzle.yml` sets `DOZZLE_ENABLE_ACTIONS: "true"`, so `log.${DOMAIN_NAME}` can start, stop and restart
 containers on every host with a Dozzle agent (SER, Main and Oracle). Combined with item 3, that is one password away from a remote
@@ -135,7 +137,7 @@ kill switch.
 - [x] Uptime Kuma is no longer published on `0.0.0.0` alongside 443 (2026-12-16).
 - [x] Cloudflare origin certificate loaded on Oracle (2026-12-16), through SER's `config_certs.yml`. `monitor.` was served
   with Traefik's self-signed default before, so Cloudflare can't have been in Full (strict) mode for it.
-- [ ] Once that is deployed, set Cloudflare's SSL mode to Full (strict).
+- [x] Cloudflare's SSL mode is Full (strict) (confirmed by the owner, 2026-12-18).
 
 Oracle's one public service, Uptime Kuma, gets no `strip-auth-headers`: it has no header-based login to protect.
 
@@ -162,7 +164,9 @@ sportarr.
 
 ### 10. Authelia's session store has no password
 
-- [ ] Add `--requirepass` to `authelia-cache`, as `traefik-provider` already has.
+- [x] Done (2026-12-18): `--requirepass ${AUTHELIA_CACHE_PASSWORD}` on `authelia-cache`, passed to Authelia as
+  `session.redis.password`. The `valkey-cli ping` healthcheck still passes without the password (it exits 0 on
+  `NOAUTH`), as it does on `traefik-provider`.
 
 `compose/authelia.yml:117` gives `authelia-cache` only `--save 60 1 --loglevel warning`, while `traefik-provider`
 got `--requirepass`. It holds every live session token. It is on an `internal: true` network with no host port, so
@@ -214,7 +218,7 @@ Authelia.
     (`tandoor` done 2026-12-03: since 2.7 it honours `user:`, on `TANDOOR_PORT` 8080.)
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `.env.template` and the docs once nothing uses them.
 
-- [ ] **`diurnal-db` has no `cap_drop: ALL`.** Every other Postgres/PostGIS sidecar in the repo
+- [x] **`diurnal-db` has no `cap_drop: ALL`.** Done (2026-12-18), along with the resource limits it also lacked. Every other Postgres/PostGIS sidecar in the repo
   (`tandoor-db`, `authelia-db`, `reitti-db`, `jellystat-db`, `linkwarden-db`, `lldap-db`, `romm-db`,
   `sonarqube-db`) drops all capabilities; `compose/diurnal.yml`'s `diurnal-db` is the one
   exception, with no comment explaining why. It's on the `internal: true` `diurnal-internal` network with no
@@ -235,7 +239,9 @@ Authelia.
   `LLDAP_ADMIN_PASSWORD` — full write access to the directory for something that only needs read. LLDAP supports a
   dedicated read-only service account.
 - [x] **NetAlertX data is public.** Resolved (2026-12-17): NetAlertX was removed, along with its Authelia bypass.
-- [ ] **Two regexes do not say what they look like they say.** `configuration.yml:136` is `^/api/logs/status?$` —
+- [x] **Two regexes do not say what they look like they say.** Done (2026-12-18): the first rule no longer exists,
+  and Jellystat's bypass is now `^/assets/.*\.js$` (Vite's bundles) plus `^/env\.js$` (generated from `JS_*` variables,
+  none of which are set). Originally: `configuration.yml:136` was `^/api/logs/status?$` —
   the `?` applies to the `s`, so it also matches `/api/logs/statu`; `^/api/logs/status$` is almost certainly
   intended. And `^/.*\.js$` on Jellystat (`:183`) will bypass any future route that happens to end in `.js`.
 - [ ] **`jwks_uri` on every OIDC client points at Authelia's own JWKS.** In a client block that field declares the

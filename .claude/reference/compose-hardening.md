@@ -14,8 +14,7 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
   `cap_add` (e.g. the linuxserver images' `CHOWN`/`SETGID`/`SETUID` for their startup chown, as in
-  `compose/prowlarr.yml`), never drop the blanket `cap_drop`. Known exception: `diurnal-db` is currently missing it
-  (`.claude/SECURITY_TODO.md`, Medium) — don't copy that omission into a new service.
+  `compose/prowlarr.yml`), never drop the blanket `cap_drop`.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another
@@ -129,7 +128,7 @@ Rules:
 - Only publish a `ports:` mapping if the service must be reached from outside Docker (e.g. by Traefik running
   on a different host, or a LAN client). Bind to a specific host IP (`${REVERSE_PROXY_HOST_IP}:6379:6379`)
   rather than leaving it on `0.0.0.0` unless it genuinely needs to be reachable from every interface — Oracle's
-  Uptime Kuma binding to `0.0.0.0` alongside its Traefik is a tracked example of getting this wrong
+  Dozzle agent is the one tracked exception, relying on the cloud security list instead
   (`.claude/SECURITY_TODO.md` #8).
 - Services that don't need to be reached from outside their own network use `expose:` instead of `ports:`.
 

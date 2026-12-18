@@ -46,16 +46,17 @@ and `configuration.yml` rather than trusting the README table alone for a servic
   browser a per-session token, the broker API needs the shared broker secret, and access logs are off as the
   tokens are in the URL. Don't "fix" this by adding forward-auth: it breaks every launch once Authelia's session
   lapses.
-- Every router should have *one* of these. A router with neither is a gap — see
-  `.claude/SECURITY_TODO.md` #2 (LLDAP's admin UI) for what that looks like in practice, and #5/#6 for routers
-  that picked `no-forward-auth@file` without actually having a login worth trusting.
+- Every router should have *one* of these. A router with neither is a gap, and so is one that picked
+  `no-forward-auth@file` without actually having a login worth trusting (`.claude/SECURITY_TODO.md` #6, qBittorrent).
+  The `lldap` router is a deliberate, accepted exception: Authelia needs LLDAP to log anyone in.
 
 Both chains already include the rate limit and security headers. A router that uses neither chain needs
 `rate-limit@file,secure-headers@file` itself, or `secure-headers-app-policy@file` if the app sends its own CSP (as the
 `authelia` router does).
 
 Never change `authelia@file` back to `/api/verify` or `trustForwardHeader: true`: either one lets a client skip the
-login with a request header (`.claude/SECURITY_TODO.md` #0).
+login with a request header. That bypass was live on every forward-auth host until 2026-12-17, and every
+credential stored in those apps had to be rotated.
 
 ## `access_control` rules
 

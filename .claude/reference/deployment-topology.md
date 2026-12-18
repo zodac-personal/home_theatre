@@ -19,7 +19,7 @@ Each root compose file is just an `include:` list of per-service files from `com
   an Oracle Cloud VPS, deliberately outside the home network. Its purpose: serve `monitor.${DOMAIN_NAME}` as a status page
   that's still reachable if the home internet connection (or the SER host itself) goes down — monitoring
   that lives on the thing being monitored is useless exactly when you need it. It shares
-  SER's `config_tls.yml` and `config_certs.yml`, but not its middlewares (see `.claude/SECURITY_TODO.md` item 8) —
+  SER's `config_tls.yml`, `config_certs.yml` and its `rate-limit`/`secure-headers` middlewares, but nothing else —
   don't assume config parity
   between `docker/traefik/config/traefik.yml` and `docker/traefik/config/traefik-oracle.yml`. Unlike Main/SER,
   Oracle's Traefik has **no Docker socket and no Docker provider**: routes for Oracle services are written as

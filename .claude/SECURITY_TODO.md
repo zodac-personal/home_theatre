@@ -169,7 +169,9 @@ Decided by the owner; revisit only if the stated condition changes.
   sensitive is routed via Oracle.
 - **2. LLDAP's admin UI has a public login (2026-12-17).** The `lldap` router uses `no-forward-auth@file` (rate limit
   and security headers, no Authelia), because Authelia needs LLDAP to log anyone in. The alternative is deleting the
-  router and using the LAN address `${REVERSE_PROXY_HOST_IP}:17170`.
+  router and using the LAN address `${REVERSE_PROXY_HOST_IP}:17170`. Its login is limited only by the shared
+  `rate-limit` (100 requests a second per IP); a stricter limit on its login and reset endpoints was offered and declined
+  (2026-12-18).
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. The single
   factor in front of them is item 3.

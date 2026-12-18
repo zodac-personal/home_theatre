@@ -84,6 +84,14 @@ services:
     image: postgres:19.0-alpine
     container_name: diurnal-db
     hostname: diurnal-db
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "1024M"  # Sized for the tuning below (shared_buffers 256MB, effective_cache_size 768MB)
+          pids: 256
     command:
       - -ccheckpoint_timeout=15min
       - -ceffective_cache_size=768MB

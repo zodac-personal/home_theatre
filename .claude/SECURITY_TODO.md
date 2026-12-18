@@ -18,6 +18,8 @@ internet, and both are a few lines of config.
 
 ### 0. Authelia forward-auth could be bypassed with a request header
 
+**Closed (2026-12-18):** fixed, deployed, and every credential stored in the exposed apps rotated.
+
 - [x] Fixed (2026-12-17): `middleware_authelia.yml` uses `/api/authz/forward-auth` with `trustForwardHeader: false`. The
   legacy `/api/verify` endpoint and `trustForwardHeader: true` let a client's `X-Original-URL` or `X-Forwarded-Uri` name
   a `bypass` path while Traefik served the protected one, with no login, on every `authelia-forward-auth@file` host.
@@ -28,7 +30,9 @@ internet, and both are a few lines of config.
 - [x] Rotated the qBittorrent password and Jellystat's Emby API key (2026-12-17).
 - [x] Rotated the Discord webhooks and the credentials in Apprise and Dispatcharr (2026-12-18).
 - [x] Rotated Bazarr's provider logins (2026-12-18).
-- [ ] Rotate the other credentials stored in the exposed apps: Prowlarr's indexer logins.
+- [x] Rotated every Prowlarr indexer login, enabled or disabled (2026-12-18). Prowlarr's own authentication is
+  `External`, so the bypass gave full admin access: stored credentials could be sent to an attacker's host through an
+  edited indexer's Test, or taken from a downloaded backup.
 - [x] Reviewed past external requests to the exposed apps (2026-12-17), from SER's `access.log` for 2026-11-19 to
   2026-12-16: no sign of the bypass being used. The log doesn't go back to 2025-09, when the bypass was introduced.
 

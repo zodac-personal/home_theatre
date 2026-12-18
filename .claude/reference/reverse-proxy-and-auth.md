@@ -47,7 +47,11 @@ and `configuration.yml` rather than trusting the README table alone for a servic
   tokens are in the URL. Don't "fix" this by adding forward-auth: it breaks every launch once Authelia's session
   lapses.
 - Every router should have *one* of these. A router with neither is a gap, and so is one that picked
-  `no-forward-auth@file` without actually having a login worth trusting (`.claude/SECURITY_TODO.md` #6, qBittorrent).
+  `no-forward-auth@file` without actually having a login worth trusting (qBittorrent was, until 2026-12-18).
+- A mobile app that can't use Authelia's login page can still go through forward-auth with basic auth: Authelia's
+  `forward-auth` endpoint checks an `Authorization: Basic` header before the session cookie. Give it a dedicated LDAP
+  account in that service's group only, and add `strip-authorization@file` after the chain. qBittorrent and nzb360 are
+  the worked example (README "qBittorrent").
   The `lldap` router is a deliberate, accepted exception: Authelia needs LLDAP to log anyone in.
 
 Both chains already include the rate limit and security headers. A router that uses neither chain needs

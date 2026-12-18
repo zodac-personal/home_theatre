@@ -53,20 +53,6 @@ controlling the container can start a privileged container with `/` mounted, i.e
 
 ## High
 
-### 6. qBittorrent is internet-facing on two hostnames with no forward auth
-
-- [ ] Put both routers behind `authelia-forward-auth@file` and add the matching `access_control` rules.
-- [ ] **Committed (2026-12-18), not yet deployed.** Both routers use `authelia-forward-auth@file,strip-authorization@file`
-  for `qbittorrent_admins`, and nzb360 logs in with basic auth (README "qBittorrent"). Remove this item once it's live,
-  nzb360 has its header, and both instances whitelist SER's IP (so Authelia is the only login) and have Web UI UPnP off.
-
-`compose/qbittorrent.yml` and `docker/traefik/config/dynamic_configs/service_torrent.yml` both route to it via
-`no-forward-auth@file`, and there is no `access_control` entry for either. It falls back to qBittorrent's own WebUI
-login, which has had repeated auth bypass CVEs and, in the LinuxServer image, a generated default admin password.
-
-The *arr stack already reaches qBittorrent over the Docker network, but the nzb360 Android app uses both qBittorrent
-instances: check how it connects before adding forward auth, as it can't log in through Authelia.
-
 ### 8. Oracle's Dozzle agent is published on every interface
 
 - [ ] `dozzle-agent` (Oracle, 2026-12-03) publishes `7007` on `0.0.0.0` so the hub on SER can reach it. It relies on the
@@ -83,10 +69,9 @@ reduced to "whoever holds the API key". Doplarr, Bazarr, Prowlarr and Recyclarr 
 networks, so the bypass is only needed for genuinely external callers. (radarr and sonarr have no Authelia rules:
 they use app-native OIDC behind `no-forward-auth@file`, with the API gated by the app's API key.)
 
-One such caller is the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs. Check how
-it connects before narrowing anything: through the public hostnames it needs their `/api` bypass, over the LAN or a VPN
-it doesn't. The access log has a few external API calls to Bazarr, Lidarr and Readarr through the public hostnames
-(2026-11/12), which are probably nzb360.
+One such caller is the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs through the public
+hostnames (owner, 2026-12-18). It could go through forward-auth with basic auth instead, as it now does for qBittorrent
+(README "qBittorrent"), if its settings for these apps take a username and password: check before relying on it.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 

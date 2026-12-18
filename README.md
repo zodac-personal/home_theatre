@@ -20,8 +20,8 @@
 
 - [nzb360](https://nzb360.com/) (Android): manages Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr and both qBittorrent
   instances (the Docker container, and the one running natively on Main). It stores its own copy of each app's API key or
-  login, so update it whenever one of those is changed. For qBittorrent it also sends the `nzb360` LLDAP account's login to
-  Authelia (see [qBittorrent](#qbittorrent)), so update it when that password changes too.
+  login, so update it whenever one of those is changed. For qBittorrent it holds the `nzb360` LDAP account's login instead
+  of qBittorrent's (see [qBittorrent](#qbittorrent)), so update it when that password changes.
 
 ## Authentication
 
@@ -699,17 +699,19 @@ access to the Web UI port, and the *arr apps, which reach qBittorrent directly o
 Two consequences. Anything else on SER that can reach Main's Web UI ports skips qBittorrent's login too. And both
 routers must keep `authelia-forward-auth@file`: without it, the public hostnames would have no login at all.
 
-nzb360 can't use Authelia's login page, so it logs in to Authelia with basic auth instead: Authelia accepts an
-`Authorization: Basic ...` header before looking for a session cookie, and the `strip-authorization` middleware removes
-it again before the request reaches qBittorrent. It counts towards Authelia's failed-login ban like any other login.
+nzb360 can't use Authelia's login page, so it logs in to Authelia with basic auth instead: it sends the username and
+password from its qBittorrent settings as an `Authorization: Basic ...` header, which Authelia checks before looking for a
+session cookie. Those are the `nzb360` LDAP account's, not qBittorrent's: qBittorrent skips its own login for requests
+through SER, so it ignores them. The `strip-authorization` middleware removes the header before it reaches qBittorrent.
+Failures count towards Authelia's failed-login ban, which is per user: with your own qBittorrent login in nzb360, its
+retries ban your own account.
 
 Setup:
 
 - In LLDAP, create the `qbittorrent_admins` group and add yourself and anyone else who should have access. Create an
   `nzb360` user with a long random password, in that group only, so its password opens nothing else.
-- Build the header value on any machine: `printf '%s' 'nzb360:<password>' | base64 -w0`
-- In nzb360, for each qBittorrent server, add a custom header named `Authorization` with the value `Basic <output>`, and
-  keep qBittorrent's own username and password as they are.
+- In nzb360, for each qBittorrent server, set the username to `nzb360` and the password to that LDAP account's. Don't add a
+  custom `Authorization` header: nzb360 builds its own from these fields, which replaces it.
 - In each qBittorrent's **Web UI** settings:
     - Turn on **Bypass authentication for clients in whitelisted IP subnets**, with SER's LAN IP as a `/32` (e.g.
       `192.168.1.10/32`) and nothing else.

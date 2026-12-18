@@ -30,6 +30,8 @@ services:
           memory: "1024M"
           pids: 128
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"  # Log times and ban expiries in local time, not UTC
       # Logging config
       LOG_LEVEL: "INFO"
       # LDAP configuration

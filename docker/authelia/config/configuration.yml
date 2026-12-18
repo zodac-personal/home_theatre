@@ -183,6 +183,29 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:uptimekuma_admins" ]
+    # qBittorrent: the Docker one and the native one on Main. nzb360 logs in with basic auth, as a dedicated account that
+    # is only in qbittorrent_admins. The bypassed image is Uptime Kuma's check: qBittorrent has no unauthenticated health
+    # endpoint, and serves no favicon.ico
+    - domain: 'qbittorrent.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/images/qbittorrent-tray\.svg$'
+      policy: 'bypass'
+      methods:
+        - 'GET'
+    - domain: 'qbittorrent.{{ env "DOMAIN_NAME" }}'
+      policy: 'one_factor'
+      subject:
+        - [ "group:qbittorrent_admins" ]
+    - domain: 'torrent.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/images/qbittorrent-tray\.svg$'
+      policy: 'bypass'
+      methods:
+        - 'GET'
+    - domain: 'torrent.{{ env "DOMAIN_NAME" }}'
+      policy: 'one_factor'
+      subject:
+        - [ "group:qbittorrent_admins" ]
     # Servarr (Radarr/Sonarr use OIDC)
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       resources:

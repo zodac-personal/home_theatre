@@ -41,7 +41,7 @@ services:
       traefik.http.routers.qbittorrent.rule: "Host(`qbittorrent.${DOMAIN_NAME}`)"
       traefik.http.routers.qbittorrent.entrypoints: "websecure"
       traefik.http.routers.qbittorrent.tls: "true"
-      traefik.http.routers.qbittorrent.middlewares: "no-forward-auth@file"
+      traefik.http.routers.qbittorrent.middlewares: "authelia-forward-auth@file,strip-authorization@file"  # nzb360 logs in to Authelia with basic auth
       traefik.http.services.qbittorrent.loadbalancer.server.port: "9000"
       # Monitor config
       kuma.qbittorrent.http.name: "qBittorrent (Torrent Downloader)"

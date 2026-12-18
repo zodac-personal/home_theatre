@@ -7,7 +7,8 @@ http:
         - websecure
       tls: {} # Ensures TLS is enabled but uses default certificates
       middlewares:
-        - no-forward-auth@file
+        - authelia-forward-auth@file
+        - strip-authorization@file  # nzb360 logs in to Authelia with basic auth
 
   services:
     torrent-service:

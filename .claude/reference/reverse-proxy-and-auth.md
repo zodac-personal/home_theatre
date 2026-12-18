@@ -98,6 +98,12 @@ Notes from past review findings, worth checking against when writing a new rule:
   groups of Ottrbox/FileBrowser), and `one_factor` elsewhere so family stay on a password — see
   `.claude/SECURITY_TODO.md` #3 for the agreed scope. A basic-auth client (nzb360) can never pass `two_factor`.
   For an OIDC app, MFA only holds if the app's own password login is off.
+- Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return
+  to) is shown "Register your first device" after their password, even if nothing they use needs MFA. Authelia decides
+  this instance-wide, and `default_redirection_url` doesn't help, as it only applies after the second factor
+  ([authelia#12853](https://github.com/authelia/authelia/issues/12853), "working as intended"; see also
+  [#9664](https://github.com/authelia/authelia/issues/9664)). Their password session is already valid, so they can
+  ignore it. Logins that start from an app never show it. Revisit if either issue changes this.
 - Use a dedicated LDAP group per service (`<service>_admins`) rather than reusing an existing group, matching
   the existing one-group-per-service convention.
 

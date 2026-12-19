@@ -34,7 +34,14 @@ services:
       # OS
       DASHDOT_SHOW_HOST: "true"
       DASHDOT_OS_WIDGET_MIN_WIDTH: "650"
+      # RAM: brand, type and speed come from env/dash.env, as they can't be read without privileged mode (see 'privileged' below).
+      # Usage and total size come from /proc/meminfo, which needs nothing extra. Empty values show those labels blank.
+      DASHDOT_OVERRIDE_RAM_BRAND: "${DASH_RAM_BRAND:-}"
+      DASHDOT_OVERRIDE_RAM_TYPE: "${DASH_RAM_TYPE:-}"
+      DASHDOT_OVERRIDE_RAM_FREQUENCY: "${DASH_RAM_FREQUENCY:-}"
       # Network
+      # The host's interface, set here because dashdot otherwise finds it with nsenter, which needs CAP_SYS_ADMIN (privileged)
+      DASHDOT_USE_NETWORK_INTERFACE: "${DASH_NETWORK_INTERFACE:?[dash] Network interface missing}"
       DASHDOT_NETWORK_LABEL_LIST: "type,interface_speed"  # Hides the speed test results
       DASHDOT_SPEED_TEST_FROM_PATH: "/config/speedtest.json"  # Disables the built-in speed test, as Speedtest Watcher handles it
       # Storage
@@ -70,7 +77,9 @@ services:
       - dash
     ports:
       - '${MAIN_HOST_IP}:4012:3001'
-    privileged: true  # Needed to read RAM details
+    # Not privileged: that gave host root to anyone who broke into this container, only so dmidecode could read the RAM's
+    # brand, type and speed from /sys/firmware/dmi (which Docker hides otherwise). Those are set as overrides above instead:
+    # https://getdashdot.com/docs/configuration/ram
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

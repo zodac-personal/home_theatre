@@ -79,11 +79,12 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   speed from `/sys/firmware/dmi` (Docker masks it otherwise). Privileged overrides `cap_drop` and exposes every host
   device, so a break-in to an internet-reachable container (Authelia-gated, with `/main/info` and `/ser/info`
   bypassed, plus LAN ports `4012`/`5008` with no login) became host root.
-- **In progress (2026-12-19, uncommitted):** `privileged` removed; the RAM labels come from dashdot's
-  `DASHDOT_OVERRIDE_RAM_*` ([docs](https://getdashdot.com/docs/configuration/ram)) and the interface from
-  `DASHDOT_USE_NETWORK_INTERFACE`, as without `CAP_SYS_ADMIN` dashdot can't `nsenter` the host's network namespace to
-  find it. Usage graph and total size come from `/proc/meminfo` and are unaffected. Being tested on Main first; SER
-  then needs `env/dash-ser.env`. Remove this item once both hosts run it. `systempaths=unconfined` was rejected: with
+- **In progress: done on Main (2026-12-20, `/info` identical apart from the RAM layout); SER not yet deployed.**
+  `privileged` is removed. The RAM labels come from dashdot's `DASHDOT_OVERRIDE_RAM_*`
+  ([docs](https://getdashdot.com/docs/configuration/ram)) and the interface from `DASHDOT_USE_NETWORK_INTERFACE`, as
+  without `CAP_SYS_ADMIN` dashdot can't `nsenter` the host's network namespace to find it. Usage graph and total size
+  come from `/proc/meminfo` and are unaffected. SER needs `env/dash-ser.env` before its next `docker compose`. Remove
+  this item once SER runs it. `systempaths=unconfined` was rejected: with
   root it makes `/proc/sysrq-trigger` and `/proc/sys` writable.
 
 ### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)

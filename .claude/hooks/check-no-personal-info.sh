@@ -38,7 +38,7 @@ case "$TOOL_NAME" in
 esac
 
 [ -z "$HAYSTACK" ] && exit 0
-ENV_FILE="${PERSONAL_INFO_ENV_FILE:-$REPO_ROOT/.env}"
+ENV_FILE="${PERSONAL_INFO_ENV_FILE:-$REPO_ROOT/env/base.env}"
 
 get_env_val() {
   local key="$1"

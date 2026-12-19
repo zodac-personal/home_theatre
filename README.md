@@ -1002,13 +1002,18 @@ docker compose exec -it tracearr node apps/server/dist/scripts/cli.js reset-pass
 `traefik-kop` on the main host writes router definitions into the Valkey instance on the reverse proxy
 host, so that port cannot be container-only and is bound to the LAN IP. Anything on the LAN that can reach
 it could otherwise write a router for an existing hostname pointing at a backend of its choice - silent
-interception on a legitimate TLS name. It is therefore password-protected via `TRAEFIK_PROVIDER_PASSWORD`
-in `env/shared/traefik-provider.env` (never committed; its `.template` carries only a placeholder). Generate one with
-`openssl rand -hex 32`, and keep it alphanumeric - it is word-split into `valkey-server`'s arguments and
-`sed`-substituted into the Traefik config, so spaces and `| & \` would break one or the other.
+interception on a legitimate TLS name. It is therefore password-protected. Generate one with
+`openssl rand -hex 32`, and keep it alphanumeric - it is written into Valkey's config file and `sed`-substituted into
+the Traefik config, so spaces, quotes and `| & \` would break one or the other.
 
-The same value is consumed in three places and all three must match: `traefik-provider`'s
-`VALKEY_EXTRA_FLAGS`, `traefik`'s rendered static config, and `traefik-kop`'s `REDIS_PASS`.
+The same value lives in two files, which must match (neither is committed; each `.template` carries only a
+placeholder):
+
+- On SER, `env/secrets/traefik_provider_password`, read as a Compose secret by `traefik-provider` (into a tmpfs config
+  file) and by `traefik` (into its rendered static config). The host commands to create it are above
+  `traefik-provider`'s `user:` in `compose/traefik.yml`.
+- On Main, `TRAEFIK_PROVIDER_PASSWORD` in `env/shared/traefik-provider.env`, for `traefik-kop`'s `REDIS_PASS`. It has
+  no file option, so `docker inspect traefik-kop` shows it.
 
 Traefik ignores environment variables entirely when `--configFile` is used, and `providers.redis.password`
 only exists in the static config, so `docker/traefik/config/traefik.yml` carries a `__REDIS_PASSWORD__`

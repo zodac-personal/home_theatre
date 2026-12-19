@@ -20,4 +20,4 @@ include:
   - path: ./compose/speedtest.yml
     env_file: [ ./env/base.env ]
   - path: ./compose/traefik.yml
-    env_file: [ ./env/base.env, ./env/shared/traefik-provider.env, ./env/traefik.env ]
+    env_file: [ ./env/base.env, ./env/traefik.env ]

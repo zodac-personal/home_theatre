@@ -16,7 +16,8 @@ Values come from small env files under `env/`, one set per included compose file
   the shared file, so a value lives in one place and no compose file sees another app's unrelated secrets.
 - `env/secrets/<name>`: one secret value per file, for a Compose `file:` secret (see "Keeping secrets out of
   `docker inspect`" below). Only for services that can't take an `environment:` secret: today LLDAP's admin password
-  (also read by Authelia), JWT secret and key seed. Each real file is gitignored beside its `<name>.template`; create it
+  (also read by Authelia), JWT secret and key seed, and the Traefik provider password (read by `traefik` and
+  `traefik-provider` on SER). Each real file is gitignored beside its `<name>.template`; create it
   owner-only (`umask 077`, as the user the container runs as), and a trailing newline is fine (Authelia and LLDAP both
   trim it).
 
@@ -68,8 +69,8 @@ instead (e.g. `AUTHELIA_INTERNAL_PORT:-9091`).
 in this repo address that for the cases that matter most:
 
 - **Redis/Valkey password indirection** (`compose/traefik.yml`): the static Traefik config file carries a
-  `__REDIS_PASSWORD__` placeholder; at container start, a shell command substitutes the real value from an
-  env var into a copy of the config written to tmpfs (`/tmp`, never disk), using `$$` so the substitution
+  `__REDIS_PASSWORD__` placeholder; at container start, a shell command substitutes the real value from a
+  secret file into a copy of the config written to tmpfs (`/tmp`, never disk), using `$$` so the substitution
   happens in the *container's* shell rather than being expanded by Compose (which would put the secret in the
   command string itself, visible via `docker inspect`).
 - **Compose secrets with an `environment:` source** (`compose/authelia.yml`, the preferred pattern for anything
@@ -87,9 +88,9 @@ in this repo address that for the cases that matter most:
   `uid`/`gid`/`mode`: the host file's own owner and mode apply, so it must be readable by the container's user.
   The same trade-off applies when adding `read_only: true` to a service that already uses `environment:` secrets
   (e.g. Authelia): its secrets have to move to `file:` sources first.
-- **Config file written to tmpfs, for apps with no `*_FILE` option** (`authelia-cache`): Valkey can only take its
-  password from its command line or a config file, so its `command:` writes `/tmp/valkey.conf` from the secret
-  (`umask 077`) and then runs the image's own `docker-entrypoint.sh` with it. The same idea as the Traefik
+- **Config file written to tmpfs, for apps with no `*_FILE` option** (`authelia-cache`, `traefik-provider`): Valkey
+  can only take its password from its command line or a config file, so its `command:` writes `/tmp/valkey.conf` from
+  the secret (`umask 077`) and then runs the image's own `docker-entrypoint.sh` with it. The same idea as the Traefik
   indirection above, but reading a secret file rather than an environment variable.
 - **What's not done, on purpose**: LLDAP's DB password stays inside `LLDAP_DATABASE_URL`, an accepted risk
   (`.claude/SECURITY_TODO.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB

@@ -48,27 +48,19 @@ controlling the container can start a privileged container with `/` mounted, i.e
 **Owner priority (2026-12-20): do this first, ahead of every other open item, item 4 included.**
 
 - [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
-  hostname, `auth.<domain>` included, and take it over or strip its auth. Today:
-  - Its password is in `VALKEY_EXTRA_FLAGS` (`--requirepass`), so it shows in `docker inspect` and on Valkey's command
-    line. `authelia-cache` already avoids this with a tmpfs config file (`.claude/reference/secrets-and-env.md`).
-  - It crosses the LAN in plaintext, any LAN device can reach the port, and nothing limits password guessing.
-  - The password holder can run every command, including `CONFIG SET` + `SAVE` (write files) and `MODULE LOAD`.
-- Fix:
-  - Move the password to the tmpfs config pattern.
-  - Restrict the `default` user with an ACL, keeping the one shared password (Traefik and traefik-kop then need no
-    username support). Commands each client sends, captured with `MONITOR` against Traefik v3.8.2 and traefik-kop
-    0.22.0 (2026-12-19):
-    - Traefik: `HELLO`, `CLIENT SETINFO`, `EXISTS`, `SCAN`, `MGET`, and `PSUBSCRIBE __keyspace*:traefik*`.
-    - traefik-kop: `HELLO`, `CLIENT SETINFO`, `PING`, `EXISTS`, `KEYS`, `GET`, `SET`, `SADD`, `SDIFF`, `SMEMBERS`,
-      `RENAME`, `UNLINK`, and `PEXPIRE` only when `REDIS_TTL` is set (from its source).
-    - Keys: kop also writes `traefik_http_routers@<host>`, `traefik_kop_last_update@<host>` and so on, outside
-      `traefik/`, so the key pattern is `~traefik*`. A `PSUBSCRIBE` pattern must match the ACL's channel pattern
-      exactly: `&__keyspace*:traefik*`.
-    - Re-run the full scenario (container start/stop, Traefik and kop restarts) with the ACL and check `ACL LOG` is
-      empty before deploying.
-  - Allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12.
-- The ACL stops file writes and module loads, but not route hijacking: that needs the network restriction, and
-  ultimately TLS or a separate address.
+  hostname, `auth.<domain>` included, and take it over or strip its auth. The password crosses the LAN in plaintext,
+  any LAN device can reach the port, and nothing limits password guessing.
+- **Remaining fix:** allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12 (it needs a way to persist
+  across reboots, against the "no host configuration" rule: owner's call). Beyond that, TLS between traefik-kop and
+  Valkey (traefik-kop has `REDIS_TLS`) stops the password being sniffed on the LAN.
+- **Done (2026-12-20, deploy on SER pending):** the password moved from `--requirepass` in `VALKEY_EXTRA_FLAGS` to a
+  tmpfs config file, and `traefik` reads it from the same `file:` secret (`env/secrets/traefik_provider_password` on
+  SER) instead of an environment variable, so neither shows it in `docker inspect` or on a command line.
+  `traefik-provider` moved to Traefik's ID `2000` so both can read the file. `traefik-kop` (Main) still shows it, as it
+  takes the password only as `REDIS_PASS` (no file option in 0.22.0).
+- **Declined (owner, 2026-12-20): a Valkey ACL** limiting the password to the commands Traefik and traefik-kop send. It
+  would block `CONFIG SET` + `SAVE`, `MODULE LOAD` and the like, but not route rewriting, which is the attack that
+  matters here, as that is what kop's own writes are.
 
 ### 8. Oracle's Dozzle agent is published on every interface
 
@@ -110,7 +102,7 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 1 — platform services already non-root: `authelia` stack, `lldap` stack, `traefik-provider`,
+  - [ ] Phase 1 — platform services already non-root: `authelia` stack, `lldap` stack,
     `autokuma`/`autokuma-ser`, `traefik-kop`, `dozzle`, `apprise`; plus host-setup comments for
     `uptime-kuma` (already on its image-fixed ID).
   - [ ] Phase 2 — household/tools already non-root: `homebox`, `diurnal` stack, `sonarqube` stack, `whisper`,

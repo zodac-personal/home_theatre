@@ -3,6 +3,14 @@ networks:
     name: traefik
     driver: bridge
 
+# A 'file' source, bind-mounted from env/secrets/, because Compose refuses 'environment' sources on a read_only service
+# (traefik). A bind mount ignores uid/gid/mode, so the host file's own owner and mode decide who can read it: it's owned
+# by 2000, the ID traefik and traefik-provider share (host commands above traefik-provider's 'user:').
+# traefik-kop on Main holds the same value as TRAEFIK_PROVIDER_PASSWORD in env/shared/traefik-provider.env.
+secrets:
+  traefik_provider_password:
+    file: ../env/secrets/traefik_provider_password
+
 services:
 
   # Reverse proxy
@@ -13,14 +21,17 @@ services:
     # The static config is rendered into tmpfs before Traefik starts, because Traefik ignores environment
     # variables entirely when --configFile is given (verified: file wins over both env and CLI), and
     # providers.redis.password can only live in the static config. So the committed traefik.yml carries a
-    # __REDIS_PASSWORD__ placeholder and the real value is substituted at boot from the environment.
+    # __REDIS_PASSWORD__ placeholder and the real value is substituted at boot from the secret file.
     # $$ keeps the expansion in the container's shell rather than compose, so the secret stays out of
-    # `docker inspect`'s command string. /tmp is tmpfs, so the rendered file never reaches disk.
+    # `docker inspect`. /tmp is tmpfs, so the rendered file never reaches disk.
     entrypoint: [ "/bin/sh", "-c" ]
     command:
       - |
         set -eu
-        sed "s|__REDIS_PASSWORD__|$$TRAEFIK_PROVIDER_PASSWORD|" /config/traefik.yml > /tmp/traefik.yml
+        umask 077
+        password="$$(cat /run/secrets/traefik_provider_password)"
+        [ -n "$$password" ] || { echo "traefik_provider_password secret is empty" >&2; exit 1; }
+        sed "s|__REDIS_PASSWORD__|$$password|" /config/traefik.yml > /tmp/traefik.yml
         exec traefik --configFile=/tmp/traefik.yml
     cap_drop:
       - ALL
@@ -39,8 +50,6 @@ services:
       # Variables used for Go template substitution in the config files
       DOMAIN_NAME: "${DOMAIN_NAME}"
       STATUS_URL: "${STATUS_URL}"
-      # Substituted into the static config at boot - see the command above
-      TRAEFIK_PROVIDER_PASSWORD: "${TRAEFIK_PROVIDER_PASSWORD:?[traefik] Provider password missing}"
       # Non-docker service IPs
       TORRENT_URL: "${TORRENT_URL}"
     group_add:
@@ -88,6 +97,8 @@ services:
       - "443:443"
     read_only: true  # Only writes are the rendered static config (tmpfs /tmp) and the mounted access log dir
     restart: unless-stopped
+    secrets:
+      - traefik_provider_password  # Substituted into the static config at boot - see the command above
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -132,8 +143,23 @@ services:
           cpus: "0.25"
           memory: "256M"
           pids: 128
+    # Valkey can't read its password from a file, so it goes in a config file written to tmpfs at start (owner-only, as
+    # umask 077), keeping it off the command line and out of 'docker inspect'; then the image's own entrypoint starts
+    # valkey-server with that file and VALKEY_EXTRA_FLAGS, as for authelia-cache. The password must have no spaces or
+    # quotes (openssl rand -hex). It refuses to start on an empty or unreadable secret: an empty requirepass would leave
+    # Valkey open to the LAN with no password at all.
+    command:
+      - "sh"
+      - "-c"
+      - |
+        set -eu
+        umask 077
+        password="$$(cat /run/secrets/traefik_provider_password)"
+        [ -n "$$password" ] || { echo "traefik_provider_password secret is empty" >&2; exit 1; }
+        printf 'requirepass %s\n' "$$password" > /tmp/valkey.conf
+        exec docker-entrypoint.sh /tmp/valkey.conf
     environment:
-      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning --requirepass ${TRAEFIK_PROVIDER_PASSWORD:?[traefik-provider] Provider password missing}"
+      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
     healthcheck:
       interval: 30s
       retries: 3
@@ -149,15 +175,26 @@ services:
       - traefik
     ports:
       # Bound to the LAN IP rather than 0.0.0.0: traefik-kop on the main host reads this
-      # remotely, so it cannot be container-only. requirepass is now set (see VALKEY_EXTRA_FLAGS
-      # above), but keep the interface binding regardless - it is the second of the two locks.
+      # remotely, so it cannot be container-only. A password is set (see 'command' above), but keep
+      # the interface binding regardless - it is the second of the two locks.
       - "${REVERSE_PROXY_HOST_IP}:6379:6379"
     restart: unless-stopped
+    secrets:
+      - traefik_provider_password
     security_opt:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "999:1000"  # valkey user
+    # Dedicated ID 2000, shared with traefik (one trust unit: Traefik holds this password anyway), so both can read the
+    # secret file. Valkey runs as any UID.
+    # Host setup, from the repo root on SER, with traefik and traefik-provider stopped:
+    #   One-off, data ownership (it was the image's valkey user, 999:1000):
+    #     sudo chown -R 2000:2000 storage/traefik-provider/data
+    #   One-off, and again whenever the password changes (the value must match TRAEFIK_PROVIDER_PASSWORD in Main's
+    #   env/shared/traefik-provider.env; no spaces or quotes, e.g. openssl rand -hex 32):
+    #     (umask 077 && printf '%s\n' '<password>' > env/secrets/traefik_provider_password)
+    #     sudo chown 2000:2000 env/secrets/traefik_provider_password && sudo chmod 400 env/secrets/traefik_provider_password
+    user: "2000:2000"
     volumes:
       # Persistent volumes
       - ../storage/traefik-provider/data/:/data/

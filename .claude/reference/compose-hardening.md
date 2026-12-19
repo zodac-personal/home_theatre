@@ -79,7 +79,7 @@ Rules:
 | `0`           | Only where the image needs root, with a reason (`dash`, `dash-ser`: host metrics) | —                                               |
 | `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                            |
 | **2000–2099** | **Platform**                                                                      |                                                 |
-| `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | `traefik`, `traefik-oracle` done                |
+| `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                            |
 | `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | planned                                         |
 | `2002`        | `lldap`, `lldap-db`                                                               | planned                                         |
 | `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | planned                                         |

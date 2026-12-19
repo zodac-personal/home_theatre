@@ -77,6 +77,8 @@ services:
     # Not privileged: that gave host root to anyone who broke into this container, only so dmidecode could read the RAM's
     # brand, type and speed from /sys/firmware/dmi (which Docker hides otherwise). Those are set as overrides above instead:
     # https://getdashdot.com/docs/configuration/ram
+    # Not security_opt 'systempaths=unconfined' either: it would unhide DMI, but as root it also makes /proc/sys and
+    # /proc/sysrq-trigger writable, so this container could change kernel settings or reboot the host.
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

@@ -67,11 +67,19 @@ in this repo address that for the cases that matter most:
   env var into a copy of the config written to tmpfs (`/tmp`, never disk), using `$$` so the substitution
   happens in the *container's* shell rather than being expanded by Compose (which would put the secret in the
   command string itself, visible via `docker inspect`).
-- **What's *not* yet done**: Authelia's secrets (`SESSION_SECRET`, `STORAGE_ENCRYPTION_KEY`, `OIDC_HMAC_SECRET`,
-  `BACKEND_PASSWORD`, `ADMIN_PASSWORD`, `SMTP_APP_PASSWORD`) are still passed as plain `environment:` values.
-  This is a tracked, open item — see `.claude/SECURITY_TODO.md` #11 (switch to the `AUTHELIA_*_FILE` variants
-  fed by `secrets:` or a read-only mount). If you're touching Authelia's secret handling, that's the item to
-  read first; don't reinvent the approach independently.
+- **Compose secrets with an `environment:` source** (`compose/authelia.yml`, the preferred pattern for anything
+  new): a top-level `secrets:` entry names the variable (`environment: "AUTHELIA_SESSION_SECRET"`), and the
+  service lists it with `uid`/`gid`/`mode: 0o400` matching its `user:`. Compose copies the value into the container
+  as `/run/secrets/<name>` during `docker compose up`, and the app reads it through its documented `*_FILE` variable
+  (Authelia's `AUTHELIA_*_FILE`, Postgres's `POSTGRES_PASSWORD_FILE`). The value still lives only in the include's
+  `env_file:` files (Compose reads `environment:` secrets from those too), so there is no extra secret file to manage,
+  and an unset variable stops `docker compose up` with an error naming it, so it needs no `:?` guard. `uid`/`gid`/`mode`
+  only work for `environment:` sources: a `file:` source is a bind mount that ignores them
+  ([docs](https://docs.docker.com/reference/compose-file/container-spec/)). Authelia refuses to start if a secret
+  is set in `configuration.yml` as well as through its `_FILE` variable, so its config leaves those keys out.
+- **What's not yet done**: the rest of the identity stack (LLDAP's secrets, and Valkey's `--requirepass` for
+  `authelia-cache`), tracked in `.claude/SECURITY_TODO.md` #11. Other stacks still pass DB passwords as plain
+  `environment:` values.
 
 ## User/group IDs
 

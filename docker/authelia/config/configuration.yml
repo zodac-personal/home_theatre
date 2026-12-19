@@ -22,23 +22,27 @@ log:
 # The theme to display: light, dark, grey, auto.
 theme: 'auto'
 
+# Secrets are never set in this file: each comes from an AUTHELIA_*_FILE variable, pointing at a Compose secret in
+# /run/secrets/ (https://www.authelia.com/configuration/methods/secrets/). Authelia refuses to start if a secret is set
+# both here and through its _FILE variable.
+
 # Reset Password flow. Adjusts how the reset password flow operates.
 identity_validation:
   reset_password:
     jwt_lifespan: '30 minutes'
-    jwt_secret: '{{ env "RESET_PASSWORD_SECRET" }}'
+    # jwt_secret: from AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE (compose/authelia.yml)
 
 # Auth session configuration
 session:
   name: 'authelia_session'
-  secret: '{{ env "SESSION_SECRET" }}'
+  # secret: from AUTHELIA_SESSION_SECRET_FILE (compose/authelia.yml)
   cookies:
     - domain: '{{ env "DOMAIN_NAME" }}'
       authelia_url: 'https://auth.{{ env "DOMAIN_NAME" }}'
   redis:
     host: '{{ env "REDIS_HOSTNAME" }}'
     port: '{{ env "REDIS_PORT" }}'
-    password: '{{ env "REDIS_PASSWORD" }}'
+    # password: from AUTHELIA_SESSION_REDIS_PASSWORD_FILE (compose/authelia.yml)
 
 # Security configuration
 regulation:
@@ -61,12 +65,12 @@ totp:
 
 # Backend configuration
 storage:
-  encryption_key: '{{ env "STORAGE_ENCRYPTION_KEY" }}'
+  # encryption_key: from AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE (compose/authelia.yml)
   postgres:
     address: 'tcp://{{ env "BACKEND_HOSTNAME" }}:{{ env "BACKEND_PORT" }}'
     database: '{{ env "BACKEND_NAME" }}'
     username: '{{ env "BACKEND_USER" }}'
-    password: '{{ env "BACKEND_PASSWORD" }}'
+    # password: from AUTHELIA_STORAGE_POSTGRES_PASSWORD_FILE (compose/authelia.yml)
 
 # LDAP authentication configuration
 authentication_backend:
@@ -79,7 +83,7 @@ authentication_backend:
     group_search_mode: 'filter'
     # LDAP bind auth
     user: 'cn=admin,ou=people,{{ env "BASE_DN" }}'
-    password: '{{ env "ADMIN_PASSWORD" }}'
+    # password: from AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE (compose/authelia.yml)
     attributes:
       username: 'uid'
       mail: 'mail'
@@ -301,7 +305,7 @@ notifier:
     address: 'submission://smtp.gmail.com:587'
     timeout: '15 seconds'
     username: '{{ env "SMTP_EMAIL_ADDRESS" }}'
-    password: '{{ env "SMTP_APP_PASSWORD" }}'
+    # password: from AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE (compose/authelia.yml)
     sender: '{{ env "SMTP_FROM_EMAIL_ADDRESS" | lower }}'
     subject: '[{{ env "DOMAIN_NAME" }}] {title}' # {title} is replaced by the text from the notifier.
 
@@ -316,7 +320,7 @@ definitions:
 # Enable OAuth2 provider for Authelia
 identity_providers:
   oidc:
-    hmac_secret: '{{ env "OIDC_HMAC_SECRET" }}'
+    # hmac_secret: from AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE (compose/authelia.yml)
     jwks:
       - key_id: 'main'
         key: |

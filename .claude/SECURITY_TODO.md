@@ -74,15 +74,19 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 
 ### 11. Secrets are passed as environment variables
 
-- [ ] Switch Authelia to the `AUTHELIA_*_FILE` variants, fed by `secrets:` or a read-only mount.
+- [ ] Move the remaining secrets on the identity stack to files, as Authelia was (2026-12-19): Compose `secrets:`
+  with an `environment:` source and per-service `uid`/`gid`/`mode`, read through each image's documented `*_FILE`
+  variable (pattern and why in "Keeping secrets out of `docker inspect`" in `.claude/reference/secrets-and-env.md`).
+  What's left, all still readable from `docker inspect` and `/proc/<pid>/environ`:
+  - `lldap` (`compose/lldap.yml`): `LLDAP_LDAP_USER_PASS` (the same admin password Authelia binds with),
+    `LLDAP_JWT_SECRET`, `LLDAP_KEY_SEED`, and `LLDAP_DB_PASSWORD` inside `LLDAP_DATABASE_URL`. Check which
+    `*_FILE` variants LLDAP documents before starting; `lldap-db` can use `POSTGRES_PASSWORD_FILE`.
+  - `authelia-cache`: the password Authelia uses for Redis is on Valkey's command line (`--requirepass` in
+    `VALKEY_EXTRA_FLAGS`). Valkey has no `*_FILE` option, so it needs the Traefik-style indirection (write a config
+    file to tmpfs from the secret at start) or an accepted risk.
 
-`SESSION_SECRET`, `STORAGE_ENCRYPTION_KEY`, `OIDC_HMAC_SECRET`, `BACKEND_PASSWORD`, `ADMIN_PASSWORD`,
-`SMTP_APP_PASSWORD` and `REDIS_PASSWORD` all arrive via `environment:` (`compose/authelia.yml`), so they are readable
-from `docker inspect`, `/proc/<pid>/environ` and any crash dump.
-
-The Traefik redis-password indirection in `compose/traefik.yml` is the same idea; it just has not reached Authelia.
-The `.env` split is done (secrets now come from per-app `env/*.env` files, `.claude/reference/secrets-and-env.md`),
-so this is the next step in how secrets reach containers: the `*_FILE` targets can be files beside `env/authelia.env`.
+Other stacks pass their DB passwords the same way. They're lower value than the identity stack, so take them as
+they're touched rather than as part of this item.
 
 ----
 

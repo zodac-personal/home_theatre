@@ -14,6 +14,11 @@ Values come from small env files under `env/`, one set per included compose file
 - `env/shared/<topic>.env`: values needed by more than one compose file, named for what they hold
   (`traefik-provider`, `lldap-admin`, `uptime-kuma-login`, `uptime-kuma-port`, `media-paths`). Each user lists
   the shared file, so a value lives in one place and no compose file sees another app's unrelated secrets.
+- `env/secrets/<name>`: one secret value per file, for a Compose `file:` secret (see "Keeping secrets out of
+  `docker inspect`" below). Only for services that can't take an `environment:` secret: today LLDAP's admin password
+  (also read by Authelia), JWT secret and key seed. Each real file is gitignored beside its `<name>.template`; create it
+  owner-only (`umask 077`, as the user the container runs as), and a trailing newline is fine (Authelia and LLDAP both
+  trim it).
 
 Each root compose file wires them up per include, with Compose's own `include:` → `env_file:`
 ([docs](https://docs.docker.com/reference/compose-file/include/)):
@@ -73,13 +78,22 @@ in this repo address that for the cases that matter most:
   as `/run/secrets/<name>` during `docker compose up`, and the app reads it through its documented `*_FILE` variable
   (Authelia's `AUTHELIA_*_FILE`, Postgres's `POSTGRES_PASSWORD_FILE`). The value still lives only in the include's
   `env_file:` files (Compose reads `environment:` secrets from those too), so there is no extra secret file to manage,
-  and an unset variable stops `docker compose up` with an error naming it, so it needs no `:?` guard. `uid`/`gid`/`mode`
-  only work for `environment:` sources: a `file:` source is a bind mount that ignores them
-  ([docs](https://docs.docker.com/reference/compose-file/container-spec/)). Authelia refuses to start if a secret
-  is set in `configuration.yml` as well as through its `_FILE` variable, so its config leaves those keys out.
-- **What's not yet done**: the rest of the identity stack (LLDAP's secrets, and Valkey's `--requirepass` for
-  `authelia-cache`), tracked in `.claude/SECURITY_TODO.md` #11. Other stacks still pass DB passwords as plain
-  `environment:` values.
+  and an unset variable stops `docker compose up` with an error naming it, so it needs no `:?` guard
+  ([docs](https://docs.docker.com/reference/compose-file/container-spec/)). Authelia refuses to start if a secret is
+  set in `configuration.yml` as well as through its `_FILE` variable, so its config leaves those keys out.
+- **Compose secrets with a `file:` source, for `read_only` services** (`compose/lldap.yml`): Compose refuses
+  `environment:` secrets on a `read_only: true` service ("`file` is the sole supported option"), as it can't copy
+  into a read-only filesystem. A `file:` secret is a bind mount of `env/secrets/<name>` instead, which ignores
+  `uid`/`gid`/`mode`: the host file's own owner and mode apply, so it must be readable by the container's user.
+  The same trade-off applies when adding `read_only: true` to a service that already uses `environment:` secrets
+  (e.g. Authelia): its secrets have to move to `file:` sources first.
+- **Config file written to tmpfs, for apps with no `*_FILE` option** (`authelia-cache`): Valkey can only take its
+  password from its command line or a config file, so its `command:` writes `/tmp/valkey.conf` from the secret
+  (`umask 077`) and then runs the image's own `docker-entrypoint.sh` with it. The same idea as the Traefik
+  indirection above, but reading a secret file rather than an environment variable.
+- **What's not yet done**: LLDAP's DB password is still inside `LLDAP_DATABASE_URL` (LLDAP only takes the database as
+  one URL, which a single secret can't build from the DB variables), and other stacks still pass DB passwords as plain
+  `environment:` values: `.claude/SECURITY_TODO.md` #11.
 
 ## User/group IDs
 

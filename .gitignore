@@ -6,6 +6,8 @@
 .env
 .env.pre-split
 env/**/*.env
+env/secrets/*
+!env/secrets/*.template
 certs/
 storage/
 backup_*

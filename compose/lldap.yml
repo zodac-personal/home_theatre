@@ -7,6 +7,19 @@ networks:
     driver: bridge
     internal: true  # No egress: backing services talk only to their application
 
+# Secrets reach LLDAP as files in /run/secrets/, read through LLDAP's *_FILE variables (every LLDAP_* setting accepts a
+# _FILE suffix; trailing newlines are trimmed). They're 'file' sources, bind-mounted from env/secrets/, because Compose
+# refuses 'environment' sources on a read_only service; a bind mount ignores uid/gid/mode, so the host file's own owner
+# and mode decide who can read it (.claude/reference/secrets-and-env.md)
+# The DB password stays in LLDAP_DATABASE_URL: LLDAP only takes the database as one URL, which a secret can't build
+secrets:
+  lldap_admin_password:
+    file: ../env/secrets/lldap_admin_password
+  lldap_jwt_secret:
+    file: ../env/secrets/lldap_jwt_secret
+  lldap_key_seed:
+    file: ../env/secrets/lldap_key_seed
+
 services:
 
   # LDAP User-store
@@ -31,11 +44,11 @@ services:
       # LDAP config
       LLDAP_DATABASE_URL: "postgres://${LLDAP_DB_USER:?[lldap] Missing DB user}:${LLDAP_DB_PASSWORD:?[lldap] Missing DB password}@lldap-db:${LLDAP_DB_PORT:?[lldap] Missing DB port}/${LLDAP_DB_NAME:?[lldap] Missing DB name}"
       LLDAP_LDAP_BASE_DN: "${LLDAP_BASE_DN:?[lldap] Missing base LDAP DN}"
-      LLDAP_LDAP_USER_PASS: "${LLDAP_ADMIN_PASSWORD:?[lldap] Missing LDAP admin password}"
-      # Secrets
-      LLDAP_JWT_SECRET: "${LLDAP_JWT_SECRET:?[lldap] Missing LDAP JWT secret}"
+      # Secrets, as files (top-level 'secrets:')
+      LLDAP_JWT_SECRET_FILE: "/run/secrets/lldap_jwt_secret"
       LLDAP_KEY_FILE: ""  # Empty on purpose so KEY_SEED is used
-      LLDAP_KEY_SEED: "${LLDAP_KEY_SEED:?[lldap] Missing LDAP key seed}"
+      LLDAP_KEY_SEED_FILE: "/run/secrets/lldap_key_seed"
+      LLDAP_LDAP_USER_PASS_FILE: "/run/secrets/lldap_admin_password"
     labels:
       # Reverse proxy config for LLDAP admin UI
       traefik.enable: "true"
@@ -64,6 +77,10 @@ services:
       - "${REVERSE_PROXY_HOST_IP}:17170:17170"
     read_only: true  # State lives in lldap-db; only writes are /data (config copy on first boot) and /tmp
     restart: unless-stopped
+    secrets:
+      - lldap_admin_password
+      - lldap_jwt_secret
+      - lldap_key_seed
     security_opt:
       - no-new-privileges=true
     tmpfs:

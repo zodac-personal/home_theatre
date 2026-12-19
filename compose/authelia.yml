@@ -8,16 +8,15 @@ networks:
     internal: true  # No egress: backing services talk only to their application
 
 # Secrets reach Authelia as files in /run/secrets/, not as environment variables, so they don't show in 'docker inspect'
-# or /proc/<pid>/environ. Each is read from a variable in this file's env_file list (env/authelia.env and
-# env/shared/lldap-admin.env stay the only place each value lives), and Compose copies it into the container with the
-# uid/gid/mode given per service; a missing variable stops 'docker compose up' with an error naming it.
-# https://docs.docker.com/reference/compose-file/secrets/ (the 'environment' source and per-service uid/gid/mode
-# only work in Docker Compose, not 'docker stack deploy')
+# or /proc/<pid>/environ. Most are read from a variable in env/authelia.env (still the only place each value lives), and
+# Compose copies it into the container with the uid/gid/mode given per service; a missing variable stops
+# 'docker compose up' with an error naming it. https://docs.docker.com/reference/compose-file/secrets/ (the
+# 'environment' source and per-service uid/gid/mode only work in Docker Compose, and not on a read_only service)
 secrets:
   authelia_db_password:
     environment: "AUTHELIA_DB_PASSWORD"
   authelia_ldap_password:
-    environment: "LLDAP_ADMIN_PASSWORD"
+    file: ../env/secrets/lldap_admin_password  # A file, shared with LLDAP, which needs one as it's read_only
   authelia_oidc_hmac_secret:
     environment: "AUTHELIA_OIDC_HMAC_SECRET"
   authelia_redis_password:
@@ -118,10 +117,7 @@ services:
         uid: "${PUID_NON_ROOT:?User ID missing}"
         gid: "${PGID_NON_ROOT:?Group ID missing}"
         mode: 0o400
-      - source: authelia_ldap_password
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
+      - authelia_ldap_password  # A bind mount: the host file's owner and mode apply, not uid/gid/mode here
       - source: authelia_oidc_hmac_secret
         uid: "${PUID_NON_ROOT:?User ID missing}"
         gid: "${PGID_NON_ROOT:?Group ID missing}"
@@ -171,8 +167,15 @@ services:
           cpus: "0.25"
           memory: "256M"
           pids: 128
+    # Valkey can't read its password from a file, so it goes in a config file written to tmpfs at start (owner-only, as
+    # umask 077), keeping it off the command line and out of 'docker inspect'; then the image's own entrypoint starts
+    # valkey-server with that file and VALKEY_EXTRA_FLAGS. The password must have no spaces or quotes (openssl rand -hex)
+    command:
+      - "sh"
+      - "-c"
+      - "umask 077 && printf 'requirepass %s\\n' \"$$(cat /run/secrets/authelia_redis_password)\" > /tmp/valkey.conf && exec docker-entrypoint.sh /tmp/valkey.conf"
     environment:
-      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning --requirepass ${AUTHELIA_CACHE_PASSWORD:?[authelia-cache] Cache password missing}"
+      VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
     healthcheck:
       interval: 30s
       retries: 3
@@ -187,6 +190,11 @@ services:
     networks:
       - authelia-internal
     restart: unless-stopped
+    secrets:
+      - source: authelia_redis_password
+        uid: "999"
+        gid: "1000"
+        mode: 0o400
     security_opt:
       - no-new-privileges=true
     tmpfs:

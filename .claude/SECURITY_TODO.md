@@ -74,19 +74,16 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 
 ### 11. Secrets are passed as environment variables
 
-- [ ] Move the remaining secrets on the identity stack to files, as Authelia was (2026-12-19): Compose `secrets:`
-  with an `environment:` source and per-service `uid`/`gid`/`mode`, read through each image's documented `*_FILE`
-  variable (pattern and why in "Keeping secrets out of `docker inspect`" in `.claude/reference/secrets-and-env.md`).
-  What's left, all still readable from `docker inspect` and `/proc/<pid>/environ`:
-  - `lldap` (`compose/lldap.yml`): `LLDAP_LDAP_USER_PASS` (the same admin password Authelia binds with),
-    `LLDAP_JWT_SECRET`, `LLDAP_KEY_SEED`, and `LLDAP_DB_PASSWORD` inside `LLDAP_DATABASE_URL`. Check which
-    `*_FILE` variants LLDAP documents before starting; `lldap-db` can use `POSTGRES_PASSWORD_FILE`.
-  - `authelia-cache`: the password Authelia uses for Redis is on Valkey's command line (`--requirepass` in
-    `VALKEY_EXTRA_FLAGS`). Valkey has no `*_FILE` option, so it needs the Traefik-style indirection (write a config
-    file to tmpfs from the secret at start) or an accepted risk.
+- [ ] Decide what to do with the one secret left on the identity stack: LLDAP's DB password, inside
+  `LLDAP_DATABASE_URL` (`compose/lldap.yml`) and in `lldap-db`'s `POSTGRES_PASSWORD`. LLDAP only takes the database
+  as one URL, so a Compose secret can't supply just the password; the options are keeping the whole URL in a secret
+  file (a second copy of the password, beside `lldap-db`'s) or moving this to Accepted risks. The DB sits on
+  `lldap-internal`, which only LLDAP reaches.
 
-Other stacks pass their DB passwords the same way. They're lower value than the identity stack, so take them as
-they're touched rather than as part of this item.
+The rest of the identity stack is done (2026-12-19): Authelia, `authelia-db`, `authelia-cache` and LLDAP's admin
+password, JWT secret and key seed all arrive as files (the three patterns are in "Keeping secrets out of
+`docker inspect`" in `.claude/reference/secrets-and-env.md`). Other stacks pass their DB passwords as environment
+variables too; they're lower value, so take them as they're touched rather than as part of this item.
 
 ----
 
@@ -144,7 +141,9 @@ they're touched rather than as part of this item.
   supports it.
 - [ ] **`read_only: true` is missing from most services.** The stateless services (traefik-kop, authelia, apprise,
   whisper, flaresolverr) are the easy wins. `romm-db` and `romm-cache` show the pattern for the other
-  `*-db`/`*-cache` services (see "Read-only root filesystem" in `.claude/reference/compose-hardening.md`).
+  `*-db`/`*-cache` services (see "Read-only root filesystem" in `.claude/reference/compose-hardening.md`). Authelia,
+  `authelia-db` and `authelia-cache` use `environment:` Compose secrets, which Compose refuses on a `read_only`
+  service, so their secrets move to `file:` sources first (`.claude/reference/secrets-and-env.md`).
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
   in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`,
   sportarr `4.1.7.810-dev`. Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass

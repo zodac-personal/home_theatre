@@ -43,6 +43,33 @@ controlling the container can start a privileged container with `/` mounted, i.e
 
 ## High
 
+### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)
+
+**Owner priority (2026-12-20): do this first, ahead of every other open item, item 4 included.**
+
+- [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
+  hostname, `auth.<domain>` included, and take it over or strip its auth. Today:
+  - Its password is in `VALKEY_EXTRA_FLAGS` (`--requirepass`), so it shows in `docker inspect` and on Valkey's command
+    line. `authelia-cache` already avoids this with a tmpfs config file (`.claude/reference/secrets-and-env.md`).
+  - It crosses the LAN in plaintext, any LAN device can reach the port, and nothing limits password guessing.
+  - The password holder can run every command, including `CONFIG SET` + `SAVE` (write files) and `MODULE LOAD`.
+- Fix:
+  - Move the password to the tmpfs config pattern.
+  - Restrict the `default` user with an ACL, keeping the one shared password (Traefik and traefik-kop then need no
+    username support). Commands each client sends, captured with `MONITOR` against Traefik v3.8.2 and traefik-kop
+    0.22.0 (2026-12-19):
+    - Traefik: `HELLO`, `CLIENT SETINFO`, `EXISTS`, `SCAN`, `MGET`, and `PSUBSCRIBE __keyspace*:traefik*`.
+    - traefik-kop: `HELLO`, `CLIENT SETINFO`, `PING`, `EXISTS`, `KEYS`, `GET`, `SET`, `SADD`, `SDIFF`, `SMEMBERS`,
+      `RENAME`, `UNLINK`, and `PEXPIRE` only when `REDIS_TTL` is set (from its source).
+    - Keys: kop also writes `traefik_http_routers@<host>`, `traefik_kop_last_update@<host>` and so on, outside
+      `traefik/`, so the key pattern is `~traefik*`. A `PSUBSCRIBE` pattern must match the ACL's channel pattern
+      exactly: `&__keyspace*:traefik*`.
+    - Re-run the full scenario (container start/stop, Traefik and kop restarts) with the ACL and check `ACL LOG` is
+      empty before deploying.
+  - Allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12.
+- The ACL stops file writes and module loads, but not route hijacking: that needs the network restriction, and
+  ultimately TLS or a separate address.
+
 ### 8. Oracle's Dozzle agent is published on every interface
 
 - [ ] `dozzle-agent` (Oracle, 2026-12-03) publishes `7007` on `0.0.0.0` so the hub on SER can reach it. It relies on the
@@ -72,31 +99,6 @@ hostnames (owner, 2026-12-18). Sportarr isn't in nzb360, so its bypass may have 
 access log before keeping it.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
-
-### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)
-
-- [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
-  hostname, `auth.<domain>` included, and take it over or strip its auth. Today:
-  - Its password is in `VALKEY_EXTRA_FLAGS` (`--requirepass`), so it shows in `docker inspect` and on Valkey's command
-    line. `authelia-cache` already avoids this with a tmpfs config file (`.claude/reference/secrets-and-env.md`).
-  - It crosses the LAN in plaintext, any LAN device can reach the port, and nothing limits password guessing.
-  - The password holder can run every command, including `CONFIG SET` + `SAVE` (write files) and `MODULE LOAD`.
-- Fix:
-  - Move the password to the tmpfs config pattern.
-  - Restrict the `default` user with an ACL, keeping the one shared password (Traefik and traefik-kop then need no
-    username support). Commands each client sends, captured with `MONITOR` against Traefik v3.8.2 and traefik-kop
-    0.22.0 (2026-12-19):
-    - Traefik: `HELLO`, `CLIENT SETINFO`, `EXISTS`, `SCAN`, `MGET`, and `PSUBSCRIBE __keyspace*:traefik*`.
-    - traefik-kop: `HELLO`, `CLIENT SETINFO`, `PING`, `EXISTS`, `KEYS`, `GET`, `SET`, `SADD`, `SDIFF`, `SMEMBERS`,
-      `RENAME`, `UNLINK`, and `PEXPIRE` only when `REDIS_TTL` is set (from its source).
-    - Keys: kop also writes `traefik_http_routers@<host>`, `traefik_kop_last_update@<host>` and so on, outside
-      `traefik/`, so the key pattern is `~traefik*`. A `PSUBSCRIBE` pattern must match the ACL's channel pattern
-      exactly: `&__keyspace*:traefik*`.
-    - Re-run the full scenario (container start/stop, Traefik and kop restarts) with the ACL and check `ACL LOG` is
-      empty before deploying.
-  - Allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12.
-- The ACL stops file writes and module loads, but not route hijacking: that needs the network restriction, and
-  ultimately TLS or a separate address.
 
 ----
 

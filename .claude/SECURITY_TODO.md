@@ -73,20 +73,6 @@ access log before keeping it.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 
-### 15. Dash runs privileged, as root, with the host's `/` mounted (2026-12-19)
-
-- [ ] `dash` (Main) and `dash-ser` (SER) had `privileged: true` only so `dmidecode` could read the RAM's brand, type and
-  speed from `/sys/firmware/dmi` (Docker masks it otherwise). Privileged overrides `cap_drop` and exposes every host
-  device, so a break-in to an internet-reachable container (Authelia-gated, with `/main/info` and `/ser/info`
-  bypassed, plus LAN ports `4012`/`5008` with no login) became host root.
-- **In progress: done on Main (2026-12-20, `/info` identical apart from the RAM layout); SER not yet deployed.**
-  `privileged` is removed. The RAM labels come from dashdot's `DASHDOT_OVERRIDE_RAM_*`
-  ([docs](https://getdashdot.com/docs/configuration/ram)) and the interface from `DASHDOT_USE_NETWORK_INTERFACE`, as
-  without `CAP_SYS_ADMIN` dashdot can't `nsenter` the host's network namespace to find it. Usage graph and total size
-  come from `/proc/meminfo` and are unaffected. SER needs `env/dash-ser.env` before its next `docker compose`. Remove
-  this item once SER runs it. `systempaths=unconfined` was rejected: with
-  root it makes `/proc/sysrq-trigger` and `/proc/sys` writable.
-
 ### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)
 
 - [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public

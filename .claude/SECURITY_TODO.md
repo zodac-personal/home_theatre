@@ -2,7 +2,8 @@
 
 Open findings from a review of the Traefik and Authelia configuration, and of Docker/self-hosting practice across the
 compose stacks. The review was dated 2026-09-17, against commit `cacb514`; items touched since carry their own dates,
-and untouched items' line references may have drifted.
+and untouched items' line references may have drifted. Items 15-25 come from a second review, of the whole repo
+(2026-12-19, against commit `1239e5a`).
 
 **Remove an item once it's finished**, rather than ticking it off: git history keeps the record. A lesson worth keeping
 belongs in the relevant `.claude/reference/` doc or a comment beside the config. Numbers are kept stable (other docs
@@ -71,6 +72,44 @@ hostnames (owner, 2026-12-18). Sportarr isn't in nzb360, so its bypass may have 
 access log before keeping it.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
+
+### 15. Dash runs privileged, as root, with the host's `/` mounted (2026-12-19)
+
+- [ ] `dash` (Main) and `dash-ser` (SER) had `privileged: true` only so `dmidecode` could read the RAM's brand, type and
+  speed from `/sys/firmware/dmi` (Docker masks it otherwise). Privileged overrides `cap_drop` and exposes every host
+  device, so a break-in to an internet-reachable container (Authelia-gated, with `/main/info` and `/ser/info`
+  bypassed, plus LAN ports `4012`/`5008` with no login) became host root.
+- **In progress (2026-12-19, uncommitted):** `privileged` removed; the RAM labels come from dashdot's
+  `DASHDOT_OVERRIDE_RAM_*` ([docs](https://getdashdot.com/docs/configuration/ram)) and the interface from
+  `DASHDOT_USE_NETWORK_INTERFACE`, as without `CAP_SYS_ADMIN` dashdot can't `nsenter` the host's network namespace to
+  find it. Usage graph and total size come from `/proc/meminfo` and are unaffected. Being tested on Main first; SER
+  then needs `env/dash-ser.env`. Remove this item once both hosts run it. `systempaths=unconfined` was rejected: with
+  root it makes `/proc/sysrq-trigger` and `/proc/sys` writable.
+
+### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)
+
+- [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
+  hostname, `auth.<domain>` included, and take it over or strip its auth. Today:
+  - Its password is in `VALKEY_EXTRA_FLAGS` (`--requirepass`), so it shows in `docker inspect` and on Valkey's command
+    line. `authelia-cache` already avoids this with a tmpfs config file (`.claude/reference/secrets-and-env.md`).
+  - It crosses the LAN in plaintext, any LAN device can reach the port, and nothing limits password guessing.
+  - The password holder can run every command, including `CONFIG SET` + `SAVE` (write files) and `MODULE LOAD`.
+- Fix:
+  - Move the password to the tmpfs config pattern.
+  - Restrict the `default` user with an ACL, keeping the one shared password (Traefik and traefik-kop then need no
+    username support). Commands each client sends, captured with `MONITOR` against Traefik v3.8.2 and traefik-kop
+    0.22.0 (2026-12-19):
+    - Traefik: `HELLO`, `CLIENT SETINFO`, `EXISTS`, `SCAN`, `MGET`, and `PSUBSCRIBE __keyspace*:traefik*`.
+    - traefik-kop: `HELLO`, `CLIENT SETINFO`, `PING`, `EXISTS`, `KEYS`, `GET`, `SET`, `SADD`, `SDIFF`, `SMEMBERS`,
+      `RENAME`, `UNLINK`, and `PEXPIRE` only when `REDIS_TTL` is set (from its source).
+    - Keys: kop also writes `traefik_http_routers@<host>`, `traefik_kop_last_update@<host>` and so on, outside
+      `traefik/`, so the key pattern is `~traefik*`. A `PSUBSCRIBE` pattern must match the ACL's channel pattern
+      exactly: `&__keyspace*:traefik*`.
+    - Re-run the full scenario (container start/stop, Traefik and kop restarts) with the ACL and check `ACL LOG` is
+      empty before deploying.
+  - Allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12.
+- The ACL stops file writes and module loads, but not route hijacking: that needs the network restriction, and
+  ultimately TLS or a separate address.
 
 ----
 
@@ -161,6 +200,52 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   `CookieSession`), give it its own Traefik middleware and chain, use that only on the `qbittorrent` and
   `torrent-router` routers (and the *arrs, if item 9's basic-auth plan goes ahead), and restrict the default
   `forward-auth` endpoint to `CookieSession`.
+- [ ] **17. Admin panels behind forward-auth accept a password alone (2026-12-19).** Radarr, Sonarr and the OIDC
+  `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `traefik`, `qbittorrent`, `dash`,
+  `apprise` (admins), the Lidarr, Readarr, Bazarr, Prowlarr and Sportarr UIs, `dispatcharr`, `music` (Navidrome admins)
+  and `stat` (Jellystat). qBittorrent's "run external program on completion" is code execution in its container, and
+  Prowlarr holds the indexer credentials. Move them to `two_factor`. `torrent` stays `one_factor`, as nzb360's basic auth
+  can't do a second factor (see item 14).
+- [ ] **18. Authelia has no `password_policy` (2026-12-19).** Password reset is on, so users can choose weak passwords.
+  Add `password_policy.zxcvbn` with `min_score: 3`. Passwords changed in LLDAP's own UI skip it.
+- [ ] **19. Emby can write to the whole media library (2026-12-19).** `compose/emby.yml` mounts every media directory
+  read-write, and Emby is public with only its own login (no Authelia). A compromise could wipe or encrypt every
+  library. Mount them `:ro` unless Emby is used to delete media or to save artwork/NFO files into media folders (the
+  trash mount suggests deletion is used: owner's call, per library).
+- [ ] **20. Traefik's `access.log` never rotates and keeps secrets (2026-12-19).** A full disk on SER takes down
+  `authelia-db` and every login with it. The log also keeps full query strings, API keys and tokens included: only what
+  goes to Loki is masked (`docker/grafana/config/config.alloy`). A fix within the "no host configuration" rule
+  (`.claude/reference/compose-hardening.md`): log access to stdout, let the `json-file` driver rotate it, and have Alloy
+  read it with `loki.source.docker`, as it already does for Authelia.
+- [ ] **21. Check that Uptime Kuma has two-factor login on (2026-12-19).** `monitor.<domain>` on Oracle is public with
+  only Uptime Kuma's own login, by design (no dependency on SER), and it holds the notification credentials and
+  AutoKuma's login. Not checkable from the repo.
+
+----
+
+## Robustness and performance
+
+Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
+
+- [ ] **22. CI doesn't check the compose files.** The only workflow lints `README.md`. Add a job that copies each
+  `env/**/*.template` to its real name and runs `docker compose config -q` on the three root compose files, plus a
+  script that checks every service against the baseline in `.claude/reference/compose-hardening.md` (pinned tag,
+  `cap_drop: ALL`, `no-new-privileges`, limits, logging), allowing its documented exceptions. Optionally a scheduled
+  Trivy scan and/or Renovate (runs on GitHub, nothing on the hosts) for CVEs and new versions across the ~70 hand-bumped
+  images.
+- [ ] **23. Backups: check the encryption key and secrets are covered.** Without Authelia's storage encryption key
+  every user has to set up TOTP and WebAuthn again; `env/secrets/` and the gitignored `env/**/*.env` hold the rest. No
+  restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.
+- [ ] **24. Smaller items.**
+  - traefik-kop's healthcheck (`/traefik-kop -V`) only proves the binary runs, not that it's syncing.
+  - The docker GIDs are hard-coded per host in `group_add` (`989` on SER, `994` on Main); item 4's socket proxy makes
+    this moot.
+  - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.
+  - GitHub Actions are pinned by tag, not commit SHA.
+- [ ] **25. Emby transcodes on the CPU.** Main's AMD GPU is already passed (`/dev/dri`) to Tunarr and RomM for VA-API,
+  but not to Emby (capped at 8 CPUs). With Emby Premiere, passing `/dev/dri` is the biggest performance win available.
+  Also confirm where Emby's transcode temp lives (the compose comment says "I think"): the SSD is safe, and a tmpfs
+  would count against its 4 GB memory limit.
 
 ----
 

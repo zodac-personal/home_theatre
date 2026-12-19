@@ -91,9 +91,9 @@ in this repo address that for the cases that matter most:
   password from its command line or a config file, so its `command:` writes `/tmp/valkey.conf` from the secret
   (`umask 077`) and then runs the image's own `docker-entrypoint.sh` with it. The same idea as the Traefik
   indirection above, but reading a secret file rather than an environment variable.
-- **What's not yet done**: LLDAP's DB password is still inside `LLDAP_DATABASE_URL` (LLDAP only takes the database as
-  one URL, which a single secret can't build from the DB variables), and other stacks still pass DB passwords as plain
-  `environment:` values: `.claude/SECURITY_TODO.md` #11.
+- **What's not done, on purpose**: LLDAP's DB password stays inside `LLDAP_DATABASE_URL`, an accepted risk
+  (`.claude/SECURITY_TODO.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB
+  passwords as plain `environment:` values; move them to files when touching those stacks.
 
 ## User/group IDs
 

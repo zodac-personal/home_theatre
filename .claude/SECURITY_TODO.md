@@ -72,19 +72,6 @@ access log before keeping it.
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 
-### 11. Secrets are passed as environment variables
-
-- [ ] Decide what to do with the one secret left on the identity stack: LLDAP's DB password, inside
-  `LLDAP_DATABASE_URL` (`compose/lldap.yml`) and in `lldap-db`'s `POSTGRES_PASSWORD`. LLDAP only takes the database
-  as one URL, so a Compose secret can't supply just the password; the options are keeping the whole URL in a secret
-  file (a second copy of the password, beside `lldap-db`'s) or moving this to Accepted risks. The DB sits on
-  `lldap-internal`, which only LLDAP reaches.
-
-The rest of the identity stack is done (2026-12-19): Authelia, `authelia-db`, `authelia-cache` and LLDAP's admin
-password, JWT secret and key seed all arrive as files (the three patterns are in "Keeping secrets out of
-`docker inspect`" in `.claude/reference/secrets-and-env.md`). Other stacks pass their DB passwords as environment
-variables too; they're lower value, so take them as they're touched rather than as part of this item.
-
 ----
 
 ## Medium / best practice
@@ -190,6 +177,14 @@ Decided by the owner; revisit only if the stated condition changes.
   router and using the LAN address `${REVERSE_PROXY_HOST_IP}:17170`. Its login is limited only by the shared
   `rate-limit` (100 requests a second per IP); a stricter limit on its login and reset endpoints was offered and declined
   (2026-12-18).
+- **11. LLDAP's DB password stays an environment variable (2026-12-19).** It's inside `LLDAP_DATABASE_URL` and in
+  `lldap-db`'s `POSTGRES_PASSWORD`, so `docker inspect` shows it. The rest of the identity stack's secrets arrive as files
+  (`.claude/reference/secrets-and-env.md`), but this one can't without a cost. LLDAP only takes the database as one
+  URL, and moving it into a file would mean either dropping `read_only` on `lldap` (Compose refuses `environment:`
+  secrets there) or a startup wrapper plus a sudo `chown 999` of the password file on the host. Low value, as only LLDAP
+  reaches `lldap-internal`, and anyone able to read LLDAP's environment already controls LLDAP and its database. Other
+  stacks' DB passwords are the same, and move to files as they're touched. Revisit if the database is ever reachable
+  from anything else.
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
   also needs a second factor (2026-12-19).

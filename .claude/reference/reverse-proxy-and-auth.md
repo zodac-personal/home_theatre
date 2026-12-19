@@ -96,9 +96,11 @@ Notes from past review findings, worth checking against when writing a new rule:
   bypassed for that — see `.claude/SECURITY_TODO.md` #9 for the *arr apps' overly broad `^/api.*$` bypass.
 - Use `two_factor` only where a takeover is high-value, and `one_factor` elsewhere so family stay on a password.
   Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
-  `ftp_admins` (Ottrbox) and `filebrowser_admins`, whose non-admin users and public shares are unaffected.
-  Deliberately left at `one_factor`: Traefik's dashboard (read-only; Oracle's has no auth at all), qBittorrent
-  (nzb360's basic auth can never pass `two_factor`), and the *arrs (their `/api` bypass makes MFA on the UI moot).
+  `ftp_admins` (Ottrbox) and `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
+  (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
+  Authelia bypass. Deliberately left at `one_factor`: Traefik's dashboard (read-only; Oracle's has no auth at all),
+  qBittorrent (nzb360's basic auth can never pass `two_factor`), and the forward-auth *arrs (Lidarr, Readarr, Bazarr,
+  Prowlarr, Sportarr: their `/api` bypass makes MFA on the UI moot, SECURITY_TODO #9).
   For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, DSM
   included).
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return

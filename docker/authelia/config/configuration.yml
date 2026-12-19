@@ -439,11 +439,13 @@ identity_providers:
           - policy: 'one_factor'
             subject:
               - [ "group:tracearr_admins" ]
-      # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user
+      # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user. Second factor
+      # (owner, 2026-12-19): their only UI login is OIDC (*__AUTH__METHOD 'Oidc'), so it can't be skipped there; their
+      # API is gated by the app's API key, not by Authelia
       servarr:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:servarr_admins" ]
     claims_policies:

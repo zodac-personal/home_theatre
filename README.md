@@ -78,6 +78,9 @@ authentication:
 
 TODO: Move all this info into the service-level documentation instead of making it common
 TODO: Add description of how we use bind mounts rather than volumes (except for where required), and why
+TODO: Move the host backup script into this repo from the separate repo it lives in today. Not a straight copy: strip
+its personal data (domain, IPs, usernames, paths) into the gitignored `env/` files or placeholders, point it at the
+`env/` folder instead of the old single `.env`, and test it on each host before relying on it
 
 ### Creating Backups
 

@@ -175,8 +175,10 @@ The Dozzle agents behind a proxy are **not supported by Dozzle** (its docs: an a
 proxy), but the agent builds its Docker client from the environment and works (tested on v11.6.2, 2026-12-20): logs,
 per-container CPU/memory, network and volume details, start/stop/restart. Refused, by design: remove, update, rollback
 and the disk "Clean up" prunes (they need create/delete). Lost: the host load/disk figures, which Dozzle only reads over
-a local socket, and image update checks, which read images: the hub has `DOZZLE_IMAGE_CHECK_MODE: "off"` so they don't
-fill the proxy logs with 403s. Recheck logs, stats and a restart after every Dozzle upgrade.
+a local socket; volume sizes and the host's Reclaimable figure, which need `GET /system/df` (`SYSTEM`, kept refused by
+the owner, 2026-12-21); container sizes on SER, whose `zfs` driver Dozzle won't size (the owner decided against moving
+SER to `overlay2`); and image update checks, which read images: the hub has `DOZZLE_IMAGE_CHECK_MODE: "off"` so they
+don't fill the proxy logs with 403s. Recheck logs, stats and a restart after every Dozzle upgrade.
 
 ## Storage
 

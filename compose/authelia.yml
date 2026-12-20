@@ -98,6 +98,8 @@ services:
       traefik.http.routers.authelia.tls: "true"
       traefik.http.routers.authelia.middlewares: "rate-limit@file,secure-headers-app-policy@file"  # Keeps Authelia's own, stricter CSP
       traefik.http.services.authelia.loadbalancer.server.port: "${AUTHELIA_INTERNAL_PORT:-9091}"
+      # Closes idle connections before Authelia does (docker/traefik/config/dynamic_configs/serverstransport_authelia.yml)
+      traefik.http.services.authelia.loadbalancer.serverstransport: "authelia@file"
       # Monitor config
       kuma.authelia.http.name: "Authelia (Identity Platform)"
       kuma.authelia.http.url: "https://auth.${DOMAIN_NAME}/api/health"

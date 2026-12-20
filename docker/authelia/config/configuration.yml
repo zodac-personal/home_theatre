@@ -8,6 +8,8 @@ server:
   buffers:
     read: '8192'
     write: '8192'
+  # Keep 'read' and 'idle' above Traefik's idleConnTimeout for Authelia (20s, in
+  # docker/traefik/config/dynamic_configs/serverstransport_authelia.yml), so Traefik always closes idle connections first
   timeouts:
     read: '30s'
     write: '30s'

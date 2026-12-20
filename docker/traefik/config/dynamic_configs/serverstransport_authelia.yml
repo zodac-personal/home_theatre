@@ -1,0 +1,30 @@
+# Authelia's own connection settings, used by its router through the
+# 'traefik.http.services.authelia.loadbalancer.serverstransport' label in compose/authelia.yml.
+#
+# WHY IT EXISTS. A proxy has to close an idle connection to a backend before the backend does. Traefik's global
+# idleConnTimeout (1m, traefik.yml) is longer than both of Authelia's limits (configuration.yml server.timeouts):
+#   - read (30s): how long Authelia waits for the first request on a new connection. During a burst (one portal page
+#     load is 70+ requests) Traefik opens connections it ends up not using; Authelia drops each one after 30s and logs
+#     "Request timeout occurred while handling request from client" (408). That's only log noise: no request is lost.
+#   - idle (1m): how long Authelia keeps a used connection open. A 1m/1m tie lets Authelia close a connection just as
+#     Traefik reuses it, and that request fails with a 502.
+# 20s sits below both, with a margin, because the two timers don't fire at exactly the same moment. idleConnTimeout only
+# closes connections with no request in flight, so the only cost is an occasional fresh TCP connect over the Docker
+# network.
+#
+# This transport doesn't inherit the global one, so its settings are repeated here: keep them in step with traefik.yml,
+# and idleConnTimeout below Authelia's server.timeouts.read. Authelia is plain HTTP, so the TLS settings never apply, but
+# without them Traefik logs a post-quantum warning for this transport on every start.
+#
+# Not covered: Traefik's forwardAuth middleware (middleware_authelia.yml) calls Authelia with its own HTTP client, not
+# through this transport.
+http:
+  serversTransports:
+    authelia:
+      forwardingTimeouts:
+        dialTimeout: 10s
+        responseHeaderTimeout: 90s
+        idleConnTimeout: 20s
+      minVersion: VersionTLS13
+      curvePreferences:
+        - X25519MLKEM768

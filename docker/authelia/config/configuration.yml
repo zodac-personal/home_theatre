@@ -506,6 +506,9 @@ identity_providers:
         authorization_policy: 'audiobookshelf'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Web and mobile flows always send PKCE (S256); the mobile apps must supply their own challenge
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
           - 'refresh_token'
@@ -528,6 +531,8 @@ identity_providers:
         authorization_policy: 'reitti'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Reitti's Spring Security client only sends PKCE for public clients (it never sets requireProofKey)
+        require_pkce: 'false'
         grant_types:
           - 'authorization_code'
         redirect_uris:
@@ -572,6 +577,9 @@ identity_providers:
         authorization_policy: 'homebox'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Homebox always sends PKCE (S256)
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
           - 'refresh_token'
@@ -591,6 +599,9 @@ identity_providers:
         authorization_policy: 'linkwarden'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Linkwarden's OIDC provider hard-codes checks: ['pkce', 'state']
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         consent_mode: 'implicit'
         grant_types:
           - 'authorization_code'
@@ -611,6 +622,8 @@ identity_providers:
         authorization_policy: 'sonarqube'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # The sonar-auth-oidc plugin doesn't send PKCE
+        require_pkce: 'false'
         grant_types:
           - 'authorization_code'
           - 'refresh_token'
@@ -631,6 +644,9 @@ identity_providers:
         claims_policy: 'romm'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # RomM always sends PKCE (S256)
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
         redirect_uris:
@@ -650,8 +666,9 @@ identity_providers:
         authorization_policy: 'tandoor'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
-        require_pkce: 'false'
-        pkce_challenge_method: ''
+        # Needs "OAUTH_PKCE_ENABLED": true in SOCIALACCOUNT_PROVIDERS (compose/tandoor.yml): django-allauth defaults it to off
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
         redirect_uris:
@@ -671,6 +688,8 @@ identity_providers:
         authorization_policy: 'synology'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Synology doesn't document PKCE support for DSM's SSO client
+        require_pkce: 'false'
         grant_types:
           - 'authorization_code'
         redirect_uris:
@@ -692,6 +711,8 @@ identity_providers:
         claims_policy: 'ottrbox'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Ottrbox (a Pingvin Share fork) doesn't send PKCE: its OIDC provider sends only state and nonce
+        require_pkce: 'false'
         grant_types:
           - 'authorization_code'
         redirect_uris:
@@ -713,6 +734,9 @@ identity_providers:
         claims_policy: 'diurnal'
         jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
+        # Diurnal sends PKCE unless OIDC_PKCE_ENABLED=false (default true)
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
         redirect_uris:
@@ -774,7 +798,7 @@ identity_providers:
         authorization_policy: 'filebrowser'
         claims_policy: 'filebrowser'
         public: 'false'
-        # FileBrowser Quantum doesn't document PKCE support, so it isn't required here
+        # FileBrowser Quantum doesn't send PKCE (no verifier in its OIDC code)
         require_pkce: 'false'
         grant_types:
           - 'authorization_code'
@@ -796,8 +820,9 @@ identity_providers:
         authorization_policy: 'dozzle'
         claims_policy: 'dozzle'
         public: 'false'
-        # Dozzle doesn't document PKCE support, so it isn't required here
-        require_pkce: 'false'
+        # Dozzle always sends PKCE (S256), though its docs don't mention it
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
         redirect_uris:

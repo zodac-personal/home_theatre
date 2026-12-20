@@ -125,9 +125,6 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   *client's* key set (for `private_key_jwt` or signed request objects), not the provider's. Pointing it at
   `https://auth.<domain>/jwks.json` on every client is copy-paste — harmless in practice, but it makes the
   config read as if something is configured that is not.
-- [ ] **PKCE mostly unset**, and it is explicitly disabled for Tandoor. All of these are confidential clients so it
-  is defence-in-depth, but Homarr already has `require_pkce: 'true'`; extend it to the clients whose software
-  supports it.
 - [ ] **`read_only: true` is missing from most services.** The stateless services (traefik-kop, authelia, apprise,
   whisper, flaresolverr) are the easy wins. `romm-db` and `romm-cache` show the pattern for the other
   `*-db`/`*-cache` services (see "Read-only root filesystem" in `.claude/reference/compose-hardening.md`). Authelia,

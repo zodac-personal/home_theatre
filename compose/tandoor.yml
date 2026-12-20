@@ -35,6 +35,7 @@ services:
       SOCIALACCOUNT_PROVIDERS: |
         {
           "openid_connect": {
+            "OAUTH_PKCE_ENABLED": true,
             "SERVERS": [
               {
                 "id": "authelia",

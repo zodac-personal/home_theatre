@@ -45,13 +45,18 @@ controlling the container can start a privileged container with `/` mounted, i.e
 
 ### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)
 
-**Owner priority (2026-12-20): do this first, ahead of every other open item, item 4 included.**
+**Owner priority (2026-12-20): paused after the file-secret change; item 4 goes first, then back to this.**
 
 - [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
   hostname, `auth.<domain>` included, and take it over or strip its auth. The password crosses the LAN in plaintext,
   any LAN device can reach the port, and nothing limits password guessing.
-- **Remaining fix:** TLS between traefik-kop and Valkey (traefik-kop has `REDIS_TLS`) stops the password being sniffed
-  on the LAN.
+- **Remaining fix (owner decision 2026-12-20: mutual TLS, not server-only):** Valkey requires a client certificate
+  from a private CA (`tls-auth-clients yes`) on a published TLS port, so a LAN client without kop's certificate can't
+  even try the password, and the password is off the wire. traefik-kop 0.21.0+ has `REDIS_TLS`, `REDIS_TLS_CA`,
+  `REDIS_TLS_CERT` and `REDIS_TLS_KEY`. Traefik on SER keeps the plain port over the Docker network, no longer
+  published. CA, server and client certs live in `env/secrets/` with a long lifetime; record the expiry, as an expired
+  cert stops kop syncing quietly. Check the pinned Valkey image is built with TLS first. Server-only TLS was rejected:
+  it leaves the port open to password attempts from the whole LAN.
 - **Declined (owner, 2026-12-20): firewall rules** (a `DOCKER-USER` rule allowing only Main's IP to `6379`). No host
   firewall rules will be added for any item, so the port stays reachable from the LAN.
 - **Done (2026-12-20, deployed on SER):** the password moved from `--requirepass` in `VALKEY_EXTRA_FLAGS` to a

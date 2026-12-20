@@ -50,9 +50,10 @@ controlling the container can start a privileged container with `/` mounted, i.e
 - [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
   hostname, `auth.<domain>` included, and take it over or strip its auth. The password crosses the LAN in plaintext,
   any LAN device can reach the port, and nothing limits password guessing.
-- **Remaining fix:** allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12 (it needs a way to persist
-  across reboots, against the "no host configuration" rule: owner's call). Beyond that, TLS between traefik-kop and
-  Valkey (traefik-kop has `REDIS_TLS`) stops the password being sniffed on the LAN.
+- **Remaining fix:** TLS between traefik-kop and Valkey (traefik-kop has `REDIS_TLS`) stops the password being sniffed
+  on the LAN.
+- **Declined (owner, 2026-12-20): firewall rules** (a `DOCKER-USER` rule allowing only Main's IP to `6379`). No host
+  firewall rules will be added for any item, so the port stays reachable from the LAN.
 - **Done (2026-12-20, deployed on SER):** the password moved from `--requirepass` in `VALKEY_EXTRA_FLAGS` to a
   tmpfs config file, and `traefik` reads it from the same `file:` secret (`env/secrets/traefik_provider_password` on
   SER) instead of an environment variable, so neither shows it in `docker inspect` or on a command line.
@@ -155,25 +156,14 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`,
   sportarr `4.1.7.810-dev`. Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass
   in item 9. (Readarr is retired upstream, and a candidate for removal.)
-- [ ] **12. Forward-auth-only apps have no login on the LAN (2026-12-18; Medium, owner).** LAN-only: the router
-  forwards none of these ports, so they aren't reachable from the internet. Lidarr, Readarr and Prowlarr have
-  `AuthenticationMethod` `External`, Sportarr has authentication disabled (`disabledforlocaladdresses`), and Bazarr has
-  `auth.type: null` (checked in their `storage/` configs). Each publishes its port on `${MAIN_HOST_IP}` so Traefik on SER
-  can reach it through traefik-kop, so any LAN device (Wi-Fi guests, IoT, VPN clients), any container on Main or SER, or
-  a malicious web page in a LAN browser (DNS rebinding) gets full control with no login. Fix: allow only SER's IP to
-  these ports with a `DOCKER-USER` iptables/nftables rule on Main (Docker's documented way to filter published ports;
-  `ufw` rules don't apply to them). Ports: Lidarr `4002`, Readarr `4004`, Bazarr `4009`, Prowlarr `4016`, Sportarr
-  `4018`; also worth including Navidrome `4003`, Dispatcharr `9191` and qBittorrent `9000` (item 13). Unpublishing
-  isn't an option while Traefik is on another host, and item 9 doesn't close this, as it covers only the public
-  hostnames. The deferred Apprise LAN item above is the same gap on SER: worth fixing together.
 - [ ] **13. Anything on SER can sign in as any user of three apps on Main (2026-12-18).** Navidrome
   (`ND_EXTAUTH_TRUSTEDSOURCES`) and Dispatcharr (`DISPATCHARR_TRUSTED_PROXIES`) accept a `Remote-User` header from
   `${REVERSE_PROXY_HOST_IP}`, and qBittorrent skips its own login for that IP (README "qBittorrent" already notes this
   one). Every container on SER reaches Main with SER's IP, not only Traefik, so one compromised internet-facing app there
-  (Homarr, Apprise, ...) can send `Remote-User: <admin>` straight to `<main-ip>:4003` and be that user. The item 12
-  firewall doesn't help, as the traffic does come from SER. A real fix gives Traefik a source IP of its own (a
-  dedicated address on SER with an SNAT rule for Traefik's network, or macvlan) and trusts only that; otherwise move
-  this to Accepted risks.
+  (Homarr, Apprise, ...) can send `Remote-User: <admin>` straight to `<main-ip>:4003` and be that user. A firewall
+  allowing only SER's IP wouldn't help either (and is declined, item 12), as the traffic does come from SER. A real fix
+  gives Traefik a source IP of its own (a dedicated address on SER with an SNAT rule for Traefik's network, or macvlan)
+  and trusts only that; otherwise move this to Accepted risks.
 - [ ] **14. Basic auth is accepted on every forward-auth host (2026-12-18).** Authelia's default `forward-auth` endpoint
   takes `Authorization: Basic` for any LDAP user, so a leaked password works without a browser against the Traefik
   dashboard, Dispatcharr and every other gated host, not just qBittorrent. Authelia's documented fix
@@ -251,6 +241,15 @@ Decided by the owner; revisit only if the stated condition changes.
   reaches `lldap-internal`, and anyone able to read LLDAP's environment already controls LLDAP and its database. Other
   stacks' DB passwords are the same, and move to files as they're touched. Revisit if the database is ever reachable
   from anything else.
+- **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20).** Lidarr, Readarr and
+  Prowlarr have `AuthenticationMethod` `External`, Sportarr has authentication disabled (`disabledforlocaladdresses`),
+  and Bazarr has `auth.type: null`. Each publishes its port on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr
+  `4009`, Prowlarr `4016`, Sportarr `4018`; also Navidrome `4003`, Dispatcharr `9191`, qBittorrent `9000`) so Traefik on
+  SER can reach it through traefik-kop, so any LAN device, any container on Main or SER, or a malicious web page in a
+  LAN browser (DNS rebinding) gets full control with no login. The router forwards none of these ports. The only fix
+  short of moving Traefik onto Main is a host firewall rule (`DOCKER-USER`), and the owner will not add host firewall
+  rules for any item (the same goes for item 16's `6379`). Revisit if these apps get a login of their own, or Traefik
+  moves to the same host.
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
   also needs a second factor (2026-12-19).

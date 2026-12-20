@@ -32,19 +32,21 @@ services:
       # Login rate limits are per client IP; this many proxies (Cloudflare, Traefik, Tandoor's own nginx) are skipped to find it
       ALLAUTH_TRUSTED_PROXY_COUNT: "3"
       SOCIAL_PROVIDERS: "allauth.socialaccount.providers.openid_connect"
+      # django-allauth's 'APPS' format (https://docs.allauth.org/en/latest/socialaccount/providers/openid_connect.html).
+      # Not the legacy 'SERVERS' format: allauth converts that to 'APPS' and drops every other key, OAUTH_PKCE_ENABLED included
       SOCIALACCOUNT_PROVIDERS: |
         {
           "openid_connect": {
             "OAUTH_PKCE_ENABLED": true,
-            "SERVERS": [
+            "APPS": [
               {
-                "id": "authelia",
+                "provider_id": "authelia",
                 "name": "Authelia",
-                "server_url": "${TANDOOR_OIDC_WELLKNOWN_URL:?[tandoor] OIDC URL missing}",
-                "token_auth_method": "client_secret_basic",
-                "APP": {
-                  "client_id": "${TANDOOR_OIDC_CLIENT_ID:?[tandoor] OIDC client ID missing}",
-                  "secret": "${TANDOOR_OIDC_CLIENT_SECRET:?[tandoor] OIDC client secret missing}"
+                "client_id": "${TANDOOR_OIDC_CLIENT_ID:?[tandoor] OIDC client ID missing}",
+                "secret": "${TANDOOR_OIDC_CLIENT_SECRET:?[tandoor] OIDC client secret missing}",
+                "settings": {
+                  "server_url": "${TANDOOR_OIDC_WELLKNOWN_URL:?[tandoor] OIDC URL missing}",
+                  "token_auth_method": "client_secret_basic"
                 }
               }
             ]

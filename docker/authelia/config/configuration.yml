@@ -484,6 +484,16 @@ identity_providers:
           'name',
           'preferred_username'
         ]
+      # Authelia's Grafana guide, "Known Bugs: Claims Hydration". Grafana evaluates role_attribute_path against the ID token
+      # first and keeps the first valid role, so with no 'groups' in the ID token the rule's "|| 'Viewer'" fallback wins
+      # and every user is a Viewer: userinfo (GF_AUTH_GENERIC_OAUTH_API_URL) is never consulted for the role
+      grafana:
+        id_token: [
+          'email',
+          'groups',
+          'name',
+          'preferred_username'
+        ]
       dozzle:
         id_token: [
           'dozzle_roles',
@@ -837,12 +847,13 @@ identity_providers:
         access_token_signed_response_alg: 'none'
         userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_basic'
-      # https://www.authelia.com/integration/openid-connect/clients/grafana/ - Grafana reads 'groups' from the userinfo
-      # endpoint (GF_AUTH_GENERIC_OAUTH_API_URL), so no claims_policy is needed
+      # https://www.authelia.com/integration/openid-connect/clients/grafana/ - the 'grafana' claims_policy puts 'groups' in
+      # the ID token, which Grafana reads before userinfo for the role (see the policy above)
       - client_name: 'Grafana OIDC'
         client_id: 'OpUYQfmjVibP7OyLWdsCb8Ob2smPHlCsq750Gi7j'
         client_secret: '$pbkdf2-sha512$310000$P18ZnM3ByO7fNKFU/GOKzQ$Spdth5K3P54iETB4XMCMFk.TToObmY296GuhRkda3Ms1BhHb6paGWHcsjIjI5HACLHqIZqZbx40HHn8JMra5QQ'
         authorization_policy: 'grafana'
+        claims_policy: 'grafana'
         public: 'false'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'

@@ -131,8 +131,8 @@ Rules:
 - Only publish a `ports:` mapping if the service must be reached from outside Docker (e.g. by Traefik running
   on a different host, or a LAN client). Bind to a specific host IP (`${REVERSE_PROXY_HOST_IP}:6379:6379`)
   rather than leaving it on `0.0.0.0` unless it genuinely needs to be reachable from every interface — Oracle's
-  Dozzle agent is the one tracked exception, relying on the cloud security list instead
-  (`.claude/SECURITY_TODO.md` #8).
+  Dozzle agent is the one exception, relying on the cloud security list and the agent's mutual TLS instead
+  (accepted risk 8 in `.claude/SECURITY_TODO.md`).
 - Services that don't need to be reached from outside their own network use `expose:` instead of `ports:`.
 
 ## Docker socket access

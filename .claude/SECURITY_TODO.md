@@ -50,12 +50,6 @@ None open.
   would block `CONFIG SET` + `SAVE`, `MODULE LOAD` and the like, but not route rewriting, which is the attack that
   matters here, as that is what kop's own writes are.
 
-### 8. Oracle's Dozzle agent is published on every interface
-
-- [ ] `dozzle-agent` (Oracle, 2026-12-03) publishes `7007` on `0.0.0.0` so the hub on SER can reach it. It relies on the
-  Oracle security list allowing 7007 from the home IP only, plus the agent's shared custom certificate (README
-  "Dozzle"); if the home IP stops being static (`.claude/ipv6.md`), that allowlist needs revisiting.
-
 ### 9. Full unauthenticated API bypass on the *arr apps
 
 - [ ] Narrow the bypasses to the specific paths external callers actually use, or drop them entirely.
@@ -204,6 +198,13 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
   but not to Emby (capped at 8 CPUs). With Emby Premiere, passing `/dev/dri` is the biggest performance win available.
   Also confirm where Emby's transcode temp lives (the compose comment says "I think"): the SSD is safe, and a tmpfs
   would count against its 4 GB memory limit.
+- [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** Once the containers on all three
+  hosts have been running for a few days, go through each container's logs in Dozzle (every container on all three
+  hosts; Loki in Grafana only has Traefik's access log and Authelia's logs) for warnings, errors and anything odd, and
+  fix or explain each one. Failures can hide behind a healthy container: Tunarr played its static error screen for
+  weeks, and its bundled MeiliSearch failed every snapshot, with only warnings in its own log files to show for it. Also
+  check app log files written outside `docker logs` (e.g. Tunarr's under `storage/tunarr/config/logs/`). Tunarr's DVB
+  subtitle burn-in failure is known and on hold; skip it.
 
 ----
 
@@ -240,3 +241,11 @@ Decided by the owner; revisit only if the stated condition changes.
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
   also needs a second factor (2026-12-19).
+- **8. Oracle's Dozzle agent is published on every interface (2026-12-03; accepted 2026-12-21).** `dozzle-agent`
+  (`compose/dozzle-agent-oracle.yml`) publishes `7007` on all interfaces so the hub on SER can reach it over the
+  internet. Two layers close it: the Oracle Cloud security list allows TCP 7007 only from the home network's public IP
+  (provider edge, not a host firewall), and the agent requires mutual TLS with the private certificate pair from README
+  "Dozzle" (`tls.RequireAndVerifyClientCert`, checked in the v11.6.2 source), so a client without that key gets
+  nothing. Alternatives declined: a WireGuard tunnel (a new component on two hosts) and dropping the agent (Oracle's
+  logs aren't in Loki, so Dozzle is their only viewer). Revisit if the home IP stops being static (`.claude/ipv6.md`),
+  the allowlist is widened, or an agent ever runs with Dozzle's built-in certificate.

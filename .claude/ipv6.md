@@ -88,7 +88,9 @@ IPv4 stays as the rollback until phase 8: if an app fails, point its CNAME back 
   *Gate:* nothing points at `origin4`.
 - [ ] **7. Rehearse CGNAT.** Disable every IPv4 port-forward for a week.
   *Gate:* only qBittorrent's inbound IPv4 is affected.
-- [ ] **8. Cancel the static IPv4.** Delete `origin4`. Check the prefix and DDNS the same day.
+- [ ] **8. Cancel the static IPv4.** Delete `origin4`. Check the prefix and DDNS the same day. Also revisit how the
+  Dozzle hub reaches Oracle's agent: the Oracle security list allows 7007 only from the home IPv4, which stops being
+  fixed (accepted risk 8 in `.claude/SECURITY_TODO.md`).
 
 Uptime Kuma on Oracle is off the home connection and unaffected. Its monitors test the public path of each app.
 

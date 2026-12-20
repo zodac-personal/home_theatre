@@ -21,23 +21,17 @@ that baseline.
 
 ### 4. Containers with direct Docker API access
 
-- [ ] Put **every** remaining Docker API consumer behind a socket proxy — owner decision (2026-11-20): address all
-  socket access together rather than per service. Prefer `linuxserver/socket-proxy` (maintained fork of
-  `tecnativa/docker-socket-proxy`, same env-var model, supports `read_only`). Current direct consumers:
-  - `traefik` (SER) — Docker provider; needs only `CONTAINERS=1` (+ the default `EVENTS`/`VERSION`/`PING`). Already
-    non-root (`2000:2000`, socket via `group_add`), but root-equivalent through the socket until the proxy is in place.
-  - `traefik-kop` (Main) — same read-only needs as Traefik.
-  - `autokuma` (Main) and `autokuma-ser` (SER) — read container labels only; same read-only needs.
-  - `dozzle-agent-ser` (SER), `dozzle-agent` (Main and Oracle) — the Dozzle hub itself has no socket.
-    Logs need `CONTAINERS=1`; container actions additionally need `POST`/`ALLOW_START`/`ALLOW_STOP`/
-    `ALLOW_RESTARTS` while `DOZZLE_ENABLE_ACTIONS` is on — give each agent its own proxy instance so the others stay
-    read-only.
-  - `grafana-alloy` (SER) — reads Authelia's container logs through the Docker API; needs `CONTAINERS=1` (log
-    reads are under `/containers`). Already non-root (`2010:2010`, socket via `group_add`).
-
-Each consumer above mounts `${DOCKER_SOCKET}` read-write (a `:ro` bind mount does not restrict the API). Whatever
-the container's UID, `cap_drop: ALL` and `no-new-privileges` buy very little next to socket access — anyone
-controlling the container can start a privileged container with `/` mounted, i.e. host root.
+- [ ] **Done in the repo (2026-12-20), not yet deployed.** Every consumer (`traefik`, `traefik-kop`, `autokuma`,
+  `autokuma-ser`, `grafana-alloy`, the three Dozzle agents) now reaches Docker through its own
+  `linuxserver/socket-proxy`, and none mounts the socket ("Docker socket access" in
+  `.claude/reference/compose-hardening.md`). Remove this item once each host is redeployed
+  (`docker compose -f <root file> up -d`) and checked:
+  - No `403` in any `*-socket-proxy` log during normal running (`docker logs <name> 2>&1 | grep ' 403 '`), apart from
+    Dozzle's `GET /system/df` (its disk card, deliberately refused).
+  - SER: Traefik still serves routes; Grafana still gets Authelia's failed logins.
+  - Main: traefik-kop still syncs (a Main router works through Traefik); AutoKuma's log has no Docker errors after its
+    next sync (it was the one consumer that couldn't be tested in the sandbox, needing a live Uptime Kuma).
+  - Dozzle: logs, CPU/memory and a restart work for each of SER, Main and Oracle.
 
 ----
 
@@ -214,8 +208,8 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
   restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.
 - [ ] **24. Smaller items.**
   - traefik-kop's healthcheck (`/traefik-kop -V`) only proves the binary runs, not that it's syncing.
-  - The docker GIDs are hard-coded per host in `group_add` (`989` on SER, `994` on Main); item 4's socket proxy makes
-    this moot.
+  - The docker GIDs are hard-coded per host in the socket proxies' `group_add` (`989` SER, `994` Main, `988` Oracle), so
+    a Docker reinstall that changes one stops that host's proxies.
   - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.
   - GitHub Actions are pinned by tag, not commit SHA.
 - [ ] **25. Emby transcodes on the CPU.** Main's AMD GPU is already passed (`/dev/dri`) to Tunarr and RomM for VA-API,

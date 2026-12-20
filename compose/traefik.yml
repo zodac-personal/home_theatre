@@ -2,6 +2,10 @@ networks:
   traefik:
     name: traefik
     driver: bridge
+  traefik-socket-proxy:
+    name: traefik-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only traefik and its socket proxy
 
 # A 'file' source, bind-mounted from env/secrets/, because Compose refuses 'environment' sources on a read_only service
 # (traefik). A bind mount ignores uid/gid/mode, so the host file's own owner and mode decide who can read it: it's owned
@@ -40,6 +44,8 @@ services:
         condition: service_healthy
       traefik-provider:
         condition: service_healthy
+      traefik-socket-proxy:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -52,8 +58,6 @@ services:
       STATUS_URL: "${STATUS_URL}"
       # Non-docker service IPs
       TORRENT_URL: "${TORRENT_URL}"
-    group_add:
-      - "989"  # `getent group docker`
     healthcheck:
       interval: 30s
       retries: 3
@@ -93,6 +97,7 @@ services:
       - lldap
       - speedtest
       - traefik
+      - traefik-socket-proxy  # Docker provider
     ports:
       - "443:443"
     read_only: true  # Only writes are the rendered static config (tmpfs /tmp) and the mounted access log dir
@@ -103,7 +108,7 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # Dedicated ID 2000 (same on every host, no host account); socket access comes from group_add, not root.
+    # Dedicated ID 2000 (same on every host, no host account); the Docker API comes through traefik-socket-proxy.
     # Host setup, from the repo root on SER:
     #   One-off, and again whenever the origin cert is re-issued (Traefik fails TLS without it):
     #     sudo chgrp 2000 docker/traefik/certs/cloudflare_origin_key.pem
@@ -117,8 +122,6 @@ services:
     #     sudo truncate -s 0 storage/traefik/logs/access/access.log
     user: "2000:2000"
     volumes:
-      # Docker socket mount from host system
-      - "${DOCKER_SOCKET}:/var/run/docker.sock"
       # Volume mounts from host system
       - ../docker/traefik/config/traefik.yml:/config/traefik.yml:ro
       - ../docker/traefik/config/dynamic_configs/:/dynamic_configs:ro
@@ -198,3 +201,49 @@ services:
     volumes:
       # Persistent volumes
       - ../storage/traefik-provider/data/:/data/
+
+  # Filtered Docker API for traefik ("Docker socket access" in .claude/reference/compose-hardening.md)
+  traefik-socket-proxy:
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    container_name: traefik-socket-proxy
+    hostname: traefik-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64  # HAProxy starts one thread per CPU
+    environment:
+      # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
+      # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
+      CONTAINERS: "1"  # Docker provider: container list, inspect
+    group_add:
+      - "989"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - traefik-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /run:size=1m,noexec,nosuid,nodev,uid=2011,gid=2011,mode=0700  # HAProxy config, rendered at start
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
+    volumes:
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

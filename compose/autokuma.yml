@@ -2,6 +2,10 @@ networks:
   autokuma:
     name: autokuma
     driver: bridge
+  autokuma-socket-proxy:
+    name: autokuma-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only autokuma and its socket proxy
 
 services:
 
@@ -12,6 +16,9 @@ services:
     hostname: autokuma
     cap_drop:
       - ALL
+    depends_on:
+      autokuma-socket-proxy:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -21,6 +28,7 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+      DOCKER_HOST: "tcp://autokuma-socket-proxy:2375"  # Filtered to reads only
       # Monitor config
       # No redirects are followed, as Traefik redirects to the status page when a service is down: 302 if it has no route (container
       # is stopped), 307 if the route exists but the app or host isn't responding. Monitor URLs must return a 200 directly
@@ -37,8 +45,6 @@ services:
       AUTOKUMA__KUMA__PASSWORD: "${UPTIME_KUMA_PASSWORD:?[autokuma] uptime-kuma password missing}"
       AUTOKUMA__ON_DELETE: "keep" # Keep monitors even if the service goes down
       AUTOKUMA__SYNC_INTERVAL: "3600" # Sync every 1 hour
-    group_add:
-      - "994"  # `getent group docker`
     healthcheck:
       interval: 30s
       retries: 3
@@ -113,7 +119,8 @@ services:
         max-size: "10m"
         max-file: "3"
     networks:
-      - autokuma
+      - autokuma  # Needs egress, to reach Uptime Kuma on Oracle
+      - autokuma-socket-proxy
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
@@ -121,7 +128,51 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev
     user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
     volumes:
-      # Docker socket mount from host system
-      - "${DOCKER_SOCKET}:/var/run/docker.sock"
       # Persistent volumes
       - ../storage/autokuma/data/:/data/
+
+  # Filtered Docker API for autokuma ("Docker socket access" in .claude/reference/compose-hardening.md)
+  autokuma-socket-proxy:
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    container_name: autokuma-socket-proxy
+    hostname: autokuma-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64  # HAProxy starts one thread per CPU
+    environment:
+      # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
+      # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
+      CONTAINERS: "1"  # Container labels
+    group_add:
+      - "994"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - autokuma-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /run:size=1m,noexec,nosuid,nodev,uid=2011,gid=2011,mode=0700  # HAProxy config, rendered at start
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
+    volumes:
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

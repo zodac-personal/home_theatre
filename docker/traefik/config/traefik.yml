@@ -168,7 +168,7 @@ providers:
 
   # Enable autoloading of newly created rules by watching a directory
   docker:
-    endpoint: "unix:///var/run/docker.sock"
+    endpoint: "tcp://traefik-socket-proxy:2375"  # Filtered to reads only, see compose/traefik.yml
     exposedByDefault: false
     watch: true
 

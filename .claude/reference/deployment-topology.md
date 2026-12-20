@@ -34,7 +34,7 @@ topology — if you find something there, it's an in-progress experiment, not de
 One Traefik instance (on the SER host) serves routes for containers running on a *different* host (Main).
 The mechanism:
 
-1. `traefik-kop` runs on the Main host, reads that host's container labels locally (needs the Docker socket),
+1. `traefik-kop` runs on the Main host, reads that host's container labels locally (through its read-only socket proxy),
    and writes routing config to Redis.
 2. `traefik`'s Redis (Valkey) provider, on the SER host, reads that config and merges it with the routes from
    containers on its own host.

@@ -209,9 +209,10 @@ loki.process "traefik_access" {
 // Authelia failed logins, read from its container logs
 /////////////////////////////////////////////////////////////////////
 
-// Through the Docker API because Authelia's own log file is created 0600 (only Authelia's user can read it)
+// Through the Docker API because Authelia's own log file is created 0600 (only Authelia's user can read it). Reached
+// via grafana-alloy-socket-proxy (compose/grafana.yml), which allows only container and network reads and logs
 discovery.docker "authelia" {
-	host = "unix:///var/run/docker.sock"
+	host = "tcp://grafana-alloy-socket-proxy:2375"
 
 	filter {
 		name   = "label"
@@ -220,7 +221,7 @@ discovery.docker "authelia" {
 }
 
 loki.source.docker "authelia" {
-	host       = "unix:///var/run/docker.sock"
+	host       = "tcp://grafana-alloy-socket-proxy:2375"
 	targets    = discovery.docker.authelia.targets
 	labels     = {"job" = "authelia"}
 	forward_to = [loki.process.authelia.receiver]

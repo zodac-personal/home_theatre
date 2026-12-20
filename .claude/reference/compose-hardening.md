@@ -32,7 +32,8 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 - **`logging: {driver: json-file, options: {max-size, max-file}}`** — no unbounded log growth. `10m`/`3` for
   quiet services, `50m`/`5` for chatty ones like Traefik/Authelia.
 - **Explicit non-root `user:`, one ID per app** — see "Container user IDs" below for the convention and the
-  ID list. Docker socket access never needs root: `group_add` the host's docker GID instead. Only use
+  ID list. Docker API access never needs root, and never means mounting the socket into the app: see "Docker socket
+  access" below. Only use
   `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`tunarr` in
   `emby.yml`: `# root needed for MeiliSearch DB`).
   Several still run as root with **no** comment (`dash`, `dash-ser`, `reitti-db`, `reitti-tile-cache`) — don't
@@ -91,6 +92,7 @@ Rules:
 | `2008`        | *(free: was `netalert`, removed)*                                                 | -                                               |
 | `2009`        | `speedtest`                                                                       | done                                            |
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                            |
+| `2011`        | Every `*-socket-proxy` (all hosts)                                                | done                                            |
 | **2100–2199** | **Household / tools**                                                             |                                                 |
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
 | `2101`        | `homebox`, `homebox-db`                                                           | done                                            |
@@ -133,6 +135,43 @@ Rules:
   (`.claude/SECURITY_TODO.md` #8).
 - Services that don't need to be reached from outside their own network use `expose:` instead of `ports:`.
 
+## Docker socket access
+
+No app mounts the Docker socket. Anything that needs the Docker API gets its **own** `<service>-socket-proxy` in its own
+compose file: `linuxserver/socket-proxy` (HAProxy in front of the socket,
+https://github.com/linuxserver/docker-socket-proxy), on an `internal: true` network shared only with that service,
+reached at `tcp://<service>-socket-proxy:2375`. The app depends on it being healthy. Copy an existing one
+(`compose/traefik-kop.yml` is the simplest).
+
+Why: socket access is root on the host, whatever the container's UID or caps, because whoever holds it can start a
+privileged container with `/` mounted. The proxy refuses everything that isn't GET (`POST` stays `0`), plus every API
+section that isn't switched on, so a compromised consumer can read but not create, exec or delete.
+
+- **Switch on only what the consumer is seen to call.** Start it with the proxy's defaults (`EVENTS`, `PING`,
+  `VERSION`), watch the proxy's log for `403`s and add flags one at a time. `CONTAINERS=1` alone does **not** cover
+  logs: those need `ALLOW_LOGS=1` (likewise `ALLOW_TOP`, `EXEC`, ...: read the image's `/templates/haproxy.cfg`).
+- **Container actions** (`ALLOW_START`, `ALLOW_STOP`, `ALLOW_RESTARTS`) work with `POST=0`. Only the Dozzle agents have
+  them.
+- The proxy runs as `2011` with the host's docker GID in `group_add` (`989` SER, `994` Main, `988` Oracle), `read_only`,
+  no caps, a `/run` tmpfs owned by `2011` for its rendered config, and the socket mounted `:ro` (which doesn't limit the
+  API; the rules do). No host setup.
+- Still exposed: `CONTAINERS=1` lets the consumer `inspect` every container on the host, environment variables included,
+  so secrets passed as `environment:` are readable by it. Another reason to prefer `file:` secrets.
+
+| Consumer (host)                                         | Flags                                                                   | Client setting                                  |
+|---------------------------------------------------------|-------------------------------------------------------------------------|-------------------------------------------------|
+| `traefik` (SER)                                         | `CONTAINERS`                                                            | `providers.docker.endpoint` in `traefik.yml`    |
+| `traefik-kop` (Main)                                    | `CONTAINERS`                                                            | `DOCKER_ADDR`                                   |
+| `autokuma` (Main), `autokuma-ser` (SER)                 | `CONTAINERS`                                                            | `DOCKER_HOST`                                   |
+| `grafana-alloy` (SER)                                   | `CONTAINERS`, `NETWORKS`, `ALLOW_LOGS`                                  | `host` in `config.alloy` (both components)      |
+| `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle) | `CONTAINERS`, `INFO`, `ALLOW_LOGS`, `ALLOW_START`/`STOP`/`RESTARTS`     | `DOCKER_HOST`                                   |
+
+The Dozzle agents behind a proxy are **not supported by Dozzle** (its docs: an agent "CANNOT" sit behind a socket
+proxy), but the agent builds its Docker client from the environment and works (tested on v11.6.2, 2026-12-20): logs,
+per-container CPU/memory, start/stop/restart. Refused, by design: remove, update, rollback and the disk "Clean up"
+prunes (they need create/delete). Lost: the host load/disk figures, which Dozzle only reads over a local socket. Recheck
+logs, stats and a restart after every Dozzle upgrade.
+
 ## Storage
 
 - Persistent data goes under `../storage/<service>/...` as a **bind mount**, not a named volume, unless the
@@ -142,10 +181,10 @@ Rules:
 
 ## Read-only root filesystem
 
-`read_only: true` is used on LLDAP, Traefik (SER), Dozzle (hub + agents), Speedtest Watcher, and RomM's database and cache
-(`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`) and
-Dispatcharr's (`dispatcharr-db`, `dispatcharr-cache`, same reason), and the whole Tracearr stack (`tracearr` only writes its
-backup and poster-cache volumes) so far,
+`read_only: true` is used on LLDAP, Traefik (SER), Dozzle (hub + agents), every socket proxy, Speedtest Watcher, and
+RomM's database and cache (`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs
+and `/tmp`) and Dispatcharr's (`dispatcharr-db`, `dispatcharr-cache`, same reason), and the whole Tracearr stack
+(`tracearr` only writes its backup and poster-cache volumes) so far,
 and works well for any stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy
 candidates in `.claude/SECURITY_TODO.md`). If you're adding a new stateless service, consider setting it there rather
 than waiting for a follow-up pass.

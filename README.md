@@ -661,6 +661,11 @@ Dozzle's UI (the hub, on SER) mounts no Docker socket. Every host runs a Dozzle 
 UI can merge the logs of every host into a single view. Container actions (restart, etc.) are carried out by the agent on
 the container's own host. Login is OIDC through Authelia, limited to the `dozzle_admins` LLDAP group.
 
+No agent mounts the socket either: each one reaches Docker through its own socket proxy, which allows logs, stats and
+start/stop/restart only. Dozzle's remove, update and disk "Clean up" actions therefore fail, and the host cards show no
+load or disk figures. Dozzle doesn't support agents behind a proxy, so check logs, stats and a restart after every
+Dozzle upgrade (`.claude/reference/compose-hardening.md`, "Docker socket access").
+
 The hub and agents only trust one shared certificate. Never rely on Dozzle's built-in one, which is the same in every
 install. Generate it once, from the repo root on SER:
 

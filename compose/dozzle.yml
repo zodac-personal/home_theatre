@@ -6,6 +6,10 @@ networks:
     name: dozzle-agent-ser
     driver: bridge
     internal: true
+  dozzle-agent-ser-socket-proxy:
+    name: dozzle-agent-ser-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only dozzle-agent-ser and its socket proxy
 
 services:
 
@@ -109,6 +113,9 @@ services:
     command: agent
     cap_drop:
       - ALL
+    depends_on:
+      dozzle-agent-ser-socket-proxy:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -121,8 +128,10 @@ services:
       # Agent config
       DOZZLE_CERT: "/certs/dozzle_cert.pem"
       DOZZLE_KEY: "/certs/dozzle_key.pem"
-    group_add:
-      - "989"  # `getent group docker`
+      DOCKER_HOST: "tcp://dozzle-agent-ser-socket-proxy:2375"  # Filtered: reads and start/stop/restart only
+      # Unsupported by Dozzle, whose docs say an agent can't sit behind a socket proxy, but tested working with v11.6.2:
+      # logs, per-container stats, start/stop/restart. Remove, update and the disk Clean up are refused, and host
+      # load/disk figures aren't shown. Recheck after every Dozzle upgrade.
     healthcheck:
       interval: 30s
       retries: 3
@@ -136,6 +145,7 @@ services:
         max-file: "3"
     networks:
       - dozzle-agent-ser
+      - dozzle-agent-ser-socket-proxy
     read_only: true
     restart: unless-stopped
     security_opt:
@@ -144,12 +154,61 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
       # Notification rules pushed by the hub on every connect (alerts are evaluated on the agent), so no need to persist
       - /data:size=16m,noexec,nosuid,nodev,uid=2005,gid=2005,mode=0700
-    # Dedicated ID 2005, shared with the hub; socket access comes from group_add, not root.
+    # Dedicated ID 2005, shared with the hub; the Docker API comes through dozzle-agent-ser-socket-proxy.
     # Host setup: the certificate key step above `dozzle`'s `user:` line covers this container too.
     user: "2005:2005"
     volumes:
       # Volume mounts from host system
       - ../docker/dozzle/certs/dozzle_cert.pem:/certs/dozzle_cert.pem:ro
       - ../docker/dozzle/certs/dozzle_key.pem:/certs/dozzle_key.pem:ro
-      # Docker socket mount from host system
-      - "${DOCKER_SOCKET}:/var/run/docker.sock"
+
+  # Filtered Docker API for dozzle-agent-ser ("Docker socket access" in .claude/reference/compose-hardening.md)
+  dozzle-agent-ser-socket-proxy:
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    container_name: dozzle-agent-ser-socket-proxy
+    hostname: dozzle-agent-ser-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64  # HAProxy starts one thread per CPU
+    environment:
+      # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
+      # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
+      CONTAINERS: "1"      # Container list, inspect, per-container CPU/memory stats
+      INFO: "1"            # Daemon info, shown per host
+      ALLOW_LOGS: "1"      # Log streaming
+      ALLOW_START: "1"     # Container actions (DOZZLE_ENABLE_ACTIONS on the hub): start
+      ALLOW_STOP: "1"      # Container actions: stop
+      ALLOW_RESTARTS: "1"  # Container actions: restart, stop, kill
+    group_add:
+      - "989"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - dozzle-agent-ser-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /run:size=1m,noexec,nosuid,nodev,uid=2011,gid=2011,mode=0700  # HAProxy config, rendered at start
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
+    volumes:
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

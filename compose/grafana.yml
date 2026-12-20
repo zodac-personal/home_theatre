@@ -6,6 +6,10 @@ networks:
     name: grafana-internal
     driver: bridge
     internal: true  # No egress: Loki and Alloy talk only to Grafana and each other
+  grafana-alloy-socket-proxy:
+    name: grafana-alloy-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only grafana-alloy and its socket proxy
 
 # Traffic dashboard for Traefik (requests per service, geography, active visitors, client IPs) and Authelia (failed
 # logins), using Grafana's standard log stack: https://grafana.com/docs/loki/latest/get-started/overview/
@@ -175,6 +179,8 @@ services:
         condition: service_healthy  # The GeoIP database must exist before Alloy loads its pipeline
       grafana-loki:
         condition: service_healthy
+      grafana-alloy-socket-proxy:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -187,7 +193,6 @@ services:
       # Filtering config
       HOME_IP_PREFIXES: "${HOME_IP_PREFIXES:-}"  # Tags your own traffic as origin=home, see config.alloy
     group_add:
-      - "989"   # `getent group docker`: reads Authelia's container logs through the Docker API
       - "2000"  # traefik: reads the access log (group-readable, see the host setup above traefik's `user:` line)
     healthcheck:
       interval: 30s
@@ -203,6 +208,7 @@ services:
         max-file: "3"
     networks:
       - grafana-internal
+      - grafana-alloy-socket-proxy  # Authelia's container logs
     read_only: true
     restart: unless-stopped
     security_opt:
@@ -213,8 +219,6 @@ services:
     volumes:
       # Volume mounts from host system
       - ../docker/grafana/config/config.alloy:/etc/alloy/config.alloy:ro
-      # Docker socket mount from host system
-      - "${DOCKER_SOCKET}:/var/run/docker.sock"
       # Persistent volumes (read positions, so a restart neither re-sends nor skips lines)
       - ../storage/grafana-alloy/data/:/alloy-data/
       - ../storage/grafana-geoip/data/:/geoip/:ro
@@ -257,3 +261,51 @@ services:
     volumes:
       # Persistent volumes
       - ../storage/grafana-geoip/data/:/usr/share/GeoIP/
+
+  # Filtered Docker API for grafana-alloy ("Docker socket access" in .claude/reference/compose-hardening.md)
+  grafana-alloy-socket-proxy:
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    container_name: grafana-alloy-socket-proxy
+    hostname: grafana-alloy-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64  # HAProxy starts one thread per CPU
+    environment:
+      # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
+      # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
+      CONTAINERS: "1"  # discovery.docker: container list, inspect
+      NETWORKS: "1"    # discovery.docker: network labels
+      ALLOW_LOGS: "1"  # loki.source.docker: Authelia's container logs
+    group_add:
+      - "989"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - grafana-alloy-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /run:size=1m,noexec,nosuid,nodev,uid=2011,gid=2011,mode=0700  # HAProxy config, rendered at start
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
+    volumes:
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

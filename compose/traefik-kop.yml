@@ -2,6 +2,10 @@ networks:
   traefik-kop:
     name: traefik-kop
     driver: bridge
+  traefik-kop-socket-proxy:
+    name: traefik-kop-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only traefik-kop and its socket proxy
 
 services:
 
@@ -12,6 +16,9 @@ services:
     hostname: traefik-kop
     cap_drop:
       - ALL
+    depends_on:
+      traefik-kop-socket-proxy:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -20,10 +27,9 @@ services:
           pids: 128
     environment:
       BIND_IP: "${MAIN_HOST_IP}" # IP address of this host
+      DOCKER_ADDR: "tcp://traefik-kop-socket-proxy:2375"  # Filtered to reads only
       REDIS_ADDR: "${REVERSE_PROXY_HOST_IP}:6379" # Port of the redis instance on the reverse proxy host
       REDIS_PASS: "${TRAEFIK_PROVIDER_PASSWORD:?[traefik-kop] Provider password missing}"
-    group_add:
-      - "994"  # `getent group docker`
     healthcheck:
       interval: 30s
       retries: 3
@@ -36,13 +42,57 @@ services:
         max-size: "10m"
         max-file: "3"
     networks:
-      - traefik-kop
+      - traefik-kop  # Needs egress, to reach traefik-provider on SER
+      - traefik-kop-socket-proxy
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
     user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+
+  # Filtered Docker API for traefik-kop ("Docker socket access" in .claude/reference/compose-hardening.md)
+  traefik-kop-socket-proxy:
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    container_name: traefik-kop-socket-proxy
+    hostname: traefik-kop-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64  # HAProxy starts one thread per CPU
+    environment:
+      # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
+      # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
+      CONTAINERS: "1"  # Docker provider: container list, inspect
+    group_add:
+      - "994"  # `getent group docker`
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - traefik-kop-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /run:size=1m,noexec,nosuid,nodev,uid=2011,gid=2011,mode=0700  # HAProxy config, rendered at start
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
     volumes:
-      # Docker socket mount from host system
-      - "${DOCKER_SOCKET}:/var/run/docker.sock"
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

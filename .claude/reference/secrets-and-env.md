@@ -102,7 +102,8 @@ Container IDs are moving to one hard-coded UID per app (same on every host) — 
 `compose-hardening.md` for the convention and ID list. Until each service migrates:
 
 - `PUID_ROOT` / `PGID_ROOT` (`0:0`) — only for containers that genuinely need root (document why in a
-  comment next to the `user:` line). Socket access is not a reason: use `group_add` with the docker GID.
+  comment next to the `user:` line). Docker API access is not a reason: use a socket proxy ("Docker socket access" in
+  `compose-hardening.md`).
 - `PUID_NON_ROOT` / `PGID_NON_ROOT` (`1000:1000`) — legacy shared ID (the host login user on Main/SER); removed
   from `env/base.env.template` once no service uses it. Don't use it for new services.
 - Oracle has no ID variables; its services already use hard-coded IDs.

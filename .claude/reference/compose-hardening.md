@@ -42,14 +42,15 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   usually removes the problem entirely (`lldap`, `uptime-kuma`: no chown step, so a plain `user:` works and the
   `CHOWN`/`SETGID`/`SETUID` caps can go). Images that hard-code their own user (embedded DBs especially) keep
   that ID — `uptime-kuma`'s embedded MariaDB only runs as the image's `node` user (`1000`).
-- **Healthcheck** — a `CMD`/`CMD-SHELL` check appropriate to the service, with `interval`/`retries`/
-  `start_period`/`timeout`. This is the intent, not the current reality: `authelia`, `diurnal`,
-  `homebox`, `jellystat`, `linkwarden`, `ottrbox`, `sportarr`, and `uptime-kuma` have none in
-  Compose (some, like `authelia`, inherit a `HEALTHCHECK` baked into the image). A `depends_on` health
-  condition on a service with no healthcheck at all will simply never become "healthy" per Compose, so check
-  for that combination (`docker image inspect --format '{{json .Config.Healthcheck}}' <image>`) before
-  assuming a new `depends_on` will work as written. `lldap` relies on its image-baked check for `authelia`'s
-  `service_healthy` dependency, so confirm it still exists when bumping that image.
+- **Healthcheck** — every service has one: the image's own `HEALTHCHECK` where it has a suitable one, otherwise a
+  `CMD`/`CMD-SHELL` check in Compose with `interval`/`retries`/`start_period`/`timeout`. Don't repeat an image's
+  check in Compose; override it only when it doesn't fit the service as deployed here (a changed port, no egress,
+  a missing tool). Check a new image with `docker image inspect --format '{{json .Config.Healthcheck}}' <image>`,
+  and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
+  2026-12-20 these rely on their image's check: `authelia`, `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`,
+  `jellystat`, `linkwarden`, `lldap`, `ottrbox`, `reitti-tile-cache`, `sportarr`, `uptime-kuma`. `lldap`'s
+  matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
+  becomes "healthy", so its dependants never start).
 
 ## Container user IDs
 

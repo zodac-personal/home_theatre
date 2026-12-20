@@ -53,7 +53,7 @@ controlling the container can start a privileged container with `/` mounted, i.e
 - **Remaining fix:** allow only Main's IP to `6379` with the `DOCKER-USER` rule from item 12 (it needs a way to persist
   across reboots, against the "no host configuration" rule: owner's call). Beyond that, TLS between traefik-kop and
   Valkey (traefik-kop has `REDIS_TLS`) stops the password being sniffed on the LAN.
-- **Done (2026-12-20, deploy on SER pending):** the password moved from `--requirepass` in `VALKEY_EXTRA_FLAGS` to a
+- **Done (2026-12-20, deployed on SER):** the password moved from `--requirepass` in `VALKEY_EXTRA_FLAGS` to a
   tmpfs config file, and `traefik` reads it from the same `file:` secret (`env/secrets/traefik_provider_password` on
   SER) instead of an environment variable, so neither shows it in `docker inspect` or on a command line.
   `traefik-provider` moved to Traefik's ID `2000` so both can read the file. `traefik-kop` (Main) still shows it, as it

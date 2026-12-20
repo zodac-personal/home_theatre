@@ -127,13 +127,23 @@ loki.process "traefik_access" {
 		drop_counter_reason = "owntracks_location"
 	}
 
-	// Emby streams a video as one request per few seconds of playback. Starting and stopping playback, playlists and
-	// direct play (a few large requests) are kept
+	// Emby streams a video as one request per few seconds of playback (plus one per subtitle segment). Starting and
+	// stopping playback, playlists and direct play (a few large requests) are kept. 499 is Traefik's code for a client
+	// that hung up before the answer: players abandon the segments in flight whenever they seek or restart a stream
 	stage.drop {
 		source              = "service,method,status,path"
 		separator           = ";"
-		expression          = `(?i)^emby;GET;(200|206|304);(/emby)?/(videos|audio)/[^/?]+/hls\d*/[^/?]+/\d+\.[a-z0-9]+(\?|$)`
+		expression          = `(?i)^emby;GET;(200|206|304|499);(/emby)?/(videos|audio)/[^/?]+/hls\d*/[^/?]+/\d+\.[a-z0-9]+(\?|$)`
 		drop_counter_reason = "emby_stream_segment"
+	}
+
+	// Emby apps fetch a poster, backdrop or logo for every item on screen, dozens per page while browsing, and abandon
+	// them (499) when scrolled past. The API calls made alongside them still show who was browsing
+	stage.drop {
+		source              = "service,method,status,path"
+		separator           = ";"
+		expression          = `(?i)^emby;GET;(200|304|499);(/emby)?/(Items|Users|Persons|Artists|Genres|MusicGenres|Studios)/[^/?]+/Images/`
+		drop_counter_reason = "emby_image"
 	}
 
 	// Emby players also report their position every few seconds. One report per client IP every 5 minutes is kept, so that

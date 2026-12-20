@@ -2,6 +2,10 @@ networks:
   homebox:
     name: homebox
     driver: bridge
+  homebox-internal:
+    name: homebox-internal
+    driver: bridge
+    internal: true  # No egress: backing services talk only to their application
 
 services:
 
@@ -12,6 +16,9 @@ services:
     hostname: homebox
     cap_drop:
       - ALL
+    depends_on:
+      homebox-db:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -30,12 +37,24 @@ services:
       HBOX_OPTIONS_TRUST_PROXY: "true"
       HBOX_OIDC_AUTO_REDIRECT: "false"
       HBOX_OPTIONS_ALLOW_LOCAL_LOGIN: "false"
+      # Database config. Homebox has no *_FILE option, so the password is an environment variable, like the other stacks'
+      # DB passwords (.claude/SECURITY_TODO.md, accepted risk 11)
+      HBOX_DATABASE_DRIVER: "postgres"
+      HBOX_DATABASE_HOST: "homebox-db"
+      HBOX_DATABASE_PORT: "${HOMEBOX_DB_PORT:?[homebox] Database port missing}"
+      HBOX_DATABASE_DATABASE: "${HOMEBOX_DB_NAME:?[homebox] Database name missing}"
+      HBOX_DATABASE_USERNAME: "${HOMEBOX_DB_USER:?[homebox] Database user missing}"
+      HBOX_DATABASE_PASSWORD: "${HOMEBOX_DB_PASSWORD:?[homebox] Database password missing}"
+      HBOX_DATABASE_SSL_MODE: "disable"  # homebox-db is only reachable on homebox-internal
       # Logging config
       HBOX_LOG_FORMAT: "text"
       HBOX_LOG_LEVEL: "info"
       # UI config
-      HBOX_OPTIONS_ALLOW_REGISTRATION: "false"
+      HBOX_OPTIONS_ALLOW_REGISTRATION: "false"  # OIDC still creates a user on first login; Authelia's 'homebox' policy decides who
       HBOX_WEB_MAX_UPLOAD_SIZE: "10"
+      # Collection backups (Collection settings -> Backups) build the whole zip, attachments included, in the temp dir,
+      # and an import spools the upload there twice; that outgrows the /tmp tmpfs (and its memory), so use disk
+      TMPDIR: "/data/.tmp"
     labels:
       # Reverse proxy config
       traefik.enable: "true"
@@ -54,14 +73,72 @@ services:
         max-file: "3"
     networks:
       - homebox
+      - homebox-internal
     ports:
       - "${MAIN_HOST_IP}:4011:7745"
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
     tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev  # Unused by backups: TMPDIR above points them at disk
+    # Dedicated ID 2101 (same on every host, no host account), shared with homebox-db.
+    # Host setup, from the repo root on Main:
+    #   One-off (the SQLite-to-PostgreSQL move started on a fresh data directory, so nothing older needs re-owning):
+    #     sudo install -d -o 2101 -g 2101 storage/homebox/data storage/homebox/data/.tmp storage/homebox-db
+    #   Whenever storage/homebox-db is deleted (PostgreSQL major upgrade), recreate it before starting homebox-db:
+    #     sudo install -d -o 2101 -g 2101 storage/homebox-db
+    user: "2101:2101"
+    volumes:
+      # Persistent volumes: attachments (the database is in homebox-db)
+      - ../storage/homebox/data/:/data/
+
+  # Database for Homebox
+  homebox-db:
+    image: postgres:19.0-alpine  # https://hub.docker.com/_/postgres
+    container_name: homebox-db
+    hostname: homebox-db
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "512M"
+          pids: 256
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PGTZ: "${TIMEZONE:?Timezone missing}"
+      POSTGRES_INITDB_ARGS: "--set=log_timezone=${TIMEZONE:?Timezone missing}"
+      # Database config
+      PGPORT: "${HOMEBOX_DB_PORT:?[homebox-db] Database port missing}"
+      POSTGRES_DB: "${HOMEBOX_DB_NAME:?[homebox-db] Database name missing}"
+      POSTGRES_PASSWORD: "${HOMEBOX_DB_PASSWORD:?[homebox-db] Database password missing}"
+      POSTGRES_USER: "${HOMEBOX_DB_USER:?[homebox-db] Database user missing}"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    expose:
+      - "${HOMEBOX_DB_PORT:?[homebox-db] Database port missing}"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "pg_isready", "--host", "localhost", "-U", "${HOMEBOX_DB_USER:?[homebox-db] Database user missing}", "-d", "${HOMEBOX_DB_NAME:?[homebox-db] Database name missing}", "-p", "${HOMEBOX_DB_PORT:?[homebox-db] Database port missing}" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - homebox-internal
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+      - /var/run/postgresql:uid=2101,gid=2101,mode=775
+    # Same ID as homebox; host setup is above homebox's user: line
+    user: "2101:2101"
     volumes:
       # Persistent volumes
-      - ../storage/homebox/data/:/data/
+      - ../storage/homebox-db/:/var/lib/postgresql/

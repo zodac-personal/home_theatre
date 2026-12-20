@@ -105,7 +105,7 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   - [ ] Phase 1 — platform services already non-root: `authelia` stack, `lldap` stack,
     `autokuma`/`autokuma-ser`, `traefik-kop`, `dozzle`, `apprise`; plus host-setup comments for
     `uptime-kuma` (already on its image-fixed ID).
-  - [ ] Phase 2 — household/tools already non-root: `homebox`, `diurnal` stack, `sonarqube` stack, `whisper`,
+  - [ ] Phase 2 — household/tools already non-root: `diurnal` stack, `sonarqube` stack, `whisper`,
     `flaresolverr`.
   - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs
     group-writable + setgid (host commands above a new `env/base.env.template` variable for it); then the media apps

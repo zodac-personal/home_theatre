@@ -93,7 +93,7 @@ Rules:
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                            |
 | **2100–2199** | **Household / tools**                                                             |                                                 |
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
-| `2101`        | `homebox`                                                                         | planned                                         |
+| `2101`        | `homebox`, `homebox-db`                                                           | done                                            |
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                               |
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                           |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                           |

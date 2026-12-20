@@ -169,8 +169,9 @@ section that isn't switched on, so a compromised consumer can read but not creat
 The Dozzle agents behind a proxy are **not supported by Dozzle** (its docs: an agent "CANNOT" sit behind a socket
 proxy), but the agent builds its Docker client from the environment and works (tested on v11.6.2, 2026-12-20): logs,
 per-container CPU/memory, start/stop/restart. Refused, by design: remove, update, rollback and the disk "Clean up"
-prunes (they need create/delete). Lost: the host load/disk figures, which Dozzle only reads over a local socket. Recheck
-logs, stats and a restart after every Dozzle upgrade.
+prunes (they need create/delete). Lost: the host load/disk figures, which Dozzle only reads over a local socket, and
+image update checks, which read images: the hub has `DOZZLE_IMAGE_CHECK_MODE: "off"` so they don't fill the proxy logs
+with 403s. Recheck logs, stats and a restart after every Dozzle upgrade.
 
 ## Storage
 

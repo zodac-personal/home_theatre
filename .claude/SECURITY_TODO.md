@@ -27,7 +27,8 @@ that baseline.
   `.claude/reference/compose-hardening.md`). Remove this item once each host is redeployed
   (`docker compose -f <root file> up -d`) and checked:
   - No `403` in any `*-socket-proxy` log during normal running (`docker logs <name> 2>&1 | grep ' 403 '`), apart from
-    Dozzle's `GET /system/df` (its disk card, deliberately refused).
+    Dozzle's `GET /system/df` (its disk card, deliberately refused). Oracle: deployed and checked
+    2026-12-21.
   - SER: Traefik still serves routes; Grafana still gets Authelia's failed logins.
   - Main: traefik-kop still syncs (a Main router works through Traefik); AutoKuma's log has no Docker errors after its
     next sync (it was the one consumer that couldn't be tested in the sandbox, needing a live Uptime Kuma).

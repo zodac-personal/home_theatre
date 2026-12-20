@@ -48,6 +48,9 @@ services:
       DOZZLE_KEY: "/certs/dozzle_key.pem"
       # UI config
       DOZZLE_ENABLE_ACTIONS: "true"
+      # No image update checks: the agents' socket proxies refuse image reads (every view logged 403s), tags are pinned,
+      # and 'update' is refused anyway. 'off' removes the endpoints, the registry calls and the update_available alerts
+      DOZZLE_IMAGE_CHECK_MODE: "off"
       DOZZLE_NO_ANALYTICS: "true"
     healthcheck:
       interval: 30s

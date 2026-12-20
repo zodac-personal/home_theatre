@@ -155,9 +155,11 @@ section that isn't switched on, so a compromised consumer can read but not creat
 - The proxy runs as `2011` with the host's docker GID in `group_add` (`989` SER, `994` Main, `988` Oracle), `read_only`,
   no caps, a `/run` tmpfs owned by `2011` for its rendered config, and the socket mounted `:ro` (which doesn't limit the
   API; the rules do). No host setup.
-- Not proxy problems (seen 2026-12-21): Dozzle's "container sizes are off for this host" comes from the storage driver
-  (Docker 29's containerd image store can't size a container cheaply), and its hidden environment values are Dozzle's
-  own rule (values only with `DOZZLE_ENABLE_SHELL` and the shell role, never enabled here).
+- Not proxy problems (seen 2026-12-21): Dozzle's "container sizes are off for this host" comes from the storage driver:
+  Dozzle sizes containers only on `overlayfs` (containerd image store) or `overlay2` with native diff on, and not on
+  `overlay2` with "Native Overlay Diff: false" or any other driver (`layerSizesCheap` in its source; no setting).
+  Its hidden environment values are Dozzle's own rule too (values only with `DOZZLE_ENABLE_SHELL` and the shell role,
+  never enabled here).
 - Still exposed: `CONTAINERS=1` lets the consumer `inspect` every container on the host, environment variables included,
   so secrets passed as `environment:` are readable by it. Another reason to prefer `file:` secrets.
 

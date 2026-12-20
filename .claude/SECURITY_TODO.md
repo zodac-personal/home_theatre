@@ -21,14 +21,14 @@ that baseline.
 
 ### 4. Containers with direct Docker API access
 
-- [ ] **Done in the repo (2026-12-20), not yet deployed.** Every consumer (`traefik`, `traefik-kop`, `autokuma`,
-  `autokuma-ser`, `grafana-alloy`, the three Dozzle agents) now reaches Docker through its own
+- [ ] **Deployed on every host and checked (2026-12-21); one follow-up left to redeploy.** Every consumer (`traefik`,
+  `traefik-kop`, `autokuma`, `autokuma-ser`, `grafana-alloy`, the three Dozzle agents) reaches Docker through its own
   `linuxserver/socket-proxy`, and none mounts the socket ("Docker socket access" in
-  `.claude/reference/compose-hardening.md`). Remove this item once each host is redeployed
-  (`docker compose -f <root file> up -d`) and checked:
-  - No `403` in any `*-socket-proxy` log during normal running (`docker logs <name> 2>&1 | grep ' 403 '`), apart from
-    Dozzle's `GET /system/df` (its disk card, deliberately refused). Oracle: deployed and checked
-    2026-12-21.
+  `.claude/reference/compose-hardening.md`). The follow-up adds `NETWORKS`/`VOLUMES` to the Dozzle agents' proxies
+  (network and volume details) and `INFO` to AutoKuma's (one `/info` 403 per sync). Remove this item once it's redeployed on each
+  host (the three Dozzle agent proxies, and both AutoKuma proxies) and checked:
+  - No `403` in any `*-socket-proxy` log (`docker logs --since 1h <name> 2>&1 | grep ' 403 '`), apart from Dozzle's
+    `GET /system/df` (its disk card, deliberately refused).
   - SER: Traefik still serves routes; Grafana still gets Authelia's failed logins.
   - Main: traefik-kop still syncs (a Main router works through Traefik); AutoKuma's log has no Docker errors after its
     next sync (it was the one consumer that couldn't be tested in the sandbox, needing a live Uptime Kuma).

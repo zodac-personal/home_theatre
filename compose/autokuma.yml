@@ -148,6 +148,7 @@ services:
       # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
       # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
       CONTAINERS: "1"  # Container labels
+      INFO: "1"        # Read once per sync (refused, it logged a 403; most likely a Docker Swarm check)
     group_add:
       - "994"  # `getent group docker`
     healthcheck:

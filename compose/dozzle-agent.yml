@@ -88,6 +88,8 @@ services:
       # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
       CONTAINERS: "1"      # Container list, inspect, per-container CPU/memory stats
       INFO: "1"            # Daemon info, shown per host
+      NETWORKS: "1"        # Network details, when a container's network is opened
+      VOLUMES: "1"         # Volume details, when a container's volume is opened
       ALLOW_LOGS: "1"      # Log streaming
       ALLOW_START: "1"     # Container actions (DOZZLE_ENABLE_ACTIONS on the hub): start
       ALLOW_STOP: "1"      # Container actions: stop

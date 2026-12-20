@@ -155,23 +155,26 @@ section that isn't switched on, so a compromised consumer can read but not creat
 - The proxy runs as `2011` with the host's docker GID in `group_add` (`989` SER, `994` Main, `988` Oracle), `read_only`,
   no caps, a `/run` tmpfs owned by `2011` for its rendered config, and the socket mounted `:ro` (which doesn't limit the
   API; the rules do). No host setup.
+- Not proxy problems (seen 2026-12-21): Dozzle's "container sizes are off for this host" comes from the storage driver
+  (Docker 29's containerd image store can't size a container cheaply), and its hidden environment values are Dozzle's
+  own rule (values only with `DOZZLE_ENABLE_SHELL` and the shell role, never enabled here).
 - Still exposed: `CONTAINERS=1` lets the consumer `inspect` every container on the host, environment variables included,
   so secrets passed as `environment:` are readable by it. Another reason to prefer `file:` secrets.
 
-| Consumer (host)                                         | Flags                                                                   | Client setting                                  |
-|---------------------------------------------------------|-------------------------------------------------------------------------|-------------------------------------------------|
-| `traefik` (SER)                                         | `CONTAINERS`                                                            | `providers.docker.endpoint` in `traefik.yml`    |
-| `traefik-kop` (Main)                                    | `CONTAINERS`                                                            | `DOCKER_ADDR`                                   |
-| `autokuma` (Main), `autokuma-ser` (SER)                 | `CONTAINERS`                                                            | `DOCKER_HOST`                                   |
-| `grafana-alloy` (SER)                                   | `CONTAINERS`, `NETWORKS`, `ALLOW_LOGS`                                  | `host` in `config.alloy` (both components)      |
-| `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle) | `CONTAINERS`, `INFO`, `ALLOW_LOGS`, `ALLOW_START`/`STOP`/`RESTARTS`     | `DOCKER_HOST`                                   |
+| Consumer (host)                                         | Flags                                                                                      | Client setting                               |
+|---------------------------------------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------|
+| `traefik` (SER)                                         | `CONTAINERS`                                                                               | `providers.docker.endpoint` in `traefik.yml` |
+| `traefik-kop` (Main)                                    | `CONTAINERS`                                                                               | `DOCKER_ADDR`                                |
+| `autokuma` (Main), `autokuma-ser` (SER)                 | `CONTAINERS`, `INFO`                                                                       | `DOCKER_HOST`                                |
+| `grafana-alloy` (SER)                                   | `CONTAINERS`, `NETWORKS`, `ALLOW_LOGS`                                                     | `host` in `config.alloy` (both components)   |
+| `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle) | `CONTAINERS`, `INFO`, `NETWORKS`, `VOLUMES`, `ALLOW_LOGS`, `ALLOW_START`/`STOP`/`RESTARTS` | `DOCKER_HOST`                                |
 
 The Dozzle agents behind a proxy are **not supported by Dozzle** (its docs: an agent "CANNOT" sit behind a socket
 proxy), but the agent builds its Docker client from the environment and works (tested on v11.6.2, 2026-12-20): logs,
-per-container CPU/memory, start/stop/restart. Refused, by design: remove, update, rollback and the disk "Clean up"
-prunes (they need create/delete). Lost: the host load/disk figures, which Dozzle only reads over a local socket, and
-image update checks, which read images: the hub has `DOZZLE_IMAGE_CHECK_MODE: "off"` so they don't fill the proxy logs
-with 403s. Recheck logs, stats and a restart after every Dozzle upgrade.
+per-container CPU/memory, network and volume details, start/stop/restart. Refused, by design: remove, update, rollback
+and the disk "Clean up" prunes (they need create/delete). Lost: the host load/disk figures, which Dozzle only reads over
+a local socket, and image update checks, which read images: the hub has `DOZZLE_IMAGE_CHECK_MODE: "off"` so they don't
+fill the proxy logs with 403s. Recheck logs, stats and a restart after every Dozzle upgrade.
 
 ## Storage
 

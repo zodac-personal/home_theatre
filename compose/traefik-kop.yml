@@ -28,8 +28,17 @@ services:
     environment:
       BIND_IP: "${MAIN_HOST_IP}" # IP address of this host
       DOCKER_ADDR: "tcp://traefik-kop-socket-proxy:2375"  # Filtered to reads only
-      REDIS_ADDR: "${REVERSE_PROXY_HOST_IP}:6379" # Port of the redis instance on the reverse proxy host
+      REDIS_ADDR: "${REVERSE_PROXY_HOST_IP}:6380" # traefik-provider's mutual TLS port on the reverse proxy host
       REDIS_PASS: "${TRAEFIK_PROVIDER_PASSWORD:?[traefik-kop] Provider password missing}"
+      # Mutual TLS: the provider's private CA, and the client certificate traefik-provider requires (README "Valkey
+      # (traefik-provider) authentication"). The server certificate names 'traefik-provider', not SER's IP, hence
+      # SERVER_NAME. An expired or missing certificate makes traefik-kop exit at start ("fatal ... failed to connect
+      # to redis"), so it restart-loops rather than failing quietly
+      REDIS_TLS: "true"
+      REDIS_TLS_CA: "/tls/ca.crt"
+      REDIS_TLS_CERT: "/tls/client.crt"
+      REDIS_TLS_KEY: "/tls/client.key"
+      REDIS_TLS_SERVER_NAME: "traefik-provider"
     healthcheck:
       interval: 30s
       retries: 3
@@ -49,7 +58,31 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
+    # The client key is owned by this user (the host login user, for now), mode 400. If traefik-kop moves to its own ID
+    # (per-app UIDs, SECURITY_TODO), re-own env/secrets/traefik_provider_client.key to that ID
     user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    volumes:
+      # Mutual TLS for traefik-provider (not in git: env/secrets/ is gitignored). Long syntax with create_host_path:
+      # false, so a missing file stops the container at once, instead of Docker creating an empty directory in its place.
+      # Never mount traefik_provider_ca.key: it only signs certificates
+      - type: bind
+        source: ../env/secrets/traefik_provider_ca.crt
+        target: /tls/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../env/secrets/traefik_provider_client.crt
+        target: /tls/client.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../env/secrets/traefik_provider_client.key
+        target: /tls/client.key
+        read_only: true
+        bind:
+          create_host_path: false
 
   # Filtered Docker API for traefik-kop ("Docker socket access" in .claude/reference/compose-hardening.md)
   traefik-kop-socket-proxy:

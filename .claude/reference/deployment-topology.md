@@ -39,10 +39,12 @@ The mechanism:
 2. `traefik`'s Redis (Valkey) provider, on the SER host, reads that config and merges it with the routes from
    containers on its own host.
 
-`compose/traefik.yml`'s `traefik-provider` service is that Redis instance — bound to `REVERSE_PROXY_HOST_IP`
-(not `0.0.0.0`) with `requirepass` set, because `traefik-kop` on Main needs to reach it over the LAN.
-`compose/traefik-kop.yml` is the client side: `BIND_IP` is the Main host's own IP, `REDIS_ADDR` points back at
-SER.
+`compose/traefik.yml`'s `traefik-provider` service is that Redis instance. `traefik` reads it on the plain port
+`6379` over the `traefik` Docker network, and only its mutual TLS port `6380` is published, bound to
+`REVERSE_PROXY_HOST_IP` (not `0.0.0.0`), because `traefik-kop` on Main needs to reach it over the LAN. That port needs
+a client certificate from the provider's private CA as well as the `requirepass` password (README "Valkey
+(traefik-provider) authentication"). `compose/traefik-kop.yml` is the client side: `BIND_IP` is the Main host's own
+IP, `REDIS_ADDR` points back at SER's `6380`.
 
 Practical implication: when adding a labelled service to `docker-compose.yml` (Main host), nothing extra is
 needed for Traefik to pick it up — but the routing decision, TLS termination, and Authelia forward-auth all

@@ -20,6 +20,9 @@ Values come from small env files under `env/`, one set per included compose file
   `traefik-provider` on SER). Each real file is gitignored beside its `<name>.template`; create it
   owner-only (`umask 077`, as the user the container runs as), and a trailing newline is fine (Authelia and LLDAP both
   trim it).
+  It also holds the Traefik provider's mutual TLS files (`traefik_provider_{ca,server,client}.{crt,key}`), which are
+  bind-mounted rather than used as secrets and have no `.template`, as they're generated rather than filled in. The
+  commands to generate them are in README "Valkey (traefik-provider) authentication".
 
 Each root compose file wires them up per include, with Compose's own `include:` → `env_file:`
 ([docs](https://docs.docker.com/reference/compose-file/include/)):

@@ -129,7 +129,7 @@ Rules:
   (`<service>-internal`) with no egress — the app container joins both networks, the DB/cache only joins the
   internal one. This is why a compromised DB container can't reach the internet or unrelated services.
 - Only publish a `ports:` mapping if the service must be reached from outside Docker (e.g. by Traefik running
-  on a different host, or a LAN client). Bind to a specific host IP (`${REVERSE_PROXY_HOST_IP}:6379:6379`)
+  on a different host, or a LAN client). Bind to a specific host IP (`${REVERSE_PROXY_HOST_IP}:6380:6380`)
   rather than leaving it on `0.0.0.0` unless it genuinely needs to be reachable from every interface — Oracle's
   Dozzle agent is the one exception, relying on the cloud security list and the agent's mutual TLS instead
   (accepted risk 8 in `.claude/SECURITY_TODO.md`).

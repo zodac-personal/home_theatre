@@ -29,10 +29,16 @@ None open.
 
 **Owner priority (2026-12-20): next, now that item 4 is closed (2026-12-21).**
 
+**Awaiting deployment (2026-12-22):** mutual TLS is in the repo. Generate the certificates on Main, copy the
+server's files to SER, then recreate `traefik-provider` on SER and `traefik-kop` on Main (README "Valkey
+(traefik-provider) authentication"). Close this item once both hosts run it and a client without the certificate is
+refused. Tested in a sandbox with the pinned images: Valkey 9.2.2-alpine is built with TLS, traefik-kop 0.22.0 syncs
+over mTLS, and a client with no certificate, or one from another CA, is dropped in the handshake.
+
 - [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
   hostname, `auth.<domain>` included, and take it over or strip its auth. The password crosses the LAN in plaintext,
   any LAN device can reach the port, and nothing limits password guessing.
-- **Remaining fix (owner decision 2026-12-20: mutual TLS, not server-only):** Valkey requires a client certificate
+- **Fix (owner decision 2026-12-20: mutual TLS, not server-only):** Valkey requires a client certificate
   from a private CA (`tls-auth-clients yes`) on a published TLS port, so a LAN client without kop's certificate can't
   even try the password, and the password is off the wire. traefik-kop 0.21.0+ has `REDIS_TLS`, `REDIS_TLS_CA`,
   `REDIS_TLS_CERT` and `REDIS_TLS_KEY`. Traefik on SER keeps the plain port over the Docker network, no longer

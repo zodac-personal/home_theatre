@@ -151,6 +151,10 @@ services:
     # valkey-server with that file and VALKEY_EXTRA_FLAGS, as for authelia-cache. The password must have no spaces or
     # quotes (openssl rand -hex). It refuses to start on an empty or unreadable secret: an empty requirepass would leave
     # Valkey open to the LAN with no password at all.
+    # Two ports: the plain 6379 for traefik, over the 'traefik' Docker network only (not published), and the TLS 6380,
+    # published for traefik-kop on Main. 6380 requires a client certificate signed by the provider's private CA
+    # (tls-auth-clients), so a LAN client without traefik-kop's certificate is dropped in the handshake, before it can
+    # try the password, and the password is encrypted on the wire. README "Valkey (traefik-provider) authentication".
     command:
       - "sh"
       - "-c"
@@ -159,7 +163,11 @@ services:
         umask 077
         password="$$(cat /run/secrets/traefik_provider_password)"
         [ -n "$$password" ] || { echo "traefik_provider_password secret is empty" >&2; exit 1; }
-        printf 'requirepass %s\n' "$$password" > /tmp/valkey.conf
+        {
+          printf 'requirepass %s\n' "$$password"
+          printf 'tls-port 6380\ntls-auth-clients yes\ntls-protocols TLSv1.3\n'
+          printf 'tls-ca-cert-file /tls/ca.crt\ntls-cert-file /tls/server.crt\ntls-key-file /tls/server.key\n'
+        } > /tmp/valkey.conf
         exec docker-entrypoint.sh /tmp/valkey.conf
     environment:
       VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
@@ -177,10 +185,9 @@ services:
     networks:
       - traefik
     ports:
-      # Bound to the LAN IP rather than 0.0.0.0: traefik-kop on the main host reads this
-      # remotely, so it cannot be container-only. A password is set (see 'command' above), but keep
-      # the interface binding regardless - it is the second of the two locks.
-      - "${REVERSE_PROXY_HOST_IP}:6379:6379"
+      # Only the mutual TLS port (see 'command' above), bound to the LAN IP rather than 0.0.0.0: traefik-kop on the
+      # main host writes to it remotely, so it cannot be container-only. The plain 6379 stays unpublished.
+      - "${REVERSE_PROXY_HOST_IP}:6380:6380"
     restart: unless-stopped
     secrets:
       - traefik_provider_password
@@ -197,8 +204,32 @@ services:
     #   env/shared/traefik-provider.env; no spaces or quotes, e.g. openssl rand -hex 32):
     #     (umask 077 && printf '%s\n' '<password>' > env/secrets/traefik_provider_password)
     #     sudo chown 2000:2000 env/secrets/traefik_provider_password && sudo chmod 400 env/secrets/traefik_provider_password
+    #   One-off, and again whenever the certificates are re-issued (generated on Main, then copied here - README
+    #   "Valkey (traefik-provider) authentication"):
+    #     sudo chown 2000:2000 env/secrets/traefik_provider_server.key && sudo chmod 400 env/secrets/traefik_provider_server.key
+    #     chmod 644 env/secrets/traefik_provider_ca.crt env/secrets/traefik_provider_server.crt
     user: "2000:2000"
     volumes:
+      # Mutual TLS for traefik-kop (not in git: env/secrets/ is gitignored). Long syntax with create_host_path: false, so
+      # a missing file stops the container at once, instead of Docker creating an empty directory in its place
+      - type: bind
+        source: ../env/secrets/traefik_provider_ca.crt
+        target: /tls/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../env/secrets/traefik_provider_server.crt
+        target: /tls/server.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../env/secrets/traefik_provider_server.key
+        target: /tls/server.key
+        read_only: true
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/traefik-provider/data/:/data/
 

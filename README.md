@@ -1032,7 +1032,86 @@ docker compose exec -it tracearr node apps/server/dist/scripts/cli.js reset-pass
 `traefik-kop` on the main host writes router definitions into the Valkey instance on the reverse proxy
 host, so that port cannot be container-only and is bound to the LAN IP. Anything on the LAN that can reach
 it could otherwise write a router for an existing hostname pointing at a backend of its choice - silent
-interception on a legitimate TLS name. It is therefore password-protected. Generate one with
+interception on a legitimate TLS name. Two locks protect it:
+
+- **Mutual TLS.** The published port (`6380`) only accepts TLS 1.3 connections that present a client certificate
+  signed by the provider's own private CA, so a LAN client without `traefik-kop`'s certificate is dropped in the
+  handshake, before it can try the password, and the password is encrypted on the wire. `traefik` itself uses the
+  plain port `6379` over the `traefik` Docker network, which is not published.
+- **A password**, checked after the handshake.
+
+#### Certificates
+
+A private CA signs one server certificate (`traefik-provider`, the name `traefik-kop` checks through
+`REDIS_TLS_SERVER_NAME`, so no IP goes in it) and one client certificate (`traefik-kop`). All three are valid for 10
+years. When they expire, `traefik-kop` exits at start with `fatal ... failed to connect to redis ... expired
+certificate` and keeps restarting, and new routes on Main stop reaching Traefik. Routes already in Valkey keep working.
+Check the expiry date with:
+
+```bash
+openssl x509 -enddate -noout -in env/secrets/traefik_provider_client.crt
+```
+
+Generate them on Main, from the repo root. The files go into `env/secrets/`, which is gitignored. Keep
+`traefik_provider_ca.key` on Main only: it is needed only to issue new certificates, and no container mounts it.
+
+```bash
+(
+  set -eu
+  cd env/secrets
+  umask 077
+  ec="-newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes"
+  openssl req -x509 ${ec} -days 3650 -subj "/CN=traefik-provider CA" \
+    -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -keyout traefik_provider_ca.key -out traefik_provider_ca.crt
+  for name in server client; do
+    if [ "${name}" = server ]; then
+      cn=traefik-provider; ext="subjectAltName=DNS:traefik-provider
+extendedKeyUsage=serverAuth"
+    else
+      cn=traefik-kop; ext="extendedKeyUsage=clientAuth"
+    fi
+    openssl req -new ${ec} -subj "/CN=${cn}" -keyout "traefik_provider_${name}.key" -out "traefik_provider_${name}.csr"
+    openssl x509 -req -days 3650 -in "traefik_provider_${name}.csr" \
+      -CA traefik_provider_ca.crt -CAkey traefik_provider_ca.key -out "traefik_provider_${name}.crt" \
+      -extfile <(printf '%s\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n' "${ext}")
+    rm "traefik_provider_${name}.csr"
+  done
+  chmod 400 traefik_provider_ca.key traefik_provider_client.key
+  chmod 644 traefik_provider_ca.crt traefik_provider_client.crt
+  openssl verify -CAfile traefik_provider_ca.crt traefik_provider_server.crt traefik_provider_client.crt
+)
+```
+
+Then copy the server's three files to SER, and remove the server key from Main. `scp` to SER fails, so use `ssh` and
+`tar`; replace `<ser-host>` and `<repo-on-ser>`:
+
+```bash
+tar -C env/secrets -cf - traefik_provider_ca.crt traefik_provider_server.crt traefik_provider_server.key \
+  | ssh <ser-host> 'umask 077 && tar -C <repo-on-ser>/env/secrets -xf -'
+rm env/secrets/traefik_provider_server.key
+```
+
+On SER, give the files to the container's user (ID `2000`), with the commands above `traefik-provider`'s `user:` in
+`compose/traefik.yml`. On Main, the client key stays owned by the login user that `traefik-kop` runs as.
+
+To deploy, recreate `traefik-provider` on SER first (`docker compose -f docker-compose-ser.yml up -d traefik-provider`),
+then `traefik-kop` on Main. `traefik-kop` can't sync between the two steps, as `6379` is no longer published. Check
+that `traefik-kop`'s log shows `publishing ...` lines and no `fatal`. To confirm that a client without the certificate
+is refused, run this from Main. It should fail with `I/O error` and never reach the password:
+
+```bash
+docker run --rm --entrypoint valkey-cli valkey/valkey:9.2.2-alpine -h <ser-ip> -p 6380 --tls --insecure ping
+```
+
+To re-issue the certificates, delete the old ones first: the generation block stops at its first command while the
+read-only `traefik_provider_ca.key` still exists, so it can't overwrite working certificates by accident. On Main,
+run `rm -f env/secrets/traefik_provider_*.crt env/secrets/traefik_provider_*.key`. On SER, delete the three files
+with `sudo rm`, as they belong to `2000`. Then generate, copy and re-own as above, and recreate both containers.
+
+#### Password
+
+Generate one with
 `openssl rand -hex 32`, and keep it alphanumeric - it is written into Valkey's config file and `sed`-substituted into
 the Traefik config, so spaces, quotes and `| & \` would break one or the other.
 

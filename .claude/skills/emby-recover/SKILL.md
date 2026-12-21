@@ -13,7 +13,12 @@ Emby runs on **Main** (`compose/emby.yml`, included by `docker-compose.yml`). Th
   `BackupRetention` in `storage/emby/config/plugins/configurations/MBBackup.xml`; raised from 5 on 2026-12-04 so a
   dropout noticed late still has a good point). From 2026-12-13 (once the new
   retention has filled up), fewer than 14 sets means the backups have stopped or the setting has changed: say so.
-- `embyserver-backup-full/`: config, users and plugin settings, **overwritten every night**.
+- `embyserver-backup-full/`: config, users and plugin settings, **overwritten every night**. Since 2026-12-21 it also
+  holds the library metadata (`BackupMetadataLibrary` in `MBBackup.xml`, about 13 GB): artwork and intro-detection
+  fingerprints. When Emby drops a series it also deletes the series' `/config/metadata/library/` folders, so without
+  this a restore brings back the database but Emby spends many hours re-fingerprinting and re-downloading artwork
+  (the 2026-12-21 recovery: 20k folders deleted). Being one copy overwritten nightly, it may not survive a dropout
+  that isn't restored before the next 00:10 run. Check `BackupMetadataLibrary` is still `true` and say so if not.
 
 ## Ground rules
 
@@ -110,8 +115,10 @@ Walk them through Emby's documented "restore an earlier backup":
 5. Close the old browser tabs and log in again in a fresh one.
 
 Upstream caveat: the restore uses "the last full backup data but the databases will be from the backup date you
-select". So config, users and plugin settings come from the latest full backup; library and watch history come
-from the chosen date.
+select". So config, users, plugin settings and library metadata come from the latest full backup; library and watch
+history come from the chosen date. If the 00:10 run has happened since the dropout, that full backup's metadata may
+be from after the deletion: warn that artwork and intro markers for the dropped series will be regenerated (hours of
+background work, artwork chosen by hand is lost), and that this is expected, not a failed restore.
 
 ### 6. Validate
 

@@ -76,8 +76,19 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev
     user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
     volumes:
-      # Volume mounts from host system
-      - "${MUSIC_DIRECTORY}:/music:ro"
-      - "${PODCAST_DIRECTORY}:/podcast:ro"
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      - type: bind
+        source: "${MUSIC_DIRECTORY}"
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PODCAST_DIRECTORY}"
+        target: /podcast
+        read_only: true
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/navidrome/data/:/data/

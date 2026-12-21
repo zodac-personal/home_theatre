@@ -11,7 +11,7 @@ services:
 
   # Media Server
   emby:
-    image: emby/embyserver:4.11.0.24  # https://hub.docker.com/r/emby/embyserver/tags
+    image: emby/embyserver:4.11.0.27  # https://hub.docker.com/r/emby/embyserver/tags
     container_name: emby
     hostname: emby
     cap_add:
@@ -63,18 +63,57 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
+    # Docker's 10s default kills Emby before it has checkpointed its SQLite WAL (a 387MB library.db-wal was left behind
+    # on 2026-12-21), so give it time to close its databases cleanly
+    stop_grace_period: 60s
     # tmpfs: '/tmp' used by container for transcoding, I think
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
-      # Volume mounts from host system
-      - "${AUDIO_DIRECTORY}:/media/audio"
-      - "${BOOKS_DIRECTORY}:/media/books"
-      - "${MOVIE_DIRECTORY}:/media/movies"
-      - "${RECORDINGS_DIRECTORY}:/media/recordings"
-      - "${SPORTS_DIRECTORY}:/media/sports"
-      - "${TV_KIDS_DIRECTORY}:/media/kids"
-      - "${TV_SHOWS_DIRECTORY}:/media/shows/"
-      - "${TV_TRASH_DIRECTORY}:/media/trash"
+      # Volume mounts from host system. NAS paths use the long syntax with create_host_path: false, so when the NAS
+      # isn't mounted (Main booting before it after a power cut) the container refuses to start ("bind source path does
+      # not exist"). The short syntax makes Docker create the missing folder, empty, on Main's local disk: Emby's scan
+      # then removed every series in it as deleted (2026-12-21). Relies on nothing existing under the NAS mount points
+      # on the local disk
+      - type: bind
+        source: "${AUDIO_DIRECTORY}"
+        target: /media/audio
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BOOKS_DIRECTORY}"
+        target: /media/books
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${MOVIE_DIRECTORY}"
+        target: /media/movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${RECORDINGS_DIRECTORY}"
+        target: /media/recordings
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${SPORTS_DIRECTORY}"
+        target: /media/sports
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${TV_KIDS_DIRECTORY}"
+        target: /media/kids
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${TV_SHOWS_DIRECTORY}"
+        target: /media/shows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${TV_TRASH_DIRECTORY}"
+        target: /media/trash
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/emby/config/:/config/
       - ../storage/emby/backup/:/backup/
@@ -391,10 +430,26 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev  # Unused by MeiliSearch snapshots: TMPDIR above points them at disk
     user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"  # root needed for MeiliSearch DB
     volumes:
-      # Volume mounts from host system
-      - "${TV_KIDS_DIRECTORY}:/media/kids/:ro"
-      - "${TV_SHOWS_DIRECTORY}:/media/shows/:ro"
-      - "${TV_TRASH_DIRECTORY}:/media/trash/:ro"
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      - type: bind
+        source: "${TV_KIDS_DIRECTORY}"
+        target: /media/kids
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${TV_SHOWS_DIRECTORY}"
+        target: /media/shows
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${TV_TRASH_DIRECTORY}"
+        target: /media/trash
+        read_only: true
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/tunarr/config/:/config/tunarr/
       - ../storage/tunarr/tmp/:/var/tmp/tunarr/  # TMPDIR, see above

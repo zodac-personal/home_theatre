@@ -154,9 +154,19 @@ services:
     #     sudo install -d -o 2215 -g 2215 storage/romm-db
     user: "2215:2215"
     volumes:
-      # Volume mounts from host system
-      - "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/romm/library:ro"
-      - "${ROM_SAVES_DIRECTORY}:/romm/assets"
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      - type: bind
+        source: "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}"
+        target: /romm/library
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${ROM_SAVES_DIRECTORY}"
+        target: /romm/assets
+        bind:
+          create_host_path: false
       - "../docker/romm/config/:/romm/config:ro"  # Tracked in git: change config.yml here, not in RomM's UI
       # Persistent volumes
       - ../storage/romm/resources/:/romm/resources/  # Resources (covers, screenshots, etc.) that are fetched externally
@@ -249,8 +259,15 @@ services:
     tmpfs:
       - /tmp:size=4g,exec,nosuid,nodev  # Explicit exec (Docker's tmpfs default is noexec): the AppImage emulators unpack and run from /tmp
     volumes:
-      # Volume mounts from host system
-      - "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/romm/library:ro"  # Same path as in romm; BIOS dumps are under bios/
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      # Same path as in romm; BIOS dumps are under bios/
+      - type: bind
+        source: "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}"
+        target: /romm/library
+        read_only: true
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/romm-webstation/:/config/  # Emulator configs, firmware, keys, broker save exports/imports
 
@@ -335,8 +352,15 @@ services:
     tmpfs:
       - /tmp:size=2g,exec,nosuid,nodev  # Explicit exec, as for romm-webstation
     volumes:
-      # Volume mounts from host system
-      - "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/romm/library:ro"  # Same path as in romm; BIOS dumps are under bios/
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      # Same path as in romm; BIOS dumps are under bios/
+      - type: bind
+        source: "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}"
+        target: /romm/library
+        read_only: true
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/romm-webstation-retro/:/config/  # Emulator configs, firmware, broker save exports/imports
 

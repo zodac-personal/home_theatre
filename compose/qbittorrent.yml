@@ -65,7 +65,13 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
-      # Volume mounts from host system
-      - "${DATA_DIRECTORY:?Data directory missing}:/data"  # Single mount for downloads + media, so imports are hardlinks/instant moves
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      # Single mount for downloads + media, so imports are hardlinks/instant moves
+      - type: bind
+        source: "${DATA_DIRECTORY:?Data directory missing}"
+        target: /data
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/qbittorrent/config/:/config/

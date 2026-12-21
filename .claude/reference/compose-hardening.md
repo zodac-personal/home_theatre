@@ -49,7 +49,7 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   a missing tool). Check a new image with `docker image inspect --format '{{json .Config.Healthcheck}}' <image>`,
   and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
   2026-12-20 these rely on their image's check: `authelia`, `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`,
-  `jellystat`, `linkwarden`, `lldap`, `ottrbox`, `reitti-tile-cache`, `sportarr`, `uptime-kuma`. `lldap`'s
+  `jellystat`, `linkwarden`, `lldap`, `ottrbox`, `reitti-tile-cache`, `uptime-kuma`. `lldap`'s
   matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
   becomes "healthy", so its dependants never start).
 
@@ -76,50 +76,50 @@ Rules:
   units on the hosts for a service's sake, and no custom sidecars to replace them either. Traefik's access logs
   are therefore not rotated; they're cleared by hand (command above Traefik's `user:` line) when they get large.
 
-| Range / ID    | Assigned to                                                                       | Status                                          |
-|---------------|-----------------------------------------------------------------------------------|-------------------------------------------------|
-| `0`           | Only where the image needs root, with a reason (`dash`, `dash-ser`: host metrics) | —                                               |
-| `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                            |
-| **2000–2099** | **Platform**                                                                      |                                                 |
-| `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                            |
-| `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | planned                                         |
-| `2002`        | `lldap`, `lldap-db`                                                               | planned                                         |
-| `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | planned                                         |
-| `2004`        | `traefik-kop`                                                                     | planned                                         |
-| `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                            |
-| `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root)    |
-| `2007`        | `apprise`                                                                         | planned                                         |
-| `2008`        | *(free: was `netalert`, removed)*                                                 | -                                               |
-| `2009`        | `speedtest`                                                                       | done                                            |
-| `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                            |
-| `2011`        | Every `*-socket-proxy` (all hosts)                                                | done                                            |
-| **2100–2199** | **Household / tools**                                                             |                                                 |
-| `2100`        | `tandoor`, `tandoor-db`                                                           | done                                            |
-| `2101`        | `homebox`, `homebox-db`                                                           | done                                            |
-| `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                               |
-| `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                           |
-| `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                           |
-| `2105`        | `diurnal`, `diurnal-db`                                                           | planned                                         |
-| `2106`        | `filebrowser` (+ media group for documents)                                       | planned                                         |
-| `2107`        | `ottrbox` (+ media group if the FTP dir is shared)                                | planned                                         |
-| `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | planned                                         |
-| `2109`        | `whisper`                                                                         | planned                                         |
-| `2110`        | `flaresolverr`                                                                    | planned                                         |
-| **2200–2299** | **Media** (all with `group_add: 3000` where they touch shared data)               |                                                 |
-| `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                    |
-| `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`, `sportarr`                     | needs research (linuxserver / PUID env)         |
-| `2207`        | `prowlarr`                                                                        | needs research (linuxserver)                    |
-| `2208`        | `unpackerr`                                                                       | planned                                         |
-| `2209`        | `recyclarr`                                                                       | planned                                         |
-| `2210`        | `doplarr`                                                                         | planned                                         |
-| `2211`        | `emby`                                                                            | needs research (UID/GID env + chown caps)       |
-| `2212`        | `navidrome`                                                                       | planned                                         |
-| `2213`        | `audiobookshelf`                                                                  | planned                                         |
-| `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)           |
-| `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                            |
-| `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache` (`jellystat` stays on the old ID)     | done                                            |
-| `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                            |
-| `3000`        | Shared **media group** (GID only)                                                 | planned                                         |
+| Range / ID    | Assigned to                                                                       | Status                                       |
+|---------------|-----------------------------------------------------------------------------------|----------------------------------------------|
+| `0`           | Only where the image needs root, with a reason (`dash`, `dash-ser`: host metrics) | —                                            |
+| `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                         |
+| **2000–2099** | **Platform**                                                                      |                                              |
+| `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                         |
+| `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | planned                                      |
+| `2002`        | `lldap`, `lldap-db`                                                               | planned                                      |
+| `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | planned                                      |
+| `2004`        | `traefik-kop`                                                                     | planned                                      |
+| `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                         |
+| `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root) |
+| `2007`        | `apprise`                                                                         | planned                                      |
+| `2008`        | *(free: was `netalert`, removed)*                                                 | -                                            |
+| `2009`        | `speedtest`                                                                       | done                                         |
+| `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                         |
+| `2011`        | Every `*-socket-proxy` (all hosts)                                                | done                                         |
+| **2100–2199** | **Household / tools**                                                             |                                              |
+| `2100`        | `tandoor`, `tandoor-db`                                                           | done                                         |
+| `2101`        | `homebox`, `homebox-db`                                                           | done                                         |
+| `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
+| `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                        |
+| `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
+| `2105`        | `diurnal`, `diurnal-db`                                                           | planned                                      |
+| `2106`        | `filebrowser` (+ media group for documents)                                       | planned                                      |
+| `2107`        | `ottrbox` (+ media group if the FTP dir is shared)                                | planned                                      |
+| `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | planned                                      |
+| `2109`        | `whisper`                                                                         | planned                                      |
+| `2110`        | `flaresolverr`                                                                    | planned                                      |
+| **2200–2299** | **Media** (all with `group_add: 3000` where they touch shared data)               |                                              |
+| `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
+| `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`                                 | needs research (linuxserver / PUID env)      |
+| `2207`        | `prowlarr`                                                                        | needs research (linuxserver)                 |
+| `2208`        | `unpackerr`                                                                       | planned                                      |
+| `2209`        | `recyclarr`                                                                       | planned                                      |
+| `2210`        | `doplarr`                                                                         | planned                                      |
+| `2211`        | `emby`                                                                            | needs research (UID/GID env + chown caps)    |
+| `2212`        | `navidrome`                                                                       | planned                                      |
+| `2213`        | `audiobookshelf`                                                                  | planned                                      |
+| `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)        |
+| `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                         |
+| `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache` (`jellystat` stays on the old ID)     | done                                         |
+| `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                         |
+| `3000`        | Shared **media group** (GID only)                                                 | planned                                      |
 
 ## Networking
 

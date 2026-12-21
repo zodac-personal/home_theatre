@@ -53,7 +53,7 @@ None open.
 ### 9. Full unauthenticated API bypass on the *arr apps
 
 - [ ] Narrow the bypasses to the specific paths external callers actually use, or drop them entirely.
-- [ ] **Planned, not now (owner, 2026-12-18):** replace the `/api` bypass on Lidarr, Readarr, Prowlarr and Sportarr with
+- [ ] **Planned, not now (owner, 2026-12-18):** replace the `/api` bypass on Lidarr, Readarr, and Prowlarr with
   basic auth through forward-auth, as for qBittorrent: nzb360 logs in to Authelia as the `nzb360` LDAP account (added to
   each app's group), and the app still checks the API key behind it. First check that nzb360's settings for these apps
   offer custom headers alongside the API key; if not, this approach is out. Use a custom `Authorization: Basic` header,
@@ -63,14 +63,13 @@ None open.
   until a stable v1.6.4+ has the scope fix. Then it leaves this item like Radarr and Sonarr did.
 
 `docker/authelia/config/configuration.yml` bypasses `^/api.*$` for GET/POST/PUT/DELETE on lidarr, readarr, bazarr,
-prowlarr and sportarr. That is the entire management API — add/remove series, edit download clients, read config —
+and prowlarr. That is the entire management API — add/remove series, edit download clients, read config —
 reduced to "whoever holds the API key". Doplarr, Bazarr, Prowlarr and Recyclarr all reach these over Docker
 networks, so the bypass is only needed for genuinely external callers. (radarr and sonarr have no Authelia rules:
 they use app-native OIDC behind `no-forward-auth@file`, with the API gated by the app's API key.)
 
 One such caller is the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs through the public
-hostnames (owner, 2026-12-18). Sportarr isn't in nzb360, so its bypass may have no external caller at all: check its
-access log before keeping it.
+hostnames (owner, 2026-12-18).
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 
@@ -101,7 +100,7 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
-    `prowlarr`), `sportarr`, `emby` (root with only its own login), `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
+    `prowlarr`), `emby` (root with only its own login), `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses them.
 
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
@@ -131,8 +130,8 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   `authelia-db` and `authelia-cache` use `environment:` Compose secrets, which Compose refuses on a `read_only`
   service, so their secrets move to `file:` sources first (`.claude/reference/secrets-and-env.md`).
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
-  in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`,
-  sportarr `4.1.7.810-dev`. Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass
+  in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`.
+  Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass
   in item 9. (Readarr is retired upstream, and a candidate for removal.)
 - [ ] **13. Anything on SER can sign in as any user of three apps on Main (2026-12-18).** Navidrome
   (`ND_EXTAUTH_TRUSTEDSOURCES`) and Dispatcharr (`DISPATCHARR_TRUSTED_PROXIES`) accept a `Remote-User` header from
@@ -151,7 +150,7 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   `forward-auth` endpoint to `CookieSession`.
 - [ ] **17. Admin panels behind forward-auth accept a password alone (2026-12-19).** Radarr, Sonarr and the OIDC
   `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `traefik`, `qbittorrent`, `dash`,
-  `apprise` (admins), the Lidarr, Readarr, Bazarr, Prowlarr and Sportarr UIs, `dispatcharr`, `music` (Navidrome admins)
+  `apprise` (admins), the Lidarr, Readarr, Bazarr, and Prowlarr UIs, `dispatcharr`, `music` (Navidrome admins)
   and `stat` (Jellystat). qBittorrent's "run external program on completion" is code execution in its container, and
   Prowlarr holds the indexer credentials. Move them to `two_factor`. `torrent` stays `one_factor`, as nzb360's basic auth
   can't do a second factor (see item 14).
@@ -227,9 +226,9 @@ Decided by the owner; revisit only if the stated condition changes.
   stacks' DB passwords are the same, and move to files as they're touched. Revisit if the database is ever reachable
   from anything else.
 - **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20).** Lidarr, Readarr and
-  Prowlarr have `AuthenticationMethod` `External`, Sportarr has authentication disabled (`disabledforlocaladdresses`),
-  and Bazarr has `auth.type: null`. Each publishes its port on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr
-  `4009`, Prowlarr `4016`, Sportarr `4018`; also Navidrome `4003`, Dispatcharr `9191`, qBittorrent `9000`) so Traefik on
+  Prowlarr have `AuthenticationMethod` `External` and Bazarr has `auth.type: null`. Each publishes its por
+  on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr
+  `4009`, Prowlarr `4016`; also Navidrome `4003`, Dispatcharr `9191`, qBittorrent `9000`) so Traefik on
   SER can reach it through traefik-kop, so any LAN device, any container on Main or SER, or a malicious web page in a
   LAN browser (DNS rebinding) gets full control with no login. The router forwards none of these ports. The only fix
   short of moving Traefik onto Main is a host firewall rule (`DOCKER-USER`), and the owner will not add host firewall

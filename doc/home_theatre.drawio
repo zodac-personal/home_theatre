@@ -329,40 +329,22 @@
           <mxGeometry height="10" width="10" x="110" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-34" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="90" x="320" y="1000" as="geometry" />
+          <mxGeometry height="40" width="80" x="320" y="1000" as="geometry" />
         </mxCell>
         <mxCell id="nFLrENYFJLQG_o7xyKyQ-7" parent="ROIVXRoGKlTalxw2WbaJ-34" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/Sonarr/Sonarr&quot;&gt;Sonarr&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;TV Shows&lt;/sub&gt;&lt;/i&gt;" vertex="1">
-          <mxGeometry height="40" width="90" as="geometry" />
+          <mxGeometry height="40" width="80" as="geometry" />
         </mxCell>
         <mxCell id="E4U7jJgjo-yncmPXJe4U-18" parent="ROIVXRoGKlTalxw2WbaJ-34" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="80" as="geometry" />
-        </mxCell>
-        <mxCell id="ROIVXRoGKlTalxw2WbaJ-35" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="90" x="410" y="1000" as="geometry" />
-        </mxCell>
-        <mxCell id="nFLrENYFJLQG_o7xyKyQ-8" parent="ROIVXRoGKlTalxw2WbaJ-35" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/Radarr/Radarr&quot;&gt;Radarr&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Movies&lt;/sub&gt;&lt;/i&gt;" vertex="1">
-          <mxGeometry height="40" width="90" as="geometry" />
-        </mxCell>
-        <mxCell id="E4U7jJgjo-yncmPXJe4U-19" parent="ROIVXRoGKlTalxw2WbaJ-35" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="80" as="geometry" />
-        </mxCell>
-        <mxCell id="ROIVXRoGKlTalxw2WbaJ-36" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="90" x="500" y="1000" as="geometry" />
-        </mxCell>
-        <mxCell id="nFLrENYFJLQG_o7xyKyQ-9" parent="ROIVXRoGKlTalxw2WbaJ-36" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/Readarr/Readarr&quot;&gt;Readarr&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;eBooks&lt;/sub&gt;&lt;/i&gt;" vertex="1">
-          <mxGeometry height="40" width="90" as="geometry" />
-        </mxCell>
-        <mxCell id="E4U7jJgjo-yncmPXJe4U-22" parent="ROIVXRoGKlTalxw2WbaJ-36" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="80" as="geometry" />
+          <mxGeometry height="8.88888888888889" width="8.88888888888889" x="71.11111111111111" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-37" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="90" x="590" y="1000" as="geometry" />
+          <mxGeometry height="40" width="80" x="680" y="1000" as="geometry" />
         </mxCell>
         <mxCell id="nFLrENYFJLQG_o7xyKyQ-10" parent="ROIVXRoGKlTalxw2WbaJ-37" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/Lidarr/Lidarr&quot;&gt;Lidarr&lt;/a&gt;&lt;br&gt;&lt;sub&gt;&lt;i&gt;Music&lt;/i&gt;&lt;/sub&gt;" vertex="1">
-          <mxGeometry height="40" width="90" as="geometry" />
+          <mxGeometry height="40" width="80" as="geometry" />
         </mxCell>
-        <mxCell id="E4U7jJgjo-yncmPXJe4U-23" parent="ROIVXRoGKlTalxw2WbaJ-37" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="80" as="geometry" />
+        <mxCell id="OhEVFSrVao96dZU-bQjg-4" parent="ROIVXRoGKlTalxw2WbaJ-37" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#fff2cc;strokeColor=#d6b656;" value="" vertex="1">
+          <mxGeometry height="8.88888888888889" width="8.88888888888889" x="71.11111111111111" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-38" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="560" y="1120" as="geometry" />
@@ -376,7 +358,7 @@
         <mxCell id="nFLrENYFJLQG_o7xyKyQ-12" parent="ROIVXRoGKlTalxw2WbaJ-39" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/Prowlarr/Prowlarr&quot;&gt;Prowlarr&lt;/a&gt;&lt;br&gt;&lt;sub&gt;&lt;i&gt;Torrent Site List&lt;/i&gt;&lt;/sub&gt;" vertex="1">
           <mxGeometry height="40" width="120" as="geometry" />
         </mxCell>
-        <mxCell id="gErYVcJsU2c04pcpEg-A-1" parent="ROIVXRoGKlTalxw2WbaJ-39" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
+        <mxCell id="OhEVFSrVao96dZU-bQjg-3" parent="ROIVXRoGKlTalxw2WbaJ-39" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#fff2cc;strokeColor=#d6b656;" value="" vertex="1">
           <mxGeometry height="10" width="10" x="110" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-40" connectable="0" parent="1" style="group" value="" vertex="1">
@@ -726,15 +708,6 @@
         <mxCell id="YQBcX_Swvy8vor0Dy6dl-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;a href=&quot;https://github.com/Kozea/Radicale&quot;&gt;Radicale&lt;/a&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;i&gt;CalDAV/CardDAV Server&lt;/i&gt;&lt;/span&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="1120" y="680" as="geometry" />
         </mxCell>
-        <mxCell id="Djf9BEhXH1LE4xuSKx_J-1" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="90" x="680" y="1000" as="geometry" />
-        </mxCell>
-        <mxCell id="Djf9BEhXH1LE4xuSKx_J-2" parent="Djf9BEhXH1LE4xuSKx_J-1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://sportarr.net/&quot;&gt;Sportarr&lt;/a&gt;&lt;br&gt;&lt;sub&gt;&lt;i&gt;Sports&lt;/i&gt;&lt;/sub&gt;" vertex="1">
-          <mxGeometry height="40" width="90" as="geometry" />
-        </mxCell>
-        <mxCell id="Djf9BEhXH1LE4xuSKx_J-3" parent="Djf9BEhXH1LE4xuSKx_J-1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="80" as="geometry" />
-        </mxCell>
         <mxCell id="Djf9BEhXH1LE4xuSKx_J-5" edge="1" parent="1" source="oyaQrTRKLkGkAWCvTF3D-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.604;entryY=0.005;entryDx=0;entryDy=0;entryPerimeter=0;" target="oyaQrTRKLkGkAWCvTF3D-21">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
@@ -790,6 +763,21 @@
               <mxPoint x="620" y="380" />
             </Array>
           </mxGeometry>
+        </mxCell>
+        <mxCell id="nFLrENYFJLQG_o7xyKyQ-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;a href=&quot;https://github.com/Readarr/Readarr&quot;&gt;Readarr&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;eBooks&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="40" width="80" x="560" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="ROIVXRoGKlTalxw2WbaJ-35" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="40" width="80" x="440" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="nFLrENYFJLQG_o7xyKyQ-8" parent="ROIVXRoGKlTalxw2WbaJ-35" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/Radarr/Radarr&quot;&gt;Radarr&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Movies&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="40" width="80" as="geometry" />
+        </mxCell>
+        <mxCell id="E4U7jJgjo-yncmPXJe4U-19" parent="ROIVXRoGKlTalxw2WbaJ-35" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
+          <mxGeometry height="8.88888888888889" width="8.88888888888889" x="71.11111111111111" as="geometry" />
+        </mxCell>
+        <mxCell id="OhEVFSrVao96dZU-bQjg-2" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#fff2cc;strokeColor=#d6b656;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="630" y="1000" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

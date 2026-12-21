@@ -41,8 +41,6 @@ include:
     env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/servarr.env ]
   - path: ./compose/sonarqube.yml
     env_file: [ ./env/base.env, ./env/sonarqube.env ]
-  - path: ./compose/sportarr.yml
-    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
   - path: ./compose/tandoor.yml
     env_file: [ ./env/base.env, ./env/tandoor.env ]
   - path: ./compose/tracearr.yml

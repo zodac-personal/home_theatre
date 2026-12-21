@@ -27,8 +27,6 @@ services:
         condition: service_healthy
       sonarr:
         condition: service_healthy
-      sportarr:
-        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -64,7 +62,6 @@ services:
       - prowlarr
       - qbittorrent
       - servarr
-      - sportarr
     ports:
       - "${MAIN_HOST_IP}:4016:9696"
     restart: unless-stopped

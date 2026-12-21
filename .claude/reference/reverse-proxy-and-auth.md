@@ -100,7 +100,7 @@ Notes from past review findings, worth checking against when writing a new rule:
   (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
   Authelia bypass. Deliberately left at `one_factor`: Traefik's dashboard (read-only; Oracle's has no auth at all),
   qBittorrent (nzb360's basic auth can never pass `two_factor`), and the forward-auth *arrs (Lidarr, Readarr, Bazarr,
-  Prowlarr, Sportarr: their `/api` bypass makes MFA on the UI moot, SECURITY_TODO #9).
+  Prowlarr: their `/api` bypass makes MFA on the UI moot, SECURITY_TODO #9).
   For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, DSM
   included).
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return

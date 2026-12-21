@@ -204,10 +204,11 @@ services:
     #   env/shared/traefik-provider.env; no spaces or quotes, e.g. openssl rand -hex 32):
     #     (umask 077 && printf '%s\n' '<password>' > env/secrets/traefik_provider_password)
     #     sudo chown 2000:2000 env/secrets/traefik_provider_password && sudo chmod 400 env/secrets/traefik_provider_password
-    #   One-off, and again whenever the certificates are re-issued (generated on Main, then copied here - README
-    #   "Valkey (traefik-provider) authentication"):
+    #   One-off, and again whenever the certificates are re-issued (docker/traefik/scripts/issue-provider-certs.sh on
+    #   Main generates them and copies them here - README "Valkey (traefik-provider) authentication"):
     #     sudo chown 2000:2000 env/secrets/traefik_provider_server.key && sudo chmod 400 env/secrets/traefik_provider_server.key
     #     chmod 644 env/secrets/traefik_provider_ca.crt env/secrets/traefik_provider_server.crt
+    #     docker compose -f docker-compose-ser.yml up -d --force-recreate traefik-provider
     user: "2000:2000"
     volumes:
       # Mutual TLS for traefik-kop (not in git: env/secrets/ is gitignored). Long syntax with create_host_path: false, so

@@ -21,8 +21,9 @@ Values come from small env files under `env/`, one set per included compose file
   owner-only (`umask 077`, as the user the container runs as), and a trailing newline is fine (Authelia and LLDAP both
   trim it).
   It also holds the Traefik provider's mutual TLS files (`traefik_provider_{ca,server,client}.{crt,key}`), which are
-  bind-mounted rather than used as secrets and have no `.template`, as they're generated rather than filled in. The
-  commands to generate them are in README "Valkey (traefik-provider) authentication".
+  bind-mounted rather than used as secrets and have no `.template`: they are
+  generated (and re-issued with `--reissue`) by `docker/traefik/scripts/issue-provider-certs.sh` on Main; README
+  "Valkey (traefik-provider) authentication" has the steps and the expiry date (2036-12-18).
 
 Each root compose file wires them up per include, with Compose's own `include:` → `env_file:`
 ([docs](https://docs.docker.com/reference/compose-file/include/)):

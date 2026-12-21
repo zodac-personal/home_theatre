@@ -32,8 +32,9 @@ services:
       REDIS_PASS: "${TRAEFIK_PROVIDER_PASSWORD:?[traefik-kop] Provider password missing}"
       # Mutual TLS: the provider's private CA, and the client certificate traefik-provider requires (README "Valkey
       # (traefik-provider) authentication"). The server certificate names 'traefik-provider', not SER's IP, hence
-      # SERVER_NAME. An expired or missing certificate makes traefik-kop exit at start ("fatal ... failed to connect
-      # to redis"), so it restart-loops rather than failing quietly
+      # SERVER_NAME. They expire on 2036-12-18. Expiry while running only logs 'failed to store configuration' errors
+      # (the container stays healthy); at start, traefik-kop exits ("fatal ... failed to connect to redis") and
+      # restart-loops. Re-issue with docker/traefik/scripts/issue-provider-certs.sh --reissue
       REDIS_TLS: "true"
       REDIS_TLS_CA: "/tls/ca.crt"
       REDIS_TLS_CERT: "/tls/client.crt"

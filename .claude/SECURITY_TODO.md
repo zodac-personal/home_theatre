@@ -29,8 +29,8 @@ None open.
 
 **Owner priority (2026-12-20): next, now that item 4 is closed (2026-12-21).**
 
-**Awaiting deployment (2026-12-22):** mutual TLS is in the repo. Generate the certificates on Main, copy the
-server's files to SER, then recreate `traefik-provider` on SER and `traefik-kop` on Main (README "Valkey
+**Awaiting deployment (2026-12-22):** mutual TLS is in the repo, and the certificates are generated and copied to SER
+(2026-12-22). Still to do: recreate `traefik-provider` on SER and `traefik-kop` on Main (README "Valkey
 (traefik-provider) authentication"). Close this item once both hosts run it and a client without the certificate is
 refused. Tested in a sandbox with the pinned images: Valkey 9.2.2-alpine is built with TLS, traefik-kop 0.22.0 syncs
 over mTLS, and a client with no certificate, or one from another CA, is dropped in the handshake.
@@ -191,7 +191,8 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
   every user has to set up TOTP and WebAuthn again; `env/secrets/` and the gitignored `env/**/*.env` hold the rest. No
   restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.
 - [ ] **24. Smaller items.**
-  - traefik-kop's healthcheck (`/traefik-kop -V`) only proves the binary runs, not that it's syncing.
+  - traefik-kop's healthcheck (`/traefik-kop -V`) only proves the binary runs, not that it's syncing. That includes
+    item 16's mTLS certificates expiring (2036-12-18) while it runs: only `failed to store configuration` errors in its log.
   - The docker GIDs are hard-coded per host in the socket proxies' `group_add` (`989` SER, `994` Main, `988` Oracle), so
     a Docker reinstall that changes one stops that host's proxies.
   - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.

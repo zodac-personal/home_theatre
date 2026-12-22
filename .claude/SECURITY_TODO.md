@@ -37,11 +37,14 @@ None open.
 - **Bazarr is excluded (owner, 2026-12-18):** its bypass stays until it moves to app-native OIDC, which is on hold
   until a stable v1.6.4+ has the scope fix. Then its API is in the same position as Radarr and Sonarr's (below).
 
-- [ ] **Lidarr pilot (2026-12-22, not yet deployed).** Lidarr's bypass is replaced by a `one_factor` rule on
+- [ ] **Lidarr pilot (deployed 2026-12-22, being tested).** Lidarr's bypass is replaced by a `one_factor` rule on
   `^/api(/.*)?$` for `user:nzb360` or `group:servarr_admins` (the UI's own API calls), with `strip-authorization@file` on
   its router. The `nzb360` account gets no other path, as the UI has no login of its own (`External`). Readarr and Prowlarr
   follow once it passes, Prowlarr also losing its `^/[0-9]+/api(.*)$` indexer-feed bypass (the *arrs use
-  `http://prowlarr:9696`, owner 2026-12-22). Check in the pilot: an open UI tab after Authelia's session ends (defaults,
+  `http://prowlarr:9696`, owner 2026-12-22). nzb360's image loader never sends
+  its custom header, only `?apikey=`, so GETs for image files under `/api/v1/mediacover/` keep a narrow bypass; Lidarr
+  4.0.0 checks the key there (tested: 401 without it). Test the same for Readarr. Authelia logs refused URLs in full,
+  API key included (container log only: Loki drops these lines). Check in the pilot: an open UI tab after Authelia's session ends (defaults,
   none set: 1h, 5m idle, 1 month with "remember me") now gets 401s on its API calls until reloaded.
 - [ ] **Radarr and Sonarr have the same exposure (2026-12-22, owner undecided).** They use app-native OIDC behind
   `no-forward-auth@file`, which protects only the UI: their whole API is public with the API key as the only gate (nzb360

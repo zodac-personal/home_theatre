@@ -1079,8 +1079,8 @@ When the script ends, it prints the commands still to run:
    and no `fatal`.
 3. Update the expiry date above, and the calendar reminder.
 
-To confirm that a client without the certificate is refused, run this from Main. It should fail with `I/O error` and
-never reach the password:
+To confirm that a client without the certificate is refused, run this from Main. It should fail with `Server closed
+the connection` or `I/O error`, never reaching the password:
 
 ```bash
 docker run --rm --entrypoint valkey-cli valkey/valkey:9.2.2-alpine -h <ser-ip> -p 6380 --tls --insecure ping

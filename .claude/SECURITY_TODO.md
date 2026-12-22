@@ -25,37 +25,6 @@ None open.
 
 ## High
 
-### 16. The Traefik Valkey provider is a routing control plane (2026-12-19)
-
-**Owner priority (2026-12-20): next, now that item 4 is closed (2026-12-21).**
-
-**Awaiting deployment (2026-12-22):** mutual TLS is in the repo, and the certificates are generated and copied to SER
-(2026-12-22). Still to do: recreate `traefik-provider` on SER and `traefik-kop` on Main (README "Valkey
-(traefik-provider) authentication"). Close this item once both hosts run it and a client without the certificate is
-refused. Tested in a sandbox with the pinned images: Valkey 9.2.2-alpine is built with TLS, traefik-kop 0.22.0 syncs
-over mTLS, and a client with no certificate, or one from another CA, is dropped in the handshake.
-
-- [ ] Whoever can write to `traefik-provider` (SER, `${REVERSE_PROXY_HOST_IP}:6379`) can add a router for any public
-  hostname, `auth.<domain>` included, and take it over or strip its auth. The password crosses the LAN in plaintext,
-  any LAN device can reach the port, and nothing limits password guessing.
-- **Fix (owner decision 2026-12-20: mutual TLS, not server-only):** Valkey requires a client certificate
-  from a private CA (`tls-auth-clients yes`) on a published TLS port, so a LAN client without kop's certificate can't
-  even try the password, and the password is off the wire. traefik-kop 0.21.0+ has `REDIS_TLS`, `REDIS_TLS_CA`,
-  `REDIS_TLS_CERT` and `REDIS_TLS_KEY`. Traefik on SER keeps the plain port over the Docker network, no longer
-  published. CA, server and client certs live in `env/secrets/` with a long lifetime; record the expiry, as an expired
-  cert stops kop syncing quietly. Check the pinned Valkey image is built with TLS first. Server-only TLS was rejected:
-  it leaves the port open to password attempts from the whole LAN.
-- **Declined (owner, 2026-12-20): firewall rules** (a `DOCKER-USER` rule allowing only Main's IP to `6379`). No host
-  firewall rules will be added for any item, so the port stays reachable from the LAN.
-- **Done (2026-12-20, deployed on SER):** the password moved from `--requirepass` in `VALKEY_EXTRA_FLAGS` to a
-  tmpfs config file, and `traefik` reads it from the same `file:` secret (`env/secrets/traefik_provider_password` on
-  SER) instead of an environment variable, so neither shows it in `docker inspect` or on a command line.
-  `traefik-provider` moved to Traefik's ID `2000` so both can read the file. `traefik-kop` (Main) still shows it, as it
-  takes the password only as `REDIS_PASS` (no file option in 0.22.0).
-- **Declined (owner, 2026-12-20): a Valkey ACL** limiting the password to the commands Traefik and traefik-kop send. It
-  would block `CONFIG SET` + `SAVE`, `MODULE LOAD` and the like, but not route rewriting, which is the attack that
-  matters here, as that is what kop's own writes are.
-
 ### 9. Full unauthenticated API bypass on the *arr apps
 
 - [ ] Narrow the bypasses to the specific paths external callers actually use, or drop them entirely.
@@ -192,7 +161,7 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
   restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.
 - [ ] **24. Smaller items.**
   - traefik-kop's healthcheck (`/traefik-kop -V`) only proves the binary runs, not that it's syncing. That includes
-    item 16's mTLS certificates expiring (2036-12-18) while it runs: only `failed to store configuration` errors in its log.
+    the Valkey provider's mTLS certificates expiring (2036-12-18) while it runs: only `failed to store configuration` errors in its log.
   - The docker GIDs are hard-coded per host in the socket proxies' `group_add` (`989` SER, `994` Main, `988` Oracle), so
     a Docker reinstall that changes one stops that host's proxies.
   - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.
@@ -239,7 +208,7 @@ Decided by the owner; revisit only if the stated condition changes.
   SER can reach it through traefik-kop, so any LAN device, any container on Main or SER, or a malicious web page in a
   LAN browser (DNS rebinding) gets full control with no login. The router forwards none of these ports. The only fix
   short of moving Traefik onto Main is a host firewall rule (`DOCKER-USER`), and the owner will not add host firewall
-  rules for any item (the same goes for item 16's `6379`). Revisit if these apps get a login of their own, or Traefik
+  rules for any item. Revisit if these apps get a login of their own, or Traefik
   moves to the same host.
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
@@ -252,3 +221,12 @@ Decided by the owner; revisit only if the stated condition changes.
   nothing. Alternatives declined: a WireGuard tunnel (a new component on two hosts) and dropping the agent (Oracle's
   logs aren't in Loki, so Dozzle is their only viewer). Revisit if the home IP stops being static (`.claude/ipv6.md`),
   the allowlist is widened, or an agent ever runs with Dozzle's built-in certificate.
+- **16. Residual risks on the Traefik Valkey provider (2026-12-22).** Whoever can write to `traefik-provider` can add
+  a router for any public hostname, `auth.<domain>` included. Its only published port, `6380`, needs a client certificate
+  from the provider's private CA (mutual TLS, deployed 2026-12-22; README "Valkey (traefik-provider) authentication") as
+  well as the password, so the LAN can no longer try the password or read it on the wire. Declined (owner, 2026-12-20):
+  a host firewall rule limiting the port to Main (no host firewall rules for any item), server-only TLS (leaves the port
+  open to password attempts), and a Valkey ACL (it would block `CONFIG SET`, `MODULE LOAD` and the like, but not route
+  rewriting, which is what kop's own writes are). Still accepted: `docker inspect traefik-kop` on Main shows the
+  password, as traefik-kop takes it only as `REDIS_PASS` (no file option in 0.22.0), and anything with kop's client key
+  on Main can write routes. Revisit if traefik-kop gains a password file option.

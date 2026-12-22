@@ -201,13 +201,16 @@ access_control:
       policy: 'bypass'
       methods:
         - 'GET'
+    # API: nzb360 logs in with basic auth (the 'nzb360' account, as for qBittorrent), and Lidarr still checks the API key
+    # behind it. servarr_admins is here for the UI's own API calls. nzb360 gets nothing else: the UI has no login of its
+    # own (External), so the account's password alone must not open it
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       resources:
-        - '^/api.*$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-        - 'POST'
+        - '^/api(/.*)?$'
+      policy: 'one_factor'
+      subject:
+        - [ "user:nzb360" ]
+        - [ "group:servarr_admins" ]
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       policy: 'one_factor'
       subject:

@@ -28,23 +28,39 @@ None open.
 ### 9. Full unauthenticated API bypass on the *arr apps
 
 - [ ] Narrow the bypasses to the specific paths external callers actually use, or drop them entirely.
-- [ ] **Planned, not now (owner, 2026-12-18):** replace the `/api` bypass on Lidarr, Readarr, and Prowlarr with
-  basic auth through forward-auth, as for qBittorrent: nzb360 logs in to Authelia as the `nzb360` LDAP account (added to
-  each app's group), and the app still checks the API key behind it. First check that nzb360's settings for these apps
-  offer custom headers alongside the API key; if not, this approach is out. Use a custom `Authorization: Basic` header,
-  as for qBittorrent, not username/password fields: from those fields nzb360 waits for a 401 challenge, which logs a
-  failed `<anonymous>` request for every API call (README "qBittorrent"). Readarr may be retired first.
+- [ ] **In progress (owner chose this 2026-12-18, started 2026-12-22):** replace the `/api` bypass on Lidarr, Readarr
+  (kept in scope, owner 2026-12-22) and Prowlarr with basic auth through forward-auth, as for qBittorrent: nzb360 logs in
+  to Authelia as the same `nzb360` LDAP account (same header value), limited to `/api` rather than added to
+  `servarr_admins`, and the app still checks the API key behind it. nzb360 offers custom headers alongside the API key
+  (owner, 2026-12-22). Use a custom `Authorization: Basic` header, not username/password fields: from those fields
+  nzb360 waits for a 401 challenge, which logs a failed `<anonymous>` request for every API call (README "qBittorrent").
 - **Bazarr is excluded (owner, 2026-12-18):** its bypass stays until it moves to app-native OIDC, which is on hold
-  until a stable v1.6.4+ has the scope fix. Then it leaves this item like Radarr and Sonarr did.
+  until a stable v1.6.4+ has the scope fix. Then its API is in the same position as Radarr and Sonarr's (below).
 
-`docker/authelia/config/configuration.yml` bypasses `^/api.*$` for GET/POST/PUT/DELETE on lidarr, readarr, bazarr,
-and prowlarr. That is the entire management API — add/remove series, edit download clients, read config —
-reduced to "whoever holds the API key". Doplarr, Bazarr, Prowlarr and Recyclarr all reach these over Docker
-networks, so the bypass is only needed for genuinely external callers. (radarr and sonarr have no Authelia rules:
-they use app-native OIDC behind `no-forward-auth@file`, with the API gated by the app's API key.)
+- [ ] **Lidarr pilot (2026-12-22, not yet deployed).** Lidarr's bypass is replaced by a `one_factor` rule on
+  `^/api(/.*)?$` for `user:nzb360` or `group:servarr_admins` (the UI's own API calls), with `strip-authorization@file` on
+  its router. The `nzb360` account gets no other path, as the UI has no login of its own (`External`). Readarr and Prowlarr
+  follow once it passes, Prowlarr also losing its `^/[0-9]+/api(.*)$` indexer-feed bypass (the *arrs use
+  `http://prowlarr:9696`, owner 2026-12-22). Check in the pilot: an open UI tab after Authelia's session ends (defaults,
+  none set: 1h, 5m idle, 1 month with "remember me") now gets 401s on its API calls until reloaded.
+- [ ] **Radarr and Sonarr have the same exposure (2026-12-22, owner undecided).** They use app-native OIDC behind
+  `no-forward-auth@file`, which protects only the UI: their whole API is public with the API key as the only gate (nzb360
+  and Homarr use it). Possible fix: a second router on `PathPrefix(/api)` with forward-auth and `strip-authorization`, and
+  the same Authelia rule as Lidarr. But the UI's own API calls would then also need an Authelia session, and when that
+  ends a reload doesn't help (the page itself skips Authelia), breaking the owner's "Authelia is the only login"
+  requirement. Options: longer Authelia sessions, forward-auth on the whole host in front of OIDC (whose login then
+  completes silently), or accept the risk. Decide after the Lidarr pilot.
 
-One such caller is the nzb360 Android app, which uses the Bazarr, Lidarr, Prowlarr and Readarr APIs through the public
-hostnames (owner, 2026-12-18).
+`docker/authelia/config/configuration.yml` bypasses `^/api.*$` for GET and POST on lidarr, readarr, bazarr and
+prowlarr (Prowlarr also `^/[0-9]+/api(.*)$` for GET, its Torznab/Newznab feeds). That is the entire management API —
+add/remove series, edit download clients, read config — reduced to "whoever holds the API key". Doplarr, Bazarr,
+Prowlarr, Recyclarr and Unpackerr all reach these over Docker networks, so the bypass is only needed for genuinely
+external callers.
+
+These are the nzb360 Android app (Bazarr, Lidarr, Prowlarr and Readarr, through the public hostnames; owner, 2026-12-18),
+which can send a custom `Authorization` header alongside the API key, and Homarr on SER, whose integrations for these
+apps accept only an API key (`secretKinds: [["apiKey"]]` in Homarr's `packages/definitions/src/integration.ts`, checked
+2026-12-22), so it moves to each app's LAN port (accepted risk 12).
 
 Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
 
@@ -166,6 +182,11 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
     a Docker reinstall that changes one stops that host's proxies.
   - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.
   - GitHub Actions are pinned by tag, not commit SHA.
+  - Traefik on SER didn't pick up a changed label from Main (2026-12-22): Lidarr's router got a second middleware, and
+    traefik-kop wrote `traefik/http/routers/lidarr/middlewares/1` to Valkey, but the dashboard kept the old list until
+    `traefik` was force-recreated. Valkey runs without `notify-keyspace-events`, which Traefik's Redis provider may rely on
+    to watch for changes (unverified). Until it's understood, recreate `traefik` on SER after any label change on Main
+    and check the router in the dashboard.
 - [ ] **25. Emby transcodes on the CPU.** Main's AMD GPU is already passed (`/dev/dri`) to Tunarr and RomM for VA-API,
   but not to Emby (capped at 8 CPUs). With Emby Premiere, passing `/dev/dri` is the biggest performance win available.
   Also confirm where Emby's transcode temp lives (the compose comment says "I think"): the SSD is safe, and a tmpfs

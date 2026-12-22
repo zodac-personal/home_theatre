@@ -787,6 +787,7 @@ would then open them. Authelia allows it by name, on `/api` only.
 - **nzb360:** for each of the three, set the API key, leave any username and password empty, and add the same custom
   `Authorization` header as for [qBittorrent](#qbittorrent). Its image loader doesn't send that header, so Authelia lets
   image files under `/api/v1/mediacover/` through without a login, and the app still checks the API key in their URL.
+  If something still doesn't load after changing a header or key, clear the app's cache (not its data).
 - **Homarr:** its integrations can send only an API key, so their URLs must be the LAN ones: `http://<MAIN_HOST_IP>:4002`
   (Lidarr), `:4004` (Readarr) and `:4016` (Prowlarr). The links you click can stay on the public hostnames.
 

@@ -30,17 +30,19 @@ None open.
 Anyone holding an app's API key has full control of it from the internet, on nightly/develop builds. The only external
 callers are nzb360 and Homarr; everything else (Doplarr, Prowlarr, Bazarr, Recyclarr, Unpackerr) uses the Docker networks.
 
-- [x] **Lidarr: done (2026-12-22), and working in nzb360, Homarr, Uptime Kuma and the browser.** `/api` needs a login (`user:nzb360` by
-  basic auth, or `servarr_admins`) as well as the API key. Setup and reasons: README "nzb360 and Homarr with the *arr apps".
-- [ ] **Readarr and Prowlarr: same change made (2026-12-22), not yet deployed.** Prowlarr also loses its public indexer feeds
-  (`/<id>/api`), as the *arr apps use `http://prowlarr:9696` (owner, 2026-12-22).
+- [x] **Lidarr, Readarr and Prowlarr: done and tested (2026-12-22).** `/api` needs a login (`user:nzb360` by basic auth, or
+  `servarr_admins`) as well as the API key, and Prowlarr's indexer feeds (`/<id>/api`) are no longer public. Setup and
+  reasons: README "nzb360 and Homarr with the *arr apps".
 - [ ] **Radarr and Sonarr: undecided (owner, 2026-12-22).** They use app-native OIDC behind `no-forward-auth@file`, which
-  protects only the UI: their whole API is public with the API key as the only gate. Possible fix: a second router on
-  `PathPrefix(/api)` with forward-auth and `strip-authorization`, and the same Authelia rules as Lidarr. But the UI's own
-  API calls would then also need an Authelia session (defaults: 1h, 5m idle, 1 month with "remember me"), and if that ends
-  a reload doesn't help, as the page itself skips Authelia. The owner wants no second login. An open Lidarr tab kept
-  working past the 5 minutes in the pilot, so this may matter less than expected. Options: longer Authelia sessions,
-  forward-auth on the whole host in front of OIDC (whose login then completes silently), or accept the risk.
+  protects only the UI: their whole API is public with the API key as the only gate. Options:
+  - **Forward-auth on the whole host, in front of OIDC (recommended),** with Lidarr's Authelia rules and
+    `strip-authorization`. Try it on Radarr first: the OIDC login should then complete silently, as the owner wants no
+    second login.
+  - **Forward-auth on `/api` only** (a second router). The UI's own API calls would need an Authelia session (defaults: 1h,
+    5m idle, 1 month with "remember me"). Once it ended they would fail, and a reload wouldn't bring up Authelia's login,
+    as the page itself skips it. Seen with Lidarr: an open tab survives the 5 minutes, but by 1h the UI stops with a
+    warning, and only a reload (whole host behind Authelia) brings the login back. Needs longer sessions to be usable.
+  - **Accept the risk.**
 - [ ] **Bazarr: on hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
   moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. Then it's in the same position as Radarr and Sonarr.
 

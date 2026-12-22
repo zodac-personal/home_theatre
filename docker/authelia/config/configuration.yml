@@ -193,7 +193,33 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "group:qbittorrent_admins" ]
-    # Servarr (Radarr/Sonarr use OIDC)
+    # Servarr. Sonarr only uses OIDC. Radarr has forward-auth in front of its OIDC login, so that its public API needs more
+    # than an API key: artwork and API as for Lidarr below, and two_factor for the UI like its OIDC policy, so that signing in
+    # here is enough for OIDC too
+    - domain: 'radarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/favicon\.ico$'
+        - '^/ping$'
+      policy: 'bypass'
+      methods:
+        - 'GET'
+    - domain: 'radarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api/v3/mediacover/[0-9]+/[A-Za-z0-9_-]+\.(jpg|jpeg|png|gif)(\?[^/]*)?$'
+      policy: 'bypass'
+      methods:
+        - 'GET'
+    - domain: 'radarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api(/.*)?$'
+      policy: 'one_factor'
+      subject:
+        - [ "user:nzb360" ]
+        - [ "group:servarr_admins" ]
+    - domain: 'radarr.{{ env "DOMAIN_NAME" }}'
+      policy: 'two_factor'
+      subject:
+        - [ "group:servarr_admins" ]
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'
@@ -438,8 +464,8 @@ identity_providers:
             subject:
               - [ "group:tracearr_admins" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user. Second factor
-      # (owner, 2026-12-19): their only UI login is OIDC (*__AUTH__METHOD 'Oidc'), so it can't be skipped there; their
-      # API is gated by the app's API key, not by Authelia
+      # (owner, 2026-12-19): their only UI login is OIDC (*__AUTH__METHOD 'Oidc'), so it can't be skipped there.
+      # Sonarr's API is gated only by its API key; Radarr's also needs an Authelia login (access_control)
       servarr:
         default_policy: 'deny'
         rules:

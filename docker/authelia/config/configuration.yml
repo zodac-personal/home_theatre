@@ -203,6 +203,7 @@ access_control:
         - 'GET'
     # Artwork: nzb360's image loader sends only the API key (in the URL), never its custom Authorization header. Lidarr still
     # checks that key here. The query can't contain a '/', so nothing but an image file can match
+    # Drop this rule if nzb360 starts sending the header with images (requested on its Discord, 2026-12-22)
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/api/v1/mediacover/(artist|album)/[0-9]+/[A-Za-z0-9_-]+\.(jpg|jpeg|png|gif)(\?[^/]*)?$'
@@ -230,13 +231,20 @@ access_control:
       policy: 'bypass'
       methods:
         - 'GET'
+    # Artwork, then API: both as for Lidarr above
     - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
       resources:
-        - '^/api.*$'
+        - '^/api/v1/mediacover/(author|book)/[0-9]+/[A-Za-z0-9_-]+\.(jpg|jpeg|png|gif)(\?[^/]*)?$'
       policy: 'bypass'
       methods:
         - 'GET'
-        - 'POST'
+    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api(/.*)?$'
+      policy: 'one_factor'
+      subject:
+        - [ "user:nzb360" ]
+        - [ "group:servarr_admins" ]
     - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
       policy: 'one_factor'
       subject:
@@ -266,19 +274,14 @@ access_control:
       policy: 'bypass'
       methods:
         - 'GET'
+    # API: as for Lidarr above. The indexer feeds (/<id>/api) have no rule, as the *arr apps use http://prowlarr:9696
     - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
       resources:
-        - '^/api.*$'
-      policy: 'bypass'
-      methods:
-        - 'POST'
-    - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/api(.*)$'
-        - '^/[0-9]+/api(.*)$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
+        - '^/api(/.*)?$'
+      policy: 'one_factor'
+      subject:
+        - [ "user:nzb360" ]
+        - [ "group:servarr_admins" ]
     - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
       policy: 'one_factor'
       subject:

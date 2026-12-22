@@ -20,9 +20,10 @@
 
 - [nzb360](https://nzb360.com/) (Android): manages Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr and both qBittorrent
   instances (the Docker container, and the one running natively on Main). It stores its own copy of each app's API key or
-  login, so update it whenever one of those is changed. For qBittorrent it holds the `nzb360` LDAP account's login instead
-  of qBittorrent's, as a custom `Authorization` header (see [qBittorrent](#qbittorrent)), so update it when that
-  password changes.
+  login, so update it whenever one of those is changed. For qBittorrent, Lidarr, Prowlarr and Readarr it also holds the
+  `nzb360` LDAP account's login, as a custom `Authorization` header (see [qBittorrent](#qbittorrent) and
+  [nzb360 and Homarr with the *arr apps](#nzb360-and-homarr-with-the-arr-apps)), so update all of them when that password
+  changes.
 
 ## Authentication
 
@@ -760,7 +761,8 @@ Authelia's log. Filled-in fields also replace a custom `Authorization` header, s
 Setup:
 
 - In LLDAP, create the `qbittorrent_admins` group and add yourself and anyone else who should have access. Create an
-  `nzb360` user with a long random password, in that group only, so its password opens nothing else.
+  `nzb360` user with a long random password, in that group only. Authelia also lets it call the `/api` of three *arr apps
+  ([below](#nzb360-and-homarr-with-the-arr-apps)), and nothing else.
 - In nzb360, for each qBittorrent server, leave the username and password empty and add a custom header `Authorization`
   with the value `Basic <base64>`. On Main, this prints the base64 without putting the password in shell history:
   `read -rs -p 'nzb360 password: ' P; echo; printf 'nzb360:%s' "$P" | base64 -w0; echo; unset P`
@@ -775,6 +777,21 @@ Setup:
 
 Uptime Kuma checks `/images/qbittorrent-tray.svg`, the one path Authelia lets through: qBittorrent has no unauthenticated
 health endpoint, and serves no `favicon.ico`.
+
+### nzb360 and Homarr with the *arr apps
+
+The public `/api` of Lidarr, Readarr and Prowlarr needs an Authelia login **and** the app's API key. Their UIs have no login
+of their own (Authelia is the only one), so the `nzb360` account must never be added to `servarr_admins`: its password alone
+would then open them. Authelia allows it by name, on `/api` only.
+
+- **nzb360:** for each of the three, set the API key, leave any username and password empty, and add the same custom
+  `Authorization` header as for [qBittorrent](#qbittorrent). Its image loader doesn't send that header, so Authelia lets
+  image files under `/api/v1/mediacover/` through without a login, and the app still checks the API key in their URL.
+- **Homarr:** its integrations can send only an API key, so their URLs must be the LAN ones: `http://<MAIN_HOST_IP>:4002`
+  (Lidarr), `:4004` (Readarr) and `:4016` (Prowlarr). The links you click can stay on the public hostnames.
+
+Authelia's log shows refused URLs in full, including any API key in them. Radarr, Sonarr and Bazarr don't have this extra
+login: their public API needs only the API key.
 
 ### Speedtest Watcher
 

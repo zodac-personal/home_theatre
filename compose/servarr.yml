@@ -328,7 +328,7 @@ services:
       traefik.http.routers.readarr.rule: "Host(`readarr.${DOMAIN_NAME}`)"
       traefik.http.routers.readarr.entrypoints: "websecure"
       traefik.http.routers.readarr.tls: "true"
-      traefik.http.routers.readarr.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.readarr.middlewares: "authelia-forward-auth@file,strip-authorization@file"  # nzb360 logs in to Authelia with basic auth for /api
       traefik.http.services.readarr.loadbalancer.server.port: "4004"
       # Monitor config
       kuma.readarr.http.name: "Readarr (eBook Manager)"

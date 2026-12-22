@@ -51,7 +51,9 @@ and `configuration.yml` rather than trusting the README table alone for a servic
 - A mobile app that can't use Authelia's login page can still go through forward-auth with basic auth: Authelia's
   `forward-auth` endpoint checks an `Authorization: Basic` header before the session cookie. Give it a dedicated LDAP
   account in that service's group only, and add `strip-authorization@file` after the chain. qBittorrent and nzb360 are
-  the worked example (README "qBittorrent").
+  the worked example (README "qBittorrent"). If the app has no login of its own, allow that account only on `/api`, by
+  `user:` rather than by group, so its password can't open the UI (Lidarr, Readarr and Prowlarr; README "nzb360 and
+  Homarr with the *arr apps").
   The `lldap` router is a deliberate, accepted exception: Authelia needs LLDAP to log anyone in.
 
 Both chains already include the rate limit and security headers. A router that uses neither chain needs
@@ -93,14 +95,15 @@ Notes from past review findings, worth checking against when writing a new rule:
   `authelia access-control check-policy` before relying on it.
 - `bypass` should cover only paths a genuinely external, unauthenticated caller needs (health checks, public
   webhooks). Services reachable from other containers over the Docker network don't need their API
-  bypassed for that — see `.claude/SECURITY_TODO.md` #9 for the *arr apps' overly broad `^/api.*$` bypass.
+  bypassed for that — see `.claude/SECURITY_TODO.md` #9 for Bazarr's overly broad `^/api.*$` bypass, the last of its kind.
 - Use `two_factor` only where a takeover is high-value, and `one_factor` elsewhere so family stay on a password.
   Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
   `ftp_admins` (Ottrbox) and `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
   (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
   Authelia bypass. Deliberately left at `one_factor`: Traefik's dashboard (read-only; Oracle's has no auth at all),
-  qBittorrent (nzb360's basic auth can never pass `two_factor`), and the forward-auth *arrs (Lidarr, Readarr, Bazarr,
-  Prowlarr: their `/api` bypass makes MFA on the UI moot, SECURITY_TODO #9).
+  qBittorrent (nzb360's basic auth can never pass `two_factor`), and the forward-auth *arrs (Lidarr, Readarr, Prowlarr
+  and Bazarr; SECURITY_TODO #17). Bazarr's `/api` bypass makes MFA on its UI moot (#9); the other three could take
+  `two_factor` on the UI, but their `/api` rule has to stay `one_factor` for nzb360.
   For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, DSM
   included).
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return

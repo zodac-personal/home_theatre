@@ -25,47 +25,24 @@ None open.
 
 ## High
 
-### 9. Full unauthenticated API bypass on the *arr apps
+### 9. Public APIs of the *arr apps with only the API key in the way
 
-- [ ] Narrow the bypasses to the specific paths external callers actually use, or drop them entirely.
-- [ ] **In progress (owner chose this 2026-12-18, started 2026-12-22):** replace the `/api` bypass on Lidarr, Readarr
-  (kept in scope, owner 2026-12-22) and Prowlarr with basic auth through forward-auth, as for qBittorrent: nzb360 logs in
-  to Authelia as the same `nzb360` LDAP account (same header value), limited to `/api` rather than added to
-  `servarr_admins`, and the app still checks the API key behind it. nzb360 offers custom headers alongside the API key
-  (owner, 2026-12-22). Use a custom `Authorization: Basic` header, not username/password fields: from those fields
-  nzb360 waits for a 401 challenge, which logs a failed `<anonymous>` request for every API call (README "qBittorrent").
-- **Bazarr is excluded (owner, 2026-12-18):** its bypass stays until it moves to app-native OIDC, which is on hold
-  until a stable v1.6.4+ has the scope fix. Then its API is in the same position as Radarr and Sonarr's (below).
+Anyone holding an app's API key has full control of it from the internet, on nightly/develop builds. The only external
+callers are nzb360 and Homarr; everything else (Doplarr, Prowlarr, Bazarr, Recyclarr, Unpackerr) uses the Docker networks.
 
-- [ ] **Lidarr pilot (deployed 2026-12-22, being tested).** Lidarr's bypass is replaced by a `one_factor` rule on
-  `^/api(/.*)?$` for `user:nzb360` or `group:servarr_admins` (the UI's own API calls), with `strip-authorization@file` on
-  its router. The `nzb360` account gets no other path, as the UI has no login of its own (`External`). Readarr and Prowlarr
-  follow once it passes, Prowlarr also losing its `^/[0-9]+/api(.*)$` indexer-feed bypass (the *arrs use
-  `http://prowlarr:9696`, owner 2026-12-22). nzb360's image loader never sends
-  its custom header, only `?apikey=`, so GETs for image files under `/api/v1/mediacover/` keep a narrow bypass; Lidarr
-  4.0.0 checks the key there (tested: 401 without it). Test the same for Readarr. Authelia logs refused URLs in full,
-  API key included (container log only: Loki drops these lines). Check in the pilot: an open UI tab after Authelia's session ends (defaults,
-  none set: 1h, 5m idle, 1 month with "remember me") now gets 401s on its API calls until reloaded.
-- [ ] **Radarr and Sonarr have the same exposure (2026-12-22, owner undecided).** They use app-native OIDC behind
-  `no-forward-auth@file`, which protects only the UI: their whole API is public with the API key as the only gate (nzb360
-  and Homarr use it). Possible fix: a second router on `PathPrefix(/api)` with forward-auth and `strip-authorization`, and
-  the same Authelia rule as Lidarr. But the UI's own API calls would then also need an Authelia session, and when that
-  ends a reload doesn't help (the page itself skips Authelia), breaking the owner's "Authelia is the only login"
-  requirement. Options: longer Authelia sessions, forward-auth on the whole host in front of OIDC (whose login then
-  completes silently), or accept the risk. Decide after the Lidarr pilot.
-
-`docker/authelia/config/configuration.yml` bypasses `^/api.*$` for GET and POST on lidarr, readarr, bazarr and
-prowlarr (Prowlarr also `^/[0-9]+/api(.*)$` for GET, its Torznab/Newznab feeds). That is the entire management API —
-add/remove series, edit download clients, read config — reduced to "whoever holds the API key". Doplarr, Bazarr,
-Prowlarr, Recyclarr and Unpackerr all reach these over Docker networks, so the bypass is only needed for genuinely
-external callers.
-
-These are the nzb360 Android app (Bazarr, Lidarr, Prowlarr and Readarr, through the public hostnames; owner, 2026-12-18),
-which can send a custom `Authorization` header alongside the API key, and Homarr on SER, whose integrations for these
-apps accept only an API key (`secretKinds: [["apiKey"]]` in Homarr's `packages/definitions/src/integration.ts`, checked
-2026-12-22), so it moves to each app's LAN port (accepted risk 12).
-
-Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
+- [x] **Lidarr: done (2026-12-22), and working in nzb360, Homarr, Uptime Kuma and the browser.** `/api` needs a login (`user:nzb360` by
+  basic auth, or `servarr_admins`) as well as the API key. Setup and reasons: README "nzb360 and Homarr with the *arr apps".
+- [ ] **Readarr and Prowlarr: same change made (2026-12-22), not yet deployed.** Prowlarr also loses its public indexer feeds
+  (`/<id>/api`), as the *arr apps use `http://prowlarr:9696` (owner, 2026-12-22).
+- [ ] **Radarr and Sonarr: undecided (owner, 2026-12-22).** They use app-native OIDC behind `no-forward-auth@file`, which
+  protects only the UI: their whole API is public with the API key as the only gate. Possible fix: a second router on
+  `PathPrefix(/api)` with forward-auth and `strip-authorization`, and the same Authelia rules as Lidarr. But the UI's own
+  API calls would then also need an Authelia session (defaults: 1h, 5m idle, 1 month with "remember me"), and if that ends
+  a reload doesn't help, as the page itself skips Authelia. The owner wants no second login. An open Lidarr tab kept
+  working past the 5 minutes in the pilot, so this may matter less than expected. Options: longer Authelia sessions,
+  forward-auth on the whole host in front of OIDC (whose login then completes silently), or accept the risk.
+- [ ] **Bazarr: on hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
+  moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. Then it's in the same position as Radarr and Sonarr.
 
 ----
 
@@ -140,7 +117,7 @@ Note also that `^/api.*$` is unanchored after `api` and so matches `/apifoo`.
   dashboard, Dispatcharr and every other gated host, not just qBittorrent. Authelia's documented fix
   (`server.endpoints.authz`): add a second endpoint (e.g. `forward-auth-basic`, `HeaderAuthorization` +
   `CookieSession`), give it its own Traefik middleware and chain, use that only on the `qbittorrent` and
-  `torrent-router` routers (and the *arrs, if item 9's basic-auth plan goes ahead), and restrict the default
+  `torrent-router` routers and the `lidarr`, `readarr` and `prowlarr` ones (item 9), and restrict the default
   `forward-auth` endpoint to `CookieSession`.
 - [ ] **17. Admin panels behind forward-auth accept a password alone (2026-12-19).** Radarr, Sonarr and the OIDC
   `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `traefik`, `qbittorrent`, `dash`,

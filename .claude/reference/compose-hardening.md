@@ -100,11 +100,11 @@ Rules:
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                        |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
-| `2105`        | `diurnal`, `diurnal-db`                                                           | done (host setup pending)                    |
+| `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
 | `2106`        | `filebrowser` (+ media group for documents)                                       | planned                                      |
 | `2107`        | `ottrbox` (+ media group if the FTP dir is shared)                                | planned                                      |
-| `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done (host setup pending)                    |
-| `2109`        | `whisper`                                                                         | done (host setup pending)                    |
+| `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done                                         |
+| `2109`        | `whisper`                                                                         | done                                         |
 | `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
 | **2200–2299** | **Media** (all with `group_add: 3000` where they touch shared data)               |                                              |
 | `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |

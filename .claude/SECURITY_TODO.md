@@ -45,10 +45,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 2 — household/tools already non-root: `diurnal` stack (`2105`), `sonarqube` stack (`2108`, app on GID
-    `0`), `whisper` (`2109`). Compose changes done and tested in the sandbox (2026-12-23); open until the host setup above
-    each `user:` line is run on Main and the services are confirmed working. `flaresolverr` keeps the image's `1000`
-    (accepted risk 17).
   - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs
     group-writable + setgid (host commands above a new `env/base.env.template` variable for it); then the media apps
     already non-root: `navidrome`, `audiobookshelf`, `unpackerr`, `recyclarr`,

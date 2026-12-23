@@ -26,11 +26,19 @@ services:
           cpus: "8"
           memory: "4096M"
           pids: 512
+    # Main's AMD GPU (also passed to Tunarr and RomM), for VA-API transcoding. Needs Emby Premiere, then turning on in
+    # Settings > Transcoding; check Emby saw it in the newest config/logs/hardware_detection-*.txt
+    # https://emby.media/support/articles/Hardware-Acceleration-on-Linux.html
+    devices:
+      - /dev/dri:/dev/dri
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       UID: "${PUID_NON_ROOT:?User ID missing}"
       GID: "${PGID_NON_ROOT:?Group ID missing}"
+      # Extra groups Emby runs with (the image's own `group_add`), for the GPU's render node: `getent group video` and
+      # `getent group render` on Main, as for Tunarr
+      GIDLIST: "44,105"
     healthcheck:
       interval: 30s
       retries: 3
@@ -66,7 +74,9 @@ services:
     # Docker's 10s default kills Emby before it has checkpointed its SQLite WAL (a 387MB library.db-wal was left behind
     # on 2026-12-21), so give it time to close its databases cleanly
     stop_grace_period: 60s
-    # tmpfs: '/tmp' used by container for transcoding, I think
+    # No tmpfs for transcoding: the transcoding temp path (Settings > Transcoding) is unset, so Emby uses
+    # /config/transcoding-temp (storage/emby/config/transcoding-temp on Main's disk). A tmpfs would count against the
+    # 4GB memory limit
     # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
     volumes:
       # Volume mounts from host system. NAS paths use the long syntax with create_host_path: false, so when the NAS

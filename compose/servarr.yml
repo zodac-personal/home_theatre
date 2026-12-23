@@ -52,7 +52,7 @@ services:
       traefik.http.routers.radarr.rule: "Host(`radarr.${DOMAIN_NAME}`)"
       traefik.http.routers.radarr.entrypoints: "websecure"
       traefik.http.routers.radarr.tls: "true"
-      traefik.http.routers.radarr.middlewares: "authelia-forward-auth@file,strip-authorization@file"  # In front of its OIDC login, to protect /api. nzb360 logs in to Authelia with basic auth
+      traefik.http.routers.radarr.middlewares: "no-forward-auth@file"
       traefik.http.services.radarr.loadbalancer.server.port: "4000"
       # Monitor config
       kuma.radarr.http.name: "Radarr (Movie Manager)"

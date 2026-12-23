@@ -33,12 +33,15 @@ callers are nzb360 and Homarr; everything else (Doplarr, Prowlarr, Bazarr, Recyc
 - [x] **Lidarr, Readarr and Prowlarr: done and tested (2026-12-22).** `/api` needs a login (`user:nzb360` by basic auth, or
   `servarr_admins`) as well as the API key, and Prowlarr's indexer feeds (`/<id>/api`) are no longer public. Setup and
   reasons: README "nzb360 and Homarr with the *arr apps".
-- [ ] **Radarr and Sonarr: the first option below is on trial on Radarr (owner, 2026-12-22), not yet deployed.** They use app-native OIDC behind `no-forward-auth@file`, which
-  protects only the UI: their whole API is public with the API key as the only gate. Options:
-  - **Forward-auth on the whole host, in front of OIDC (recommended),** with Lidarr's Authelia rules and
-    `strip-authorization`. The UI is `two_factor`, like the OIDC policy, so that one sign-in covers both. Sonarr follows if
-    the OIDC login then needs no second login (Authelia may still show its consent page, as the client sets no
-    `consent_mode`).
+- [ ] **Radarr and Sonarr: undecided; a trial on Radarr was rolled back (owner, 2026-12-23).** They use app-native OIDC
+  behind `no-forward-auth@file`, which protects only the UI: their whole API is public with the API key as the only gate.
+  The owner wants a single login screen. Options:
+  - **Forward-auth on the whole host, in front of OIDC: tried on Radarr and rejected.** After Authelia's login came Radarr's
+    own login page, then an OIDC confirmation. Don't propose it again.
+  - **Forward-auth on the whole host, with the app's OIDC off** (`*__AUTH__METHOD: External`, as Lidarr). One login screen,
+    and both apps still refuse API, artwork and calendar requests without the key (tested in throwaway containers). But the
+    LAN ports (4000, 4001) would open without a login, and all of `servarr_admins` could log in, not one named user.
+    Offered on 2026-12-23; the owner chose the rollback instead.
   - **Forward-auth on `/api` only** (a second router). The UI's own API calls would need an Authelia session (defaults: 1h,
     5m idle, 1 month with "remember me"). Once it ended they would fail, and a reload wouldn't bring up Authelia's login,
     as the page itself skips it. Seen with Lidarr: an open tab survives the 5 minutes, but by 1h the UI stops with a

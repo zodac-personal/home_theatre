@@ -8,27 +8,27 @@ networks:
     internal: true  # No egress: backing services talk only to their application
 
 # Secrets reach Authelia as files in /run/secrets/, not as environment variables, so they don't show in 'docker inspect'
-# or /proc/<pid>/environ. Most are read from a variable in env/authelia.env (still the only place each value lives), and
-# Compose copies it into the container with the uid/gid/mode given per service; a missing variable stops
-# 'docker compose up' with an error naming it. https://docs.docker.com/reference/compose-file/secrets/ (the
-# 'environment' source and per-service uid/gid/mode only work in Docker Compose, and not on a read_only service)
+# or /proc/<pid>/environ. They're 'file' sources, bind-mounted from env/secrets/ (one value per file, gitignored beside
+# its .template), because Compose refuses 'environment' sources on a read_only service. A bind mount ignores
+# uid/gid/mode, so the host file's own owner and mode decide who can read it: host setup is above authelia's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
 secrets:
   authelia_db_password:
-    environment: "AUTHELIA_DB_PASSWORD"
+    file: ../env/secrets/authelia_db_password
   authelia_ldap_password:
-    file: ../env/secrets/lldap_admin_password  # A file, shared with LLDAP, which needs one as it's read_only
+    file: ../env/secrets/lldap_admin_password  # Shared with LLDAP, which runs as another user: see the host setup
   authelia_oidc_hmac_secret:
-    environment: "AUTHELIA_OIDC_HMAC_SECRET"
+    file: ../env/secrets/authelia_oidc_hmac_secret
   authelia_redis_password:
-    environment: "AUTHELIA_CACHE_PASSWORD"
+    file: ../env/secrets/authelia_redis_password  # No spaces or quotes (openssl rand -hex 32): written into valkey.conf
   authelia_reset_password_jwt_secret:
-    environment: "AUTHELIA_RESET_PASSWORD_SECRET"
+    file: ../env/secrets/authelia_reset_password_jwt_secret
   authelia_session_secret:
-    environment: "AUTHELIA_SESSION_SECRET"
+    file: ../env/secrets/authelia_session_secret
   authelia_smtp_password:
-    environment: "SMTP_APP_PASSWORD"
+    file: ../env/secrets/authelia_smtp_password  # A Google app password: https://support.google.com/accounts/answer/185833
   authelia_storage_encryption_key:
-    environment: "AUTHELIA_STORAGE_ENCRYPTION_KEY"
+    file: ../env/secrets/authelia_storage_encryption_key  # Without it, every user must set up TOTP/WebAuthn again
 
 services:
 
@@ -89,6 +89,16 @@ services:
       AUTHELIA_STORAGE_POSTGRES_PASSWORD_FILE: "/run/secrets/authelia_db_password"
       # URIs
       SYNOLOGY_DSM_REDIRECT_URI: "${SYNOLOGY_DSM_REDIRECT_URI:?[authelia] Missing Synology DSM redirect URI}"
+      # Healthcheck: Authelia writes /app/.healthcheck.env at start for the image's healthcheck.sh, which read_only refuses
+      # (it then exits on 'Errors occurred performing startup checks', naming no check). This documented option skips the
+      # file, which makes healthcheck.sh always pass, so the healthcheck below calls the same /api/health URL itself
+      AUTHELIA_SERVER_DISABLE_HEALTHCHECK: "true"  # https://www.authelia.com/configuration/miscellaneous/server/#disable_healthcheck
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 60s
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:${AUTHELIA_INTERNAL_PORT:-9091}/api/health" ]
+      timeout: 5s
     labels:
       # Reverse proxy config for Authelia UI and OIDC
       traefik.enable: "true"
@@ -113,42 +123,33 @@ services:
       - authelia-internal
       - lldap
     # No published port: it would serve the login page over plain HTTP on the LAN. Traefik uses the authelia network.
+    read_only: true  # Only writes are /var/lib/authelia and /assets (volumes) and /tmp
     restart: unless-stopped
-    secrets:  # Owned by the container user and readable only by it
-      - source: authelia_db_password
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
-      - authelia_ldap_password  # A bind mount: the host file's owner and mode apply, not uid/gid/mode here
-      - source: authelia_oidc_hmac_secret
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
-      - source: authelia_redis_password
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
-      - source: authelia_reset_password_jwt_secret
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
-      - source: authelia_session_secret
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
-      - source: authelia_smtp_password
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
-      - source: authelia_storage_encryption_key
-        uid: "${PUID_NON_ROOT:?User ID missing}"
-        gid: "${PGID_NON_ROOT:?Group ID missing}"
-        mode: 0o400
+    secrets:  # Bind mounts: the host files' owner and mode apply (host setup above user:)
+      - authelia_db_password
+      - authelia_ldap_password
+      - authelia_oidc_hmac_secret
+      - authelia_redis_password
+      - authelia_reset_password_jwt_secret
+      - authelia_session_secret
+      - authelia_smtp_password
+      - authelia_storage_encryption_key
     security_opt:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2001, shared by authelia, authelia-db and authelia-cache (one trust unit: Authelia holds the DB and
+    # cache passwords anyway), so all three read the same secret files. No host account. Postgres and Valkey run as any UID.
+    # Host setup, from the repo root on SER:
+    #   Secrets, one value per file (the .template beside each shows the format), whenever one is created or changed:
+    #     for s in db_password oidc_hmac_secret redis_password reset_password_jwt_secret session_secret smtp_password \
+    #       storage_encryption_key; do sudo chown 2001:2001 "env/secrets/authelia_${s}"; sudo chmod 400 "env/secrets/authelia_${s}"; done
+    #   LLDAP's admin password is also read by lldap, which runs as the host login user (its owner): give 2001 the group
+    #     sudo chgrp 2001 env/secrets/lldap_admin_password && sudo chmod 440 env/secrets/lldap_admin_password
+    #   One-off, with authelia, authelia-cache and authelia-db stopped (they were 1000:1000, 999:1000 and 999:999):
+    #     sudo chown -R 2001:2001 storage/authelia storage/authelia-cache storage/authelia-db
+    #     sudo chown 2001:2001 docker/authelia/certs/authelia_private_key.pem && sudo chmod 400 docker/authelia/certs/authelia_private_key.pem
+    user: "2001:2001"
     volumes:
       # Volume mounts from host system
       - ../docker/authelia/config/configuration.yml:/config/configuration.yml:ro
@@ -191,17 +192,15 @@ services:
         max-file: "5"
     networks:
       - authelia-internal
+    read_only: true  # Only writes are /data (volume) and its generated config in /tmp
     restart: unless-stopped
     secrets:
-      - source: authelia_redis_password
-        uid: "999"
-        gid: "1000"
-        mode: 0o400
+      - authelia_redis_password
     security_opt:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "999:1000"  # valkey user
+    user: "2001:2001"  # Same ID as authelia; host setup is above authelia's user: line
     volumes:
       # Persistent volumes
       - ../storage/authelia-cache/data/:/data/
@@ -243,18 +242,16 @@ services:
         max-file: "3"
     networks:
       - authelia-internal
+    read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
     secrets:
-      - source: authelia_db_password
-        uid: "999"
-        gid: "999"
-        mode: 0o400
+      - authelia_db_password
     security_opt:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+      - /var/run/postgresql:uid=2001,gid=2001,mode=775
+    user: "2001:2001"  # Same ID as authelia; host setup is above authelia's user: line
     volumes:
       # Persistent volumes
       - ../storage/authelia-db/:/var/lib/postgresql/

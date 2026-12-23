@@ -45,7 +45,7 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 1 — platform services already non-root: `authelia` stack, `lldap` stack,
+  - [ ] Phase 1 — platform services already non-root (the `authelia` stack is done, on `2001`): `lldap` stack,
     `autokuma`/`autokuma-ser`, `traefik-kop`, `dozzle`, `apprise`; plus host-setup comments for
     `uptime-kuma` (already on its image-fixed ID).
   - [ ] Phase 2 — household/tools already non-root: `diurnal` stack, `sonarqube` stack, `whisper`,
@@ -86,11 +86,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   *client's* key set (for `private_key_jwt` or signed request objects), not the provider's. Pointing it at
   `https://auth.<domain>/jwks.json` on every client is copy-paste — harmless in practice, but it makes the
   config read as if something is configured that is not.
-- [ ] **`read_only: true` is missing from most services.** Of the stateless services, traefik-kop, Apprise and Whisper
-  have it (2026-12-23), and FlareSolverr can't (comment in `compose/prowlarr.yml`). So do every `*-db`/`*-cache`
-  service and `traefik-provider` (2026-12-23), apart from Authelia's and Jellystat's (to be removed); `reitti-tile-cache`
-  can't. Left: the Authelia stack. `authelia`, `authelia-db` and `authelia-cache` use `environment:` Compose secrets, which Compose refuses on a `read_only`
-  service, so their secrets move to `file:` sources first (`.claude/reference/secrets-and-env.md`).
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
   in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`.
   Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass

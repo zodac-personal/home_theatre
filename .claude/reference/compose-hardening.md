@@ -82,7 +82,7 @@ Rules:
 | `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                         |
 | **2000–2099** | **Platform**                                                                      |                                              |
 | `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                         |
-| `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | planned                                      |
+| `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | done                                         |
 | `2002`        | `lldap`, `lldap-db`                                                               | planned                                      |
 | `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | planned                                      |
 | `2004`        | `traefik-kop`                                                                     | planned                                      |
@@ -191,14 +191,17 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 `read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), every socket proxy, Speedtest
 Watcher, Apprise, Whisper, `traefik-provider`, the whole Tracearr stack (`tracearr` only writes its backup and
-poster-cache volumes), and every `*-db`/`*-cache` service apart from Authelia's and Jellystat's (PostgreSQL and Valkey
-only write their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on
+poster-cache volumes), the whole Authelia stack, and every `*-db`/`*-cache` service apart from Jellystat's (PostgreSQL
+and Valkey only write their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on
 `/var/run/postgresql` for its socket and lock file: with `uid=`/`gid=` set to its `user:` when it runs non-root (as
-`romm-db`), or plain when its entrypoint starts as root and re-owns it (`reitti-db`). Authelia is the next candidate in
-`.claude/SECURITY_TODO.md`.
+`romm-db`), or plain when its entrypoint starts as root and re-owns it (`reitti-db`). A `read_only` service takes its
+secrets as `file:` sources only (`secrets-and-env.md`).
 
 It works well for any stateless service: if you're adding one, set it there rather than waiting for a follow-up pass.
 Test it first: run the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real
 workload (for a database: a fresh init, a write, a restart), and check `docker diff` shows nothing outside its mounts.
 Not every image can take it, and those keep a comment with the reason beside their config: FlareSolverr patches its
-bundled chromedriver in place at every start, and `reitti-tile-cache` writes its nginx config at every start.
+bundled chromedriver in place at every start, and `reitti-tile-cache` writes its nginx config at every start. A
+failed startup may not name the path: Authelia only logged "Errors occurred performing startup checks" when it couldn't
+write `/app/.healthcheck.env` (fixed with its documented `server.disable_healthcheck` and a compose healthcheck), so
+run the image writable once and read `docker diff`.

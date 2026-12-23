@@ -109,7 +109,11 @@ Notes from past review findings, worth checking against when writing a new rule:
   forward-auth `qbittorrent`, `torrent`, `lidarr`, `readarr`, `prowlarr`, `bazarr`, `dispatcharr` and `stat` hosts.
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
-  matches): on the whole host for both qBittorrents, on `/api` only for the three *arrs. Deliberately left at
+  matches): on the whole host for both qBittorrents, on `/api` only for the three *arrs. Kept by `user:`, not by an
+  LDAP group such as `admin_service_accounts` (owner, 2026-12-24): with a group, anyone who can edit LLDAP groups could
+  put an account on `one_factor` without a change in git, and one group would give every service account the same
+  hosts. If more service accounts arrive, add a `user:` line per account to the rules it needs; switch to groups, one
+  per app (e.g. `qbittorrent_service_accounts`), only once listing users gets unwieldy. Deliberately left at
   `one_factor`: Linkwarden (no admin role to protect) and Navidrome's `music` host (owner, 2026-12-24; SECURITY_TODO
   accepted risk 28). Bazarr's `/api` bypass still skips Authelia altogether (#9), so `two_factor` there covers only
   its UI.

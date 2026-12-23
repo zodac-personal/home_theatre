@@ -106,6 +106,7 @@ services:
         max-file: "3"
     networks:
       - bazarr
+    read_only: true  # Only writes are the model, font and matplotlib caches (/.cache, /.config volumes) and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

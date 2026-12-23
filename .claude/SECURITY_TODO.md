@@ -86,8 +86,9 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   *client's* key set (for `private_key_jwt` or signed request objects), not the provider's. Pointing it at
   `https://auth.<domain>/jwks.json` on every client is copy-paste — harmless in practice, but it makes the
   config read as if something is configured that is not.
-- [ ] **`read_only: true` is missing from most services.** The stateless services (traefik-kop, authelia, apprise,
-  whisper, flaresolverr) are the easy wins. `romm-db` and `romm-cache` show the pattern for the other
+- [ ] **`read_only: true` is missing from most services.** Of the stateless services, traefik-kop, Apprise and Whisper
+  have it (2026-12-23), and FlareSolverr can't (comment in `compose/prowlarr.yml`); Authelia is left. `romm-db` and
+  `romm-cache` show the pattern for the other
   `*-db`/`*-cache` services (see "Read-only root filesystem" in `.claude/reference/compose-hardening.md`). Authelia,
   `authelia-db` and `authelia-cache` use `environment:` Compose secrets, which Compose refuses on a `read_only`
   service, so their secrets move to `file:` sources first (`.claude/reference/secrets-and-env.md`).

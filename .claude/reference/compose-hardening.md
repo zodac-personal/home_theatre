@@ -189,10 +189,13 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 ## Read-only root filesystem
 
-`read_only: true` is used on LLDAP, Traefik (SER), Dozzle (hub + agents), every socket proxy, Speedtest Watcher, and
+`read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), every socket proxy, Speedtest
+Watcher, Apprise, Whisper, and
 RomM's database and cache (`romm-db`, `romm-cache`: PostgreSQL and Valkey only write their data volume, the socket tmpfs
 and `/tmp`) and Dispatcharr's (`dispatcharr-db`, `dispatcharr-cache`, same reason), and the whole Tracearr stack
 (`tracearr` only writes its backup and poster-cache volumes) so far,
-and works well for any stateless service (Traefik-kop, Authelia, Apprise, Whisper, FlareSolverr are flagged as easy
-candidates in `.claude/SECURITY_TODO.md`). If you're adding a new stateless service, consider setting it there rather
-than waiting for a follow-up pass.
+and works well for any stateless service (Authelia is the next candidate in `.claude/SECURITY_TODO.md`). If you're
+adding a new stateless service, consider setting it there rather than waiting for a follow-up pass. Test it first: run
+the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real workload, and check
+`docker diff` shows nothing outside its mounts. Not every image can take it: FlareSolverr patches its bundled
+chromedriver in place at every start, so it stays writable (reason beside its config).

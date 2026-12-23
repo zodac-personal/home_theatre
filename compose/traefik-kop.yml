@@ -54,6 +54,7 @@ services:
     networks:
       - traefik-kop  # Needs egress, to reach traefik-provider on SER
       - traefik-kop-socket-proxy
+    read_only: true  # Writes nothing locally: reads the Docker API and its TLS files, and sends routes to traefik-provider
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

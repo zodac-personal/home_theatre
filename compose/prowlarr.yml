@@ -106,6 +106,8 @@ services:
         max-file: "3"
     networks:
       - prowlarr
+    # No read_only: its undetected-chromedriver patches /app/chromedriver (a path FlareSolverr hard-codes) in place at
+    # every start, and Chromium writes under /app (checked on v3.5.2). Working round it would mean a bespoke writable copy
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

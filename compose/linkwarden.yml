@@ -9,6 +9,10 @@ networks:
 
 services:
 
+  # TODO: Replace this, having some issues:
+    # 1) It is meant to archive webpages as PDF/images, but that doesn't seem to be working cleanly
+    # 2) No multiple OIDC groups (admin vs users)
+    # 3) Slow to load generally, for a bookmark manager. I expect something more lightweight
   # Bookmark Manager
   linkwarden:
     image: ghcr.io/linkwarden/linkwarden:v2.17.0  # https://github.com/linkwarden/linkwarden/releases

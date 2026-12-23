@@ -516,7 +516,6 @@ identity_providers:
         client_id: '7sVXYwkuBWJ6iDtXlaDPf2R95d2cINSo6T1BIy9f'
         client_secret: '$pbkdf2-sha512$310000$8FrbVHuz2U1wejjAFqvrPg$CdYeXwNDmTa9S9857nQCbWYRNQyKIu.VImcNUmO6qH0/TYRzlr85t6E7QTJVmK9fNjO9ZlPshit3Vc7CAK.Qfw'
         authorization_policy: 'audiobookshelf'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Web and mobile flows always send PKCE (S256); the mobile apps must supply their own challenge
         require_pkce: 'true'
@@ -541,7 +540,6 @@ identity_providers:
         client_id: '1l1SLGQp6h0QeqvEO9IerJXhyo99KSqLTRBn0clz'
         client_secret: '$pbkdf2-sha512$310000$BeYBOYmVe/MvWxI1/.SRfw$uU8VYu5.NTpjbZ9jUQCdQFLaHJJZ/iMZ1WZU8oAU720rIpXpQaLDjS2auJGjz5GJN5vCE7wDGHRPsrLEpoaOSw'
         authorization_policy: 'reitti'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Reitti's Spring Security client only sends PKCE for public clients (it never sets requireProofKey)
         require_pkce: 'false'
@@ -563,7 +561,6 @@ identity_providers:
         client_id: 'XWHZppH34u95U2pJmTsDkQwrU5g8824h9PHICa9g'
         client_secret: '$pbkdf2-sha512$310000$qAmmI2bjStxuvvx0jkskWw$Nnqj2VcIhpKVRYvVmppKD4c4Zvv5DfJRj2jbv4M2Cdy8rynGcEco5LjlcVCkXnJUgTeIBhNCVsTBVB3xSkojZw'
         authorization_policy: 'homarr'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         grant_types:
           - 'authorization_code'
@@ -587,7 +584,6 @@ identity_providers:
         client_id: 'u374KYw4BGQjhq0CBPqKOnpq9R7fdbbkopOUowaM'
         client_secret: '$pbkdf2-sha512$310000$9wMIGXvYLKwutM3zM56Xog$QgMeRz9S5RNK0nvELftjvSaDt9.ps2iXLnGwYXqO6MfmNrzATXzPTWijIzueYqbTDf9Qk1hMk5zCi.QhWCZXCw'
         authorization_policy: 'homebox'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Homebox always sends PKCE (S256)
         require_pkce: 'true'
@@ -609,7 +605,6 @@ identity_providers:
         client_id: 'EgSJT2zMVkpa0w8p13yCnaSYKU6oAaZ8U5ptwzsl'
         client_secret: '$pbkdf2-sha512$310000$aiToguWpH15R2gblMBubvA$i9RGmYQPo2ywXX.O6OdjY871IInXIeplPflAOor3HBfrO10MtIZQfJE82KwJwqG.nheL1.4dGp7VXeW7t/Pubg'
         authorization_policy: 'linkwarden'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Linkwarden's OIDC provider hard-codes checks: ['pkce', 'state']
         require_pkce: 'true'
@@ -632,7 +627,6 @@ identity_providers:
         client_id: 'wmi4ibqCHsU5vOWQcb0FqqA8rG8RXuSk4yesFFHk'
         client_secret: '$pbkdf2-sha512$310000$KtoKEF/Vp.7YF/cRnSu3oQ$Ujvhy1nPPfiqiRQOvuk98qfASvu0K3F7lbzi9TA7jOew3b4RVG5PbKMIyfLw6drIe3cjNNwfdZG13I3rhAv3cA'
         authorization_policy: 'sonarqube'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # The sonar-auth-oidc plugin doesn't send PKCE
         require_pkce: 'false'
@@ -654,7 +648,6 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$TcUzDo4VtRqBdmQTRFgdtQ$7e2S3rKFKoNi8yiZHMn9YgK/hmUSr/EOcEiQkc8ZSqoECZIE.vGLg7OwRW9OHhSpYA1yransdsHApiAF5Xa53w'
         authorization_policy: 'romm'
         claims_policy: 'romm'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # RomM always sends PKCE (S256)
         require_pkce: 'true'
@@ -676,7 +669,6 @@ identity_providers:
         client_id: 'wiVnb3bpNGXQrKLXksSMN5yxGUOW2NLmByxEQGAE'
         client_secret: '$pbkdf2-sha512$310000$yVXlfilW/SkHhsalGkF6qg$k/rwRboud/PRBNNn4Rpx3PkSvTwunaz7D4NQo8rWBT.yemP70UdKE51imMjm9GLYDtxV/aax4ANA3nKZvadoYA'
         authorization_policy: 'tandoor'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Needs "OAUTH_PKCE_ENABLED": true in SOCIALACCOUNT_PROVIDERS (compose/tandoor.yml): django-allauth defaults it to off
         require_pkce: 'true'
@@ -698,7 +690,6 @@ identity_providers:
         client_id: 'aF3w7bmBPDYUI6UJVLATZF0n3H2eEZtD0hKEZIvd'
         client_secret: '$pbkdf2-sha512$310000$PZDDO2zJWpNqxsXv5VtJdw$NAZnAkjuvKJUy/8ndzjQgqbqNyWMq5HJCxTHxTzYHuBU/EL.8r6zh7z8qUrUuGiU39IFayHbfj5DPcu74zQqHQ'
         authorization_policy: 'synology'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Synology doesn't document PKCE support for DSM's SSO client
         require_pkce: 'false'
@@ -721,7 +712,6 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$mVqpoHnMJ3Xdaymu6SP0fA$xp4DCry7VWou.S7JXks5Ok6L6Jf/d70pNQ7Dq07KzBTt7RRb2uvcDQJUuRPAKufrQPk.UUsEUBhZbdWYnGqDrg'
         authorization_policy: 'ottrbox'
         claims_policy: 'ottrbox'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Ottrbox (a Pingvin Share fork) doesn't send PKCE: its OIDC provider sends only state and nonce
         require_pkce: 'false'
@@ -744,7 +734,6 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$RKqYqNAfZ33BqN7o1GbE/Q$bD77AIoqW6JDzEOCir/hUzyk8uH0gzJ7e/FR1HveSye24nNzx7mlOucDysYnsO.Xasvkr3K.igNLLaWwpJYzAg'
         authorization_policy: 'diurnal'
         claims_policy: 'diurnal'
-        jwks_uri: 'https://auth.{{ env "DOMAIN_NAME" }}/jwks.json'
         public: 'false'
         # Diurnal sends PKCE unless OIDC_PKCE_ENABLED=false (default true)
         require_pkce: 'true'

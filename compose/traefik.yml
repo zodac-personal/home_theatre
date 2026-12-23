@@ -188,6 +188,7 @@ services:
       # Only the mutual TLS port (see 'command' above), bound to the LAN IP rather than 0.0.0.0: traefik-kop on the
       # main host writes to it remotely, so it cannot be container-only. The plain 6379 stays unpublished.
       - "${REVERSE_PROXY_HOST_IP}:6380:6380"
+    read_only: true  # Only writes are /data (volume) and its generated config in /tmp
     restart: unless-stopped
     secrets:
       - traefik_provider_password

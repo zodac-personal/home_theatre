@@ -119,6 +119,7 @@ services:
         max-file: "3"
     networks:
       - linkwarden-internal
+    read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

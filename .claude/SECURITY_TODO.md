@@ -87,10 +87,9 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   `https://auth.<domain>/jwks.json` on every client is copy-paste — harmless in practice, but it makes the
   config read as if something is configured that is not.
 - [ ] **`read_only: true` is missing from most services.** Of the stateless services, traefik-kop, Apprise and Whisper
-  have it (2026-12-23), and FlareSolverr can't (comment in `compose/prowlarr.yml`); Authelia is left. `romm-db` and
-  `romm-cache` show the pattern for the other
-  `*-db`/`*-cache` services (see "Read-only root filesystem" in `.claude/reference/compose-hardening.md`). Authelia,
-  `authelia-db` and `authelia-cache` use `environment:` Compose secrets, which Compose refuses on a `read_only`
+  have it (2026-12-23), and FlareSolverr can't (comment in `compose/prowlarr.yml`). So do every `*-db`/`*-cache`
+  service and `traefik-provider` (2026-12-23), apart from Authelia's and Jellystat's (to be removed); `reitti-tile-cache`
+  can't. Left: the Authelia stack. `authelia`, `authelia-db` and `authelia-cache` use `environment:` Compose secrets, which Compose refuses on a `read_only`
   service, so their secrets move to `file:` sources first (`.claude/reference/secrets-and-env.md`).
 - [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
   in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`.

@@ -8,6 +8,10 @@ service does today; known exceptions are called out per-bullet below rather than
 baseline for anything new regardless — a new service that's missing several of these is the fastest way to
 add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
 
+CI checks the checklist below on every push (`.github/scripts/check_compose_baseline.py`, see
+[`ci-and-linting.md`](ci-and-linting.md)). A service that genuinely can't meet a check goes in that script's
+`EXCEPTIONS` with its reason, matching the comment beside its config.
+
 ## The checklist
 
 - **Pin the image** to an exact version (never `latest`), with a comment linking to its release notes:
@@ -48,8 +52,9 @@ add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
   check in Compose; override it only when it doesn't fit the service as deployed here (a changed port, no egress,
   a missing tool). Check a new image with `docker image inspect --format '{{json .Config.Healthcheck}}' <image>`,
   and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
-  2026-12-20 these rely on their image's check: `authelia`, `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`,
-  `jellystat`, `linkwarden`, `lldap`, `ottrbox`, `reitti-tile-cache`, `uptime-kuma`. `lldap`'s
+  2026-12-24 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
+  `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `jellystat`, `linkwarden`, `lldap`, `ottrbox`,
+  `reitti-tile-cache`, `uptime-kuma`. `lldap`'s
   matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
   becomes "healthy", so its dependants never start).
 

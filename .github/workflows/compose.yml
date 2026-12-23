@@ -1,0 +1,39 @@
+name: Compose CI
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.github/scripts/check_compose_baseline.py'
+      - '.github/workflows/compose.yml'
+      - 'compose/**'
+      - 'docker-compose*.yml'
+      - 'env/**/*.template'
+
+jobs:
+  validate:
+    name: Compose Validation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The real env files are gitignored, and Compose needs every env_file the root files include
+      - name: Copy env templates to their real names
+        run: |
+          find env -name '*.template' -print0 | while IFS= read -r -d '' template; do
+            cp "${template}" "${template%.template}"
+          done
+
+      - name: Validate compose files
+        run: |
+          for compose_file in docker-compose.yml docker-compose-ser.yml docker-compose-oracle.yml; do
+            echo "Validating ${compose_file}"
+            docker compose -f "${compose_file}" config -q
+          done
+
+      - name: Check services against the hardening baseline
+        run: python3 .github/scripts/check_compose_baseline.py

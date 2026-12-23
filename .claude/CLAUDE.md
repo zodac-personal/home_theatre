@@ -57,6 +57,12 @@ DB/cache tiers, TLS 1.3 + Cloudflare Authenticated Origin Pulls.
 [`ipv6.md`](ipv6.md) is the (not yet started) phased plan for moving public ingress to IPv6 so the static IPv4
 can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBittorrent connectability.
 
+## Main gateway plan
+
+[`main-gateway.md`](main-gateway.md) is the (not yet started) plan to close SECURITY_TODO #12 and #13: an mTLS gateway on
+Main in place of the ports published for Traefik on SER. Load it before touching those ports, traefik-kop's backend URLs
+or the apps' trusted-proxy IPs.
+
 ## Network scanner idea
 
 [`network-scanner.md`](network-scanner.md) records why NetAlertX was removed and the (not started) idea of forking

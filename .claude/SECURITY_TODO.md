@@ -71,14 +71,19 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
+- [ ] **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20, reopened 2026-12-24).**
+  Lidarr, Readarr and Prowlarr have `AuthenticationMethod` `External` and Bazarr has `auth.type: null`, and each
+  publishes its port on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr `4009`, Prowlarr `4016`) so Traefik on
+  SER can reach it through traefik-kop. So any LAN device, any container on Main or SER, or a malicious web page in a LAN
+  browser (DNS rebinding) gets full control with no login. The API key is no barrier: Lidarr's `/initialize.json` and
+  Bazarr's home page hand it out to anyone (checked 2026-12-24). The router forwards none of these ports. Reopened
+  because #13 has the same cause: fix both with the plan in [`main-gateway.md`](main-gateway.md) (not started).
 - [ ] **13. Anything on SER can sign in as any user of three apps on Main (2026-12-18).** Navidrome
   (`ND_EXTAUTH_TRUSTEDSOURCES`) and Dispatcharr (`DISPATCHARR_TRUSTED_PROXIES`) accept a `Remote-User` header from
-  `${REVERSE_PROXY_HOST_IP}`, and qBittorrent skips its own login for that IP (README "qBittorrent" already notes this
-  one). Every container on SER reaches Main with SER's IP, not only Traefik, so one compromised internet-facing app there
-  (Homarr, Apprise, ...) can send `Remote-User: <admin>` straight to `<main-ip>:4003` and be that user. A firewall
-  allowing only SER's IP wouldn't help either (and is declined, item 12), as the traffic does come from SER. A real fix
-  gives Traefik a source IP of its own (a dedicated address on SER with an SNAT rule for Traefik's network, or macvlan)
-  and trusts only that; otherwise move this to Accepted risks.
+  `${REVERSE_PROXY_HOST_IP}`, and both qBittorrents skip their own login for that IP (README "qBittorrent"). Every
+  container on SER reaches Main with SER's IP, not only Traefik, so one compromised internet-facing app there (Homarr,
+  Apprise, ...) can send `Remote-User: <admin>` straight to `<main-ip>:4003` and be that user. Planned fix, shared with
+  #12: [`main-gateway.md`](main-gateway.md) (not started; owner 2026-12-24: plan only for now).
 - [ ] **14. Basic auth is accepted on every forward-auth host (2026-12-18).** Authelia's default `forward-auth` endpoint
   takes `Authorization: Basic` for any LDAP user, so a leaked password works without a browser against the Traefik
   dashboard, Dispatcharr and every other gated host, not just qBittorrent. Authelia's documented fix
@@ -169,15 +174,6 @@ Decided by the owner; revisit only if the stated condition changes.
   reaches `lldap-internal`, and anyone able to read LLDAP's environment already controls LLDAP and its database. Other
   stacks' DB passwords are the same, and move to files as they're touched. Revisit if the database is ever reachable
   from anything else.
-- **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20).** Lidarr, Readarr and
-  Prowlarr have `AuthenticationMethod` `External` and Bazarr has `auth.type: null`. Each publishes its por
-  on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr
-  `4009`, Prowlarr `4016`; also Navidrome `4003`, Dispatcharr `9191`, qBittorrent `9000`) so Traefik on
-  SER can reach it through traefik-kop, so any LAN device, any container on Main or SER, or a malicious web page in a
-  LAN browser (DNS rebinding) gets full control with no login. The router forwards none of these ports. The only fix
-  short of moving Traefik onto Main is a host firewall rule (`DOCKER-USER`), and the owner will not add host firewall
-  rules for any item. Revisit if these apps get a login of their own, or Traefik
-  moves to the same host.
 - **9. Radarr's and Sonarr's public APIs need only the API key (2026-12-23).** They use app-native OIDC behind
   `no-forward-auth@file`, which protects only the UI, so anyone holding an app's API key has full control of it from the
   internet. Without the key, API, artwork and calendar requests are refused (checked on Radarr 7.1.2 and Sonarr 5.0.0, in

@@ -45,21 +45,26 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs
-    group-writable + setgid (host commands above a new `env/base.env.template` variable for it); then the media apps
-    already non-root: `navidrome`, `audiobookshelf`, `unpackerr`, `recyclarr`,
-    `doplarr`, `filebrowser`, `ottrbox`. (`romm` is on `2215` without the media group: it only reads the ROM
-    library and writes its own saves dir; revisit if anything else ever writes there. The `tracearr` stack took `2216` on
-    2026-12-18, also without the media group: it only talks to Emby's API. `jellystat` runs alongside it on the shared
-    ID until it's removed, so it isn't worth migrating.)
-    (`unpackerr` creates extracted dirs/files as 755/644 by default, so it also needs group-writable modes,
-    `UN_DIR_MODE`/`UN_FILE_MODE` (confirm names in its docs), for the *arrs to move/delete what it extracts.)
+  - [ ] Phase 3 — the media apps already non-root, on their own IDs in compose (2026-12-24): `navidrome`,
+    `audiobookshelf`, `unpackerr`, `recyclarr`, `doplarr`, `filebrowser`, `ottrbox`. **Left: on Main, run the host
+    commands above each one's `user:` line, then check each works** (Navidrome scans, AudiobookShelf plays, Unpackerr
+    extracts a download that the *arr then imports, Recyclarr syncs, Doplarr answers a request, FileBrowser uploads to
+    `shared`, Ottrbox uploads). No media group: the NAS maps every NFS user to its admin (#27), so it'd do nothing.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,
     `prowlarr`), `emby` (root with only its own login), `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses them.
 
+- [ ] **27. Every container can read and write all NAS data (found 2026-12-24).** The Synology's NFS export to Main
+  maps every user to the NAS admin: a write from any UID (checked as `2999`) lands as `1024:100` with mode `777`, and
+  root on Main can't `chown` there. So per-app UIDs give no isolation on the NAS: any container with a read-write NAS
+  mount can change or delete anything under it, and Unix permissions inside the share can't narrow that. The bind
+  mounts themselves (and `:ro`) are the only boundary today; Main has the NAS as one NFS mount, so that boundary is
+  all there is. The fix is DSM's "No mapping" (or per-share squash), then real ownership on the NAS,
+  done in DSM as `chown` is refused from Main, plus the media group `3000` (`group_add`, group-writable, setgid) per
+  the plan in `.claude/reference/compose-hardening.md`. That touches every app on Main, including the phase 4
+  linuxserver ones still on `1000`, so weigh it alongside phase 4 rather than before it.
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over

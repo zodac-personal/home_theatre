@@ -74,7 +74,14 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2212 (same on every host, no host account). NAS paths need no setup: the NAS maps every NFS user
+    # to its admin account, so the UID makes no difference there (SECURITY_TODO #27).
+    # Host setup, from the repo root on Main:
+    #   One-off, with navidrome stopped:
+    #     docker compose stop navidrome
+    #     sudo chown -R 2212:2212 storage/navidrome
+    #     docker compose up -d navidrome
+    user: "2212:2212"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

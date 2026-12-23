@@ -72,7 +72,11 @@ Rules:
   credentials anyway). Postgres (`999` today) and Valkey accept any UID, so they follow their app.
 - **Image-fixed IDs win** where the image genuinely requires one — document why above `user:`.
 - **Shared data** (media libraries, downloads, documents) is reached through one shared **media group, GID
-  `3000`**, via `group_add`, with group-writable, setgid directories — never by sharing a UID.
+  `3000`**, via `group_add`, with group-writable, setgid directories — never by sharing a UID. **Not in use
+  (2026-12-24):** all of that data is on the NAS, whose NFS export maps every user to the NAS admin (`1024:100`,
+  mode `777`), so whatever the UID, a container can read and write all of it, and root on Main can't `chown` there.
+  The group only becomes useful if the export moves to "No mapping" (SECURITY_TODO #27). Until then, a service
+  touching NAS data needs no `group_add` and no host setup for it.
 - **Host commands live above the service's `user:` line** (or above the `env/*.env.template` variable they relate
   to, for host-wide setup like the media group) — never in a separate doc. Each block says which host, that it
   runs from the repo root, and when it must be re-run.
@@ -106,26 +110,26 @@ Rules:
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                        |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
-| `2106`        | `filebrowser` (+ media group for documents)                                       | planned                                      |
-| `2107`        | `ottrbox` (+ media group if the FTP dir is shared)                                | planned                                      |
+| `2106`        | `filebrowser`                                                                     | host setup pending (Main)                    |
+| `2107`        | `ottrbox`                                                                         | host setup pending (Main)                    |
 | `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done                                         |
 | `2109`        | `whisper`                                                                         | done                                         |
 | `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
-| **2200–2299** | **Media** (all with `group_add: 3000` where they touch shared data)               |                                              |
+| **2200–2299** | **Media** (`group_add: 3000` once the NAS export allows it, #27)                |                                              |
 | `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
 | `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`                                 | needs research (linuxserver / PUID env)      |
 | `2207`        | `prowlarr`                                                                        | needs research (linuxserver)                 |
-| `2208`        | `unpackerr`                                                                       | planned                                      |
-| `2209`        | `recyclarr`                                                                       | planned                                      |
-| `2210`        | `doplarr`                                                                         | planned                                      |
+| `2208`        | `unpackerr`                                                                       | host setup pending (Main)                    |
+| `2209`        | `recyclarr`                                                                       | host setup pending (Main)                    |
+| `2210`        | `doplarr`                                                                         | host setup pending (Main)                    |
 | `2211`        | `emby`                                                                            | needs research (UID/GID env + chown caps)    |
-| `2212`        | `navidrome`                                                                       | planned                                      |
-| `2213`        | `audiobookshelf`                                                                  | planned                                      |
+| `2212`        | `navidrome`                                                                       | host setup pending (Main)                    |
+| `2213`        | `audiobookshelf`                                                                  | host setup pending (Main)                    |
 | `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)        |
 | `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                         |
 | `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache` (`jellystat` stays on the old ID)     | done                                         |
 | `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                         |
-| `3000`        | Shared **media group** (GID only)                                                 | planned                                      |
+| `3000`        | Shared **media group** (GID only)                                                 | unused while NAS maps all users (#27)        |
 
 ## Networking
 

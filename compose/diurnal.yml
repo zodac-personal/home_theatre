@@ -22,7 +22,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"  # Peaked at ~31% of one core in use (2026-12-24)
+          cpus: "1"
           memory: "2G"
           pids: "256"
     memswap_limit: "2G"

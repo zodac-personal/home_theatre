@@ -5,8 +5,6 @@ services:
     image: ghcr.io/activexray/doplarr_rs:v4.7.0  # https://github.com/activexray/doplarr_rs/releases
     container_name: doplarr
     hostname: doplarr
-    cap_add:
-      - CHOWN
     cap_drop:
       - ALL
     depends_on:
@@ -38,7 +36,14 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2210 (same on every host, no host account).
+    # Host setup, from the repo root on Main:
+    #   One-off, with doplarr stopped:
+    #     docker compose stop doplarr
+    #     sudo chown -R 2210:2210 storage/doplarr
+    #     sudo chmod 600 storage/doplarr/config.toml  # Holds the Discord token and *arr API keys
+    #     docker compose up -d doplarr
+    user: "2210:2210"
     volumes:
       # Persistent volumes
       - ../storage/doplarr/config.toml:/config.toml:ro

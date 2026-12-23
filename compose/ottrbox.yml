@@ -21,8 +21,6 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
       # Authentication config
       TRUST_PROXY: true
       # Frontend config
@@ -52,7 +50,15 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2107 (same on every host, no host account). NAS paths need no setup: the NAS maps every NFS user
+    # to its admin account, so the UID makes no difference there (SECURITY_TODO #27).
+    # No PUID/PGID env: the entrypoint (create-user.sh) only reads them, and chowns, when it starts as root.
+    # Host setup, from the repo root on Main:
+    #   One-off, with ottrbox stopped:
+    #     docker compose stop ottrbox
+    #     sudo chown -R 2107:2107 storage/ottrbox
+    #     docker compose up -d ottrbox
+    user: "2107:2107"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

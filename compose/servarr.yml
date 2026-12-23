@@ -212,7 +212,13 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2209 (same on every host, no host account).
+    # Host setup, from the repo root on Main:
+    #   One-off, with recyclarr stopped:
+    #     docker compose stop recyclarr
+    #     sudo chown -R 2209:2209 storage/recyclarr
+    #     docker compose up -d recyclarr
+    user: "2209:2209"
     volumes:
       # Volume mounts from host system
       - "../docker/recyclarr/config/recyclarr.yml:/config/recyclarr.yml:ro"
@@ -430,7 +436,14 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2208 (same on every host, no host account). NAS paths need no setup: the NAS maps every NFS user
+    # to its admin account, so the UID makes no difference there (SECURITY_TODO #27).
+    # Host setup, from the repo root on Main:
+    #   One-off, with unpackerr stopped:
+    #     docker compose stop unpackerr
+    #     sudo chown -R 2208:2208 storage/unpackerr
+    #     docker compose up -d unpackerr
+    user: "2208:2208"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

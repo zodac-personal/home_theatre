@@ -46,6 +46,10 @@ services:
       OIDC_CLIENT_SECRET: "${REITTI_OIDC_CLIENT_SECRET:?[reitti] OIDC client secret missing}"
       OIDC_ISSUER_URI: "${REITTI_OIDC_ISSUER_URI:?[reitti] OIDC issuer URI missing}"
       OIDC_SCOPE: "openid,profile"
+      # SSO only, so Authelia's second factor can't be skipped with a Reitti password (also clears stored passwords).
+      # API tokens (OwnTracks etc.) are unaffected. There is no auto-redirect option: the login page shows only the
+      # Authelia button
+      DISABLE_LOCAL_LOGIN: "true"
       # Cache config
       REDIS_HOST: reitti-cache
       REDIS_PORT: 6379

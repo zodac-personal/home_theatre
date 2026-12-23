@@ -112,7 +112,7 @@ access_control:
       methods:
         - 'POST'
     - domain: 'apprise.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:apprise_admins" ]
     # Dash
@@ -124,7 +124,7 @@ access_control:
       methods:
         - 'GET'
     - domain: 'dash.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:dash_admins" ]
     # Traefik (/ping has its own router without forward-auth, in compose/traefik.yml)
@@ -135,7 +135,7 @@ access_control:
       methods:
         - 'GET'
     - domain: 'traefik.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:traefik_admins" ]
     # Jellystat
@@ -353,9 +353,11 @@ identity_providers:
       reitti:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:reitti_admins" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:reitti_users" ]
       romm:
         default_policy: 'deny'
@@ -398,9 +400,11 @@ identity_providers:
       diurnal:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:diurnal_admins" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:diurnal_users" ]
       # 'filebrowser_admins' matches first, so only admins need the second factor. Public shares never reach Authelia
       filebrowser:
@@ -434,7 +438,7 @@ identity_providers:
       tracearr:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:tracearr_admins" ]
       # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user. Second factor

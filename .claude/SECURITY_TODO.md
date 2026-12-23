@@ -95,9 +95,9 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   `torrent-router` routers and the `lidarr`, `readarr` and `prowlarr` ones (item 9), and restrict the default
   `forward-auth` endpoint to `CookieSession`.
 - [ ] **17. Admin panels behind forward-auth accept a password alone (2026-12-19).** Radarr, Sonarr and the OIDC
-  `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `traefik`, `qbittorrent`, `dash`,
-  `apprise` (admins), the Lidarr, Readarr, Bazarr, and Prowlarr UIs, `dispatcharr`, `music` (Navidrome admins)
-  and `stat` (Jellystat). qBittorrent's "run external program on completion" is code execution in its container, and
+  `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `qbittorrent`, the Lidarr,
+  Readarr, Bazarr, and Prowlarr UIs, `dispatcharr`, `music` (Navidrome admins) and `stat` (Jellystat). (`traefik`, `dash`
+  and `apprise` moved to `two_factor` on 2026-12-24.) qBittorrent's "run external program on completion" is code execution in its container, and
   Prowlarr holds the indexer credentials. Move them to `two_factor`. `torrent` stays `one_factor`, as nzb360's basic auth
   can't do a second factor (see item 14).
 - [ ] **18. Authelia has no `password_policy` (2026-12-19).** Password reset is on, so users can choose weak passwords.

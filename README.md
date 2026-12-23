@@ -10,11 +10,31 @@
 
 ### Main PC
 
+Runs most of the apps (`docker-compose.yml`). It has no Traefik of its own: `traefik-kop` publishes its containers' routes
+to the Traefik on the SER Max 5.
+
+- Media: Emby (with Dispatcharr), Navidrome, AudioBookShelf, RomM, Jellystat, Tracearr
+- Downloads: Sonarr, Radarr, Lidarr, Readarr, Prowlarr, Bazarr, qBittorrent (a container, plus one running natively),
+  Doplarr
+- Household: Tandoor, Homebox, Diurnal, Linkwarden, Reitti, FileBrowser, Ottrbox
+- Other: SonarQube, Dash, AutoKuma, a Dozzle agent
+
 ### SER Max 5
+
+The reverse proxy and identity host (`docker-compose-ser.yml`): Traefik and its Valkey provider, Authelia and LLDAP. It
+also runs Grafana, Dozzle, Homarr, Speedtest Watcher, Apprise, Dash (SER), AutoKuma and a Dozzle agent.
+
+### Oracle VPS
+
+A cloud VM outside the home network (`docker-compose-oracle.yml`), with its own Traefik, Uptime Kuma and a Dozzle agent.
+It hosts the status page, so that still works when the home connection or the SER Max 5 is down. For the same reason it
+doesn't use Authelia.
 
 ### Raspberry Pi
 
 ### Synology NAS
+
+Media and data storage, mounted on the Main PC over NFS. DSM signs in through Authelia (OIDC).
 
 ### Mobile Apps
 
@@ -27,51 +47,63 @@
 
 ## Authentication
 
-Where possible, we use an IdP ([Authelia](https://www.authelia.com/)) to secure the services.
+[Authelia](https://www.authelia.com/) is the IdP, with [LLDAP](https://github.com/lldap/lldap) as its user directory.
+Each app is limited to its own LLDAP groups, and any hostname Authelia has no rule for is denied. Apps use Authelia in
+one of three ways:
 
-The following services are integrated with the IdP, and their configuration is below.
+- **Forward-auth**: Traefik asks Authelia about every request, so you sign in on Authelia's page before the app loads.
+  Most of these apps have no login of their own. *Basic auth* means Authelia also hands the signed-in user to the app.
+- **OIDC**: the app signs you in through Authelia (a button, or a redirect straight there). Its own password login is
+  turned off, so Authelia's factors can't be skipped.
+- **None**: the app keeps its own login and isn't behind Authelia.
 
-TODO:
+**1FA** is a password only. **2FA** also needs a passkey or a TOTP code, which each user registers in Authelia's portal
+settings (after a one-time code sent by email). 2FA is for apps where a takeover would be costly (admin and
+infrastructure tools); 1FA everywhere else, so family members only need a password.
 
-### Basic Auth
+### Second Factor by App
 
-The following services forward username/password information from the user's group in the IdP to the service:
+- **2FA for everyone**: Apprise, Dash, Dozzle, Grafana, Homebox, Radarr, Sonarr, Synology DSM, Tracearr, Traefik
+  dashboard (SER)
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Ottrbox, Reitti
+- **1FA**: AudioBookShelf, Bazarr, Dispatcharr, Homarr, Jellystat, Lidarr, Linkwarden, Navidrome, Prowlarr, qBittorrent, Readarr,
+  RomM, SonarQube, Speedtest Watcher, Tandoor
+- **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
-- Dispatcharr (once **Reverse Proxy Auth** is turned on; see [Dispatcharr](#dispatcharr))
-- Navidrome
+### Authentication by App
 
-### OIDC
-
-The following services allow you to login/create an account using the IdP:
-
-- AudioBookShelf
-- Diurnal
-- Dozzle
-- FileBrowser
-- Grafana
-- Homarr
-- Linkwarden
-- Radarr (single user only)
-- RomM
-- SonarQube
-- Sonarr (single user only)
-- Speedtest Watcher
-- Tandoor
-- Tracearr
-
-### No Internal Auth
-
-The following services don't have any authentication of their own (or it is disabled), so the IdP is the only
-authentication:
-
-- Arrs
-    - Bazarr
-    - Lidarr
-    - Prowlarr
-    - Readarr
-- Jellystat
-- Traefik
-- Uptime-Kuma
+| App                        | Host       | Authelia                 | Factor                | Notes                                                                                                   |
+|----------------------------|------------|--------------------------|-----------------------|---------------------------------------------------------------------------------------------------------|
+| Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/*` is open, for the apps that send notifications                                          |
+| AudioBookShelf             | Main       | OIDC                     | 1FA                   |                                                                                                         |
+| Bazarr                     | Main       | Forward-auth             | 1FA                   | `/api` is open: only Bazarr's API key protects it                                                       |
+| Dash                       | Main + SER | Forward-auth             | 2FA                   | `/main/info` and `/ser/info` are open                                                                   |
+| Dispatcharr                | Main       | Forward-auth, basic auth | 1FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](#dispatcharr)                                      |
+| Diurnal                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
+| Dozzle                     | SER        | OIDC                     | 2FA                   |                                                                                                         |
+| Emby                       | Main       | None                     | -                     | Its own login only                                                                                      |
+| FileBrowser                | Main       | OIDC                     | Admins 2FA, users 1FA | Public shares don't go through Authelia                                                                 |
+| Grafana                    | SER        | OIDC                     | 2FA                   |                                                                                                         |
+| Homarr                     | SER        | OIDC                     | 1FA                   |                                                                                                         |
+| Homebox                    | Main       | OIDC                     | 2FA                   |                                                                                                         |
+| Jellystat                  | Main       | Forward-auth             | 1FA                   |                                                                                                         |
+| Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 1FA                   | `/api` also takes the `nzb360` account's basic auth; see [nzb360](#nzb360-and-homarr-with-the-arr-apps) |
+| Linkwarden                 | Main       | OIDC                     | 1FA                   |                                                                                                         |
+| LLDAP                      | SER        | None                     | -                     | Its own login only: Authelia needs LLDAP to sign anyone in                                              |
+| Navidrome                  | Main       | Forward-auth, basic auth | 1FA                   | The Subsonic API (`/rest/*`) is open, for apps, which use Navidrome's login                             |
+| Ottrbox                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
+| qBittorrent (both)         | Main       | Forward-auth             | 1FA                   | nzb360 signs in with basic auth, which can't do 2FA; see [qBittorrent](#qbittorrent)                    |
+| Radarr, Sonarr             | Main       | OIDC (a single user)     | 2FA                   | The API is protected by the app's API key                                                               |
+| Reitti                     | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off; API tokens (e.g. OwnTracks) still work                                              |
+| RomM                       | Main       | OIDC                     | 1FA                   |                                                                                                         |
+| SonarQube                  | Main       | OIDC                     | 1FA                   |                                                                                                         |
+| Speedtest Watcher          | SER        | OIDC                     | 1FA                   |                                                                                                         |
+| Synology DSM               | NAS        | OIDC                     | 2FA                   |                                                                                                         |
+| Tandoor                    | Main       | OIDC                     | 1FA                   |                                                                                                         |
+| Tracearr                   | Main       | OIDC                     | 2FA                   | Set to single sign-on only in its settings                                                              |
+| Traefik dashboard (SER)    | SER        | Forward-auth             | 2FA                   | `/ping` has its own router, without Authelia                                                            |
+| Traefik dashboard (Oracle) | Oracle     | None                     | -                     | No login at all                                                                                         |
+| Uptime Kuma                | Oracle     | None                     | -                     | Its own login only: it has to work when the SER Max 5 is down                                           |
 
 ----
 

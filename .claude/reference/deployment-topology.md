@@ -70,6 +70,6 @@ health/logs on Main before assuming the label is wrong.
   tooling for working on the repo, not part of the deployed stack; see `ai-sandbox/README.md`.
   `.github/scripts/update_dependency_versions.sh` bumps the sandbox's pins only — never `compose/`.
 
-For the actual service catalogue, auth-integration matrix (which services use OIDC vs basic-auth vs no
-internal auth), and backup/DB-upgrade runbooks, see `README.md` — this doc is about structure, not the
+For the actual service catalogue, auth-integration tables (forward-auth / OIDC / none, and 1FA vs
+2FA, per app), and backup/DB-upgrade runbooks, see `README.md` — this doc is about structure, not the
 service list.

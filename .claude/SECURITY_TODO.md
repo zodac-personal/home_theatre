@@ -96,11 +96,6 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
     `traefik` was force-recreated. Valkey runs without `notify-keyspace-events`, which Traefik's Redis provider may rely on
     to watch for changes (unverified). Until it's understood, recreate `traefik` on SER after any label change on Main
     and check the router in the dashboard.
-- [ ] **25. Emby transcodes on the CPU.** `compose/emby.yml` passes Main's `/dev/dri` with `GIDLIST` `44,105`
-  (2026-12-24), and its transcode temp is on Main's disk (`storage/emby/config/transcoding-temp`), so no tmpfs counts
-  against its memory limit. Left on Main: recreate `emby`, check the newest `config/logs/hardware_detection-*.txt` opens
-  `/dev/dri/renderD128` and lists VA-API codecs, turn hardware acceleration on in Settings > Transcoding (Premiere),
-  and watch a transcode's CPU use. Then remove this item.
 - [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** Once the containers on all three
   hosts have been running for a few days, go through each container's logs in Dozzle (every container on all three
   hosts; Loki in Grafana only has Traefik's access log and Authelia's logs) for warnings, errors and anything odd, and

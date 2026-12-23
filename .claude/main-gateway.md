@@ -1,6 +1,6 @@
-# Main gateway plan (SECURITY_TODO #12 and #13)
+# Main gateway plan (SECURITY_TODO #13)
 
-Load this when: working on SECURITY_TODO #12 or #13, changing how Traefik on SER reaches services on Main, or touching
+Load this when: working on SECURITY_TODO #13 (or accepted risk 12), changing how Traefik on SER reaches services on Main, or touching
 the published ports, `ND_EXTAUTH_TRUSTEDSOURCES`, `DISPATCHARR_TRUSTED_PROXIES` or qBittorrent's whitelist.
 
 **Status: planned, nothing implemented (owner, 2026-12-24: plan only, don't implement yet).** Re-check "Verified" before
@@ -12,22 +12,22 @@ Real addresses belong in the gitignored `env/` files, never here (see
 ## Problem
 
 Traefik on SER reaches the apps on Main through ports published on `${MAIN_HOST_IP}` (traefik-kop writes
-`http://<main-ip>:<port>` into the Valkey provider). Anything else that can reach those ports gets the same access:
+`http://<main-ip>:<port>` into the Valkey provider). Anything else that can reach those ports gets the same access.
 
-- **#12:** Lidarr (`4002`), Readarr (`4004`), Bazarr (`4009`) and Prowlarr (`4016`) have no login of their own
-  (forward-auth only). Any LAN device, any container on Main or SER, or a LAN browser via DNS rebinding gets full
-  control. The API key is no barrier: see "Verified".
-- **#13:** Navidrome (`4003`), Dispatcharr (`9191`) and both qBittorrents (Docker `9000`, native) trust SER's IP
-  (`Remote-User` header, or qBittorrent's whitelist). Every container on SER leaves with SER's IP, so any of them can
-  sign in as any user.
+**#13**, in scope: Navidrome (`4003`), Dispatcharr (`9191`) and both qBittorrents (Docker `9000`, native) trust SER's
+IP (`Remote-User` header, or qBittorrent's whitelist). Every container on SER leaves with SER's IP, so any of them can
+sign in as any user.
 
-Both come from one cause, and the owner rules out host firewall rules. So the fix has to come from Docker and Traefik
-configuration.
+**Accepted risk 12**, out of scope (owner, 2026-12-24: risk judged low, fix not wanted): Lidarr (`4002`), Readarr
+(`4004`), Bazarr (`4009`) and Prowlarr (`4016`) have no login of their own, and the API key is no barrier (see
+"Verified"). The same gateway would close it if those apps were moved behind it later: "Optional: the #12 apps" below.
+
+The owner rules out host firewall rules, so the fix has to come from Docker and Traefik configuration.
 
 ## Design
 
 ```text
-Traefik (SER) --HTTPS + client cert--> <main-ip>:<gw-port> gateway (Main) --Docker network--> lidarr:8686, ...
+Traefik (SER) --HTTPS + client cert--> <main-ip>:<gw-port> gateway (Main) --Docker network--> navidrome:4533, ...
 ```
 
 - **Gateway:** a second Traefik (same pinned image) on Main, with one published port on `${MAIN_HOST_IP}`. Its only
@@ -41,10 +41,10 @@ Traefik (SER) --HTTPS + client cert--> <main-ip>:<gw-port> gateway (Main) --Dock
 - **Traefik on SER:** proves itself to the gateway with a client certificate, set in a dynamic `serversTransport`
   (`main-gateway@file`: `certificates`, `rootCAs` for the gateway's server cert, `serverName` matching that cert). The
   TLS 1.3 + `X25519MLKEM768` global defaults stay, and Traefik on both ends supports them.
-- **traefik-kop:** each of the 7 apps stops publishing its port. Its labels gain
+- **traefik-kop:** each app moved behind the gateway stops publishing its port. Its labels gain
   `loadbalancer.server.port: <gw-port>` (kop uses an unpublished labelled port unchanged, with `BIND_IP`),
   `loadbalancer.server.scheme: https` and `loadbalancer.serverstransport: main-gateway@file`.
-- **Apps:** each sits on its own small network with the gateway (`gateway-lidarr`, ...), so apps can't reach each
+- **Apps:** each sits on its own small network with the gateway (`gateway-navidrome`, ...), so apps can't reach each
   other through it, with the gateway on a fixed `ipv4_address` there. Navidrome, Dispatcharr and the Docker
   qBittorrent then trust that one address (`/32`) instead of SER's. Containers can't forge a source IP (`cap_drop:
   ALL`, so no `NET_RAW`).
@@ -53,53 +53,55 @@ Traefik (SER) --HTTPS + client cert--> <main-ip>:<gw-port> gateway (Main) --Dock
   Generate it with a `--gateway` mode in `docker/traefik/scripts/issue-provider-certs.sh`, with the same 10-year
   lifetime and README section style as the provider's.
 
-What this closes: the 7 ports are gone from the LAN, so DNS rebinding, LAN devices and SER containers all lose direct
+What this closes: the apps' ports are gone from the LAN, so DNS rebinding, LAN devices and SER containers all lose direct
 access. Only a holder of the client key, which only Traefik on SER mounts, can reach the apps at all. What stays: anything
 that controls Traefik on SER, or root on Main or SER. That's the same as today and as accepted risk 16.
 
 ## Open questions (decide before implementing)
 
-1. **Homarr.** It reaches Lidarr, Readarr and Prowlarr on the LAN ports with only an API key (README "nzb360 and Homarr
-   with the *arr apps"). Options:
-   - (a) An internal-only router on SER (an entrypoint not published, reached from Homarr's Docker network), matching
-     only `PathPrefix(/api)` and with no forward-auth, forwarding through the gateway. The API key then is a real
-     barrier, as `/initialize.json` and Bazarr's page don't match.
-   - (b) Drop those Homarr integrations.
-2. **Native qBittorrent** (`torrent` router, `TORRENT_URL`). It isn't a container, so it can't join a gateway network.
+1. **Native qBittorrent** (`torrent` router, `TORRENT_URL`). It isn't a container, so it can't join a gateway network.
    Options:
    - (a) Bind its Web UI to the host-side address of a dedicated Docker bridge that only the gateway joins, and
      whitelist the gateway's fixed IP on it. Needs testing: other containers could still reach that bridge address
      only if they joined that network.
    - (b) Leave it on SER's IP and accept that one.
    - (c) Retire it.
-3. **Scope.** Should the other Main services that publish ports for Traefik (Radarr, Sonarr, Emby, Tandoor, ...) move
+2. **Scope.** Should the other Main services that publish ports for Traefik (Radarr, Sonarr, Emby, Tandoor, ...) move
    behind the gateway later too? They have logins of their own, so it's hardening, not a fix. Suggested: a later phase,
-   once the 7 are stable.
-4. **First-time setup from the LAN.** Dispatcharr only accepts its first-time setup from the LAN at
+   once the first three are stable.
+3. **First-time setup from the LAN.** Dispatcharr only accepts its first-time setup from the LAN at
    `http://<main-ip>:9191` (README "Dispatcharr"). After the change, a fresh install needs a temporary port, or setup
    through the public URL if Dispatcharr accepts that.
 
 ## Phases
 
 - [ ] **0. Spike in the sandbox** (named volumes or scratch copies, not repo bind mounts). Run Valkey, Traefik
-  "SER", traefik-kop, a gateway and Lidarr plus Navidrome, and confirm:
+  "SER", traefik-kop, a gateway, Navidrome and the Docker qBittorrent, and confirm:
   - kop passes `loadbalancer.serverstransport` and `scheme: https` through to Valkey, and the `@file` reference
-    resolves on SER's Traefik (not in kop's README). Fallback: define these 7 services in SER's file provider.
+    resolves on SER's Traefik (not in kop's README). Fallback: define these services in SER's file provider.
   - kop writes `https://<bind-ip>:<gw-port>` for an unpublished labelled port.
-  - The gateway accepts SNI `main-gateway` with `Host: lidarr.<domain>` (no 421), and refuses a client without the
+  - The gateway accepts SNI `main-gateway` with `Host: music.<domain>` (no 421), and refuses a client without the
     certificate during the TLS handshake.
-  - Navidrome and the Docker qBittorrent honour the gateway's IP. Lidarr's UI and nzb360-style basic auth on `/api` work
-    end to end.
+  - Navidrome and the Docker qBittorrent honour the gateway's IP, and nzb360-style basic auth to qBittorrent works end
+    to end.
 - [ ] **1. Certificates and gateway:** the script mode, `compose/main-gateway.yml` with the full hardening baseline,
   the `main-gateway@file` transport on SER, host setup above the relevant lines, and README sections.
-- [ ] **2. Move the #12 apps** (Lidarr, Readarr, Bazarr, Prowlarr) one at a time: unpublish, relabel, check the router in
-  SER's dashboard (recreate `traefik` on SER after label changes: SECURITY_TODO #24), and check nzb360. Homarr follows
-  open question 1.
-- [ ] **3. Move the #13 apps** (Navidrome, Dispatcharr, Docker qBittorrent) and switch their trusted IP to the
-  gateway's. Native qBittorrent follows open question 2. Update README "qBittorrent" (whitelist), "Dispatcharr" and the
+- [ ] **2. Move the #13 apps** (Navidrome, Dispatcharr, Docker qBittorrent) one at a time and switch their trusted IP to the
+  gateway's. Native qBittorrent follows open question 1. Recreate `traefik` on SER after
+  label changes (SECURITY_TODO #24). Update README "qBittorrent" (whitelist), "Dispatcharr" and the
   Authentication table.
-- [ ] **4. Close out:** remove #12 and #13 from SECURITY_TODO, update
+- [ ] **3. Close out:** remove #13 from SECURITY_TODO, update
   `deployment-topology.md` (Main's apps are no longer all reached on published ports), and the architecture diagram.
+
+## Optional: the #12 apps (not wanted, 2026-12-24)
+
+Only if accepted risk 12 is ever revisited: move Lidarr, Readarr, Bazarr and Prowlarr behind the gateway the same way,
+and check nzb360. Homarr reaches those three *arr apps on the LAN ports with only an API key (README "nzb360 and Homarr
+with the *arr apps"), so it would need either:
+- (a) An internal-only router on SER (an entrypoint not published, reached from Homarr's Docker network), matching only
+  `PathPrefix(/api)` and with no forward-auth, forwarding through the gateway. The API key is then a real barrier, as
+  `/initialize.json` and Bazarr's page don't match.
+- (b) Dropping those Homarr integrations.
 
 ## Verified (2026-12-24, sandbox)
 

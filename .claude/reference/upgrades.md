@@ -7,9 +7,8 @@ Load this when: bumping an image version, or performing a DB major-version upgra
 1. Check the release notes URL already in the image's comment (`image: foo:1.2.3  # https://.../releases`)
    for breaking changes.
 2. Update the version pin and the comment stays pointed at the same releases page.
-3. Prefer stable tags over pre-release/nightly/dev tags for anything internet-facing. Several *arr images
-   currently run nightly/develop tags behind Authelia's broad API bypass — a tracked risk, not a pattern to
-   extend (`.claude/SECURITY_TODO.md`, Medium section).
+3. Keep each image on its current release channel. The *arr images run linuxserver `nightly`/`develop` tags on
+   purpose (accepted risk 27 in `.claude/SECURITY_TODO.md`); elsewhere, prefer stable tags over pre-release ones.
 4. `docker compose up --build -d <service> --wait` to apply, then check the healthcheck goes green and check
    logs before considering it done.
 5. Some release notes are worth watching for a specific feature:

@@ -71,10 +71,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **Pre-release tags on internet-facing apps**: radarr `7.1.0-nightly`, sonarr `5.0.0-develop` (OIDC only exists
-  in Sonarr v5, no stable v5 yet), prowlarr `2.6.4-nightly`, readarr `0.4.19-nightly`, lidarr `3.1.5-nightly`.
-  Pinned, so reproducible — but these are unreviewed builds sitting behind the API bypass
-  in item 9. (Readarr is retired upstream, and a candidate for removal.)
 - [ ] **13. Anything on SER can sign in as any user of three apps on Main (2026-12-18).** Navidrome
   (`ND_EXTAUTH_TRUSTEDSOURCES`) and Dispatcharr (`DISPATCHARR_TRUSTED_PROXIES`) accept a `Remote-User` header from
   `${REVERSE_PROXY_HOST_IP}`, and qBittorrent skips its own login for that IP (README "qBittorrent" already notes this
@@ -216,3 +212,7 @@ Decided by the owner; revisit only if the stated condition changes.
   untrusted sites, lands as the login account (sudo, docker). Declined: a custom Dockerfile re-owning `/app` to its own
   ID (bespoke, and every version bump touches it). Revisit if FlareSolverr makes the chromedriver path configurable or
   stops patching it, or if Main's login user moves off 1000.
+- **27. The *arr apps run pre-release builds (2026-12-24).** Radarr, Lidarr, Prowlarr and Readarr use the linuxserver
+  `nightly` tags and Sonarr `develop`, all internet-facing. The owner chose these channels on purpose (Sonarr's OIDC,
+  for one, exists only in v5). They're pinned, so a bump is still a deliberate, reviewable change. Keep each app on its
+  channel when bumping it. Readarr is retired upstream, so whether to keep it at all is a separate question.

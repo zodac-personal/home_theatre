@@ -71,10 +71,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **19. Emby can write to the whole media library (2026-12-19).** `compose/emby.yml` mounts every media directory
-  read-write, and Emby is public with only its own login (no Authelia). A compromise could wipe or encrypt every
-  library. Mount them `:ro` unless Emby is used to delete media or to save artwork/NFO files into media folders (the
-  trash mount suggests deletion is used: owner's call, per library).
 - [ ] **20. Traefik's `access.log` never rotates and keeps secrets (2026-12-19).** A full disk on SER takes down
   `authelia-db` and every login with it. The log also keeps full query strings, API keys and tokens included: only what
   goes to Loki is masked (`docker/grafana/config/config.alloy`). A fix within the "no host configuration" rule
@@ -213,3 +209,8 @@ Decided by the owner; revisit only if the stated condition changes.
   identity. The owner would rather rely on a password policy in LLDAP, which would also cover its own UI, but LLDAP has
   none yet. Revisit if LLDAP gains a password policy (the preferred fix), Authelia gains a policy per group, or a
   `one_factor` host becomes high-value.
+- **19. Emby can write to the whole media library (2026-12-19; accepted 2026-12-24).** `compose/emby.yml` mounts every
+  media directory read-write, and Emby is public with only its own login (no Authelia), so a compromise could wipe or
+  encrypt every library. Read-only mounts aren't an option: Emby saves its metadata (NFO files, artwork) alongside the
+  media, and the owner uses it to delete media. Revisit if Emby stops saving metadata into media folders and deletion
+  moves elsewhere.

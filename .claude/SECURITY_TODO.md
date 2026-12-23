@@ -71,11 +71,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **20. Traefik's `access.log` never rotates and keeps secrets (2026-12-19).** A full disk on SER takes down
-  `authelia-db` and every login with it. The log also keeps full query strings, API keys and tokens included: only what
-  goes to Loki is masked (`docker/grafana/config/config.alloy`). A fix within the "no host configuration" rule
-  (`.claude/reference/compose-hardening.md`): log access to stdout, let the `json-file` driver rotate it, and have Alloy
-  read it with `loki.source.docker`, as it already does for Authelia.
 
 ----
 
@@ -215,3 +210,10 @@ Decided by the owner; revisit only if the stated condition changes.
   only Uptime Kuma's own login, by design (no dependency on SER), and it holds the notification credentials and AutoKuma's
   login. The owner judges it low risk: it's only a monitor, and AutoKuma recreates its monitors from the container labels.
   Revisit if Uptime Kuma ever holds anything that can't be recreated or rotated.
+- **20. Traefik's `access.log` never rotates and keeps secrets (2026-12-19; accepted 2026-12-24).** On SER and Oracle it
+  grows until truncated by hand (host setup comment above `user:` in `compose/traefik.yml`), and on SER a full disk takes
+  down `authelia-db` and every login with it. It keeps full query strings, API keys and tokens included: only what goes to
+  Loki is masked (`docker/grafana/config/config.alloy`). Declined: logging access to stdout for the `json-file` driver to
+  rotate, read by Alloy with `loki.source.docker`. It would mix one line per request into `docker logs` and Dozzle,
+  keep only the last 250 MB of unfiltered history, and move the secrets into Docker's own log files and Dozzle rather
+  than remove them. Revisit if SER's disk ever fills, or Traefik gains rotation or query-string redaction of its own.

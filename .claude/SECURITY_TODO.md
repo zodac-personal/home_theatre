@@ -71,8 +71,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **18. Authelia has no `password_policy` (2026-12-19).** Password reset is on, so users can choose weak passwords.
-  Add `password_policy.zxcvbn` with `min_score: 3`. Passwords changed in LLDAP's own UI skip it.
 - [ ] **19. Emby can write to the whole media library (2026-12-19).** `compose/emby.yml` mounts every media directory
   read-write, and Emby is public with only its own login (no Authelia). A compromise could wipe or encrypt every
   library. Mount them `:ro` unless Emby is used to delete media or to save artwork/NFO files into media folders (the
@@ -206,3 +204,10 @@ Decided by the owner; revisit only if the stated condition changes.
 - **28. Navidrome's web UI needs only a password (2026-12-24).** The rest of item 17 moved its forward-auth admin panels to
   `two_factor`, but the owner kept `music.<domain>` (`navidrome_admins`) on `one_factor`. Its music apps use `/rest/*`,
   which skips Authelia for Navidrome's own login, so they were never affected either way.
+- **18. Authelia has no `password_policy` (2026-12-19; accepted 2026-12-24).** Password reset is on, so users can
+  choose weak passwords. The owner declined a policy because users struggle with one. A stricter policy for admins only
+  isn't possible: Authelia's `password_policy` applies to everyone, with no setting per user or group, and LLDAP has no
+  policy of its own (passwords changed in its UI would skip Authelia's anyway). High-value hosts rely on `two_factor`
+  instead (`.claude/reference/reverse-proxy-and-auth.md`). Still exposed: every `one_factor` host and policy, and
+  LLDAP's own public login (accepted risk 2), where a weak password on an `lldap_admin` account is a takeover of every
+  identity. Revisit if Authelia gains a policy per group, or a `one_factor` host becomes high-value.

@@ -59,8 +59,8 @@ can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBitt
 
 ## Main gateway plan
 
-[`main-gateway.md`](main-gateway.md) is the (not yet started) plan to close SECURITY_TODO #13: an mTLS gateway on Main
-in place of the ports published for Traefik on SER. Load it before touching those ports, traefik-kop's backend URLs
+[`main-gateway.md`](main-gateway.md) is a shelved plan for SECURITY_TODO's accepted risks 12 and 13: an mTLS gateway on
+Main in place of the ports published for Traefik on SER. Load it before touching those ports, traefik-kop's backend URLs
 or the apps' trusted-proxy IPs.
 
 ## Network scanner idea

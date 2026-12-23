@@ -1,10 +1,10 @@
-# Main gateway plan (SECURITY_TODO #13)
+# Main gateway plan (accepted risks 12 and 13)
 
-Load this when: working on SECURITY_TODO #13 (or accepted risk 12), changing how Traefik on SER reaches services on Main, or touching
+Load this when: revisiting accepted risk 12 or 13, changing how Traefik on SER reaches services on Main, or touching
 the published ports, `ND_EXTAUTH_TRUSTEDSOURCES`, `DISPATCHARR_TRUSTED_PROXIES` or qBittorrent's whitelist.
 
-**Status: planned, nothing implemented (owner, 2026-12-24: plan only, don't implement yet).** Re-check "Verified" before
-relying on it, and tick the boxes as phases complete.
+**Status: shelved, nothing implemented.** The owner accepted both #12 and #13 on 2026-12-24 (risk judged low), so this
+is kept only as the worked-out fix if either is revisited. Re-check "Verified" before relying on it.
 
 Real addresses belong in the gitignored `env/` files, never here (see
 [`no-personal-info.md`](reference/no-personal-info.md)).
@@ -14,11 +14,11 @@ Real addresses belong in the gitignored `env/` files, never here (see
 Traefik on SER reaches the apps on Main through ports published on `${MAIN_HOST_IP}` (traefik-kop writes
 `http://<main-ip>:<port>` into the Valkey provider). Anything else that can reach those ports gets the same access.
 
-**#13**, in scope: Navidrome (`4003`), Dispatcharr (`9191`) and both qBittorrents (Docker `9000`, native) trust SER's
+**#13** (accepted 2026-12-24), the plan's main scope: Navidrome (`4003`), Dispatcharr (`9191`) and both qBittorrents (Docker `9000`, native) trust SER's
 IP (`Remote-User` header, or qBittorrent's whitelist). Every container on SER leaves with SER's IP, so any of them can
 sign in as any user.
 
-**Accepted risk 12**, out of scope (owner, 2026-12-24: risk judged low, fix not wanted): Lidarr (`4002`), Readarr
+**#12** (accepted 2026-12-24), optional scope: Lidarr (`4002`), Readarr
 (`4004`), Bazarr (`4009`) and Prowlarr (`4016`) have no login of their own, and the API key is no barrier (see
 "Verified"). The same gateway would close it if those apps were moved behind it later: "Optional: the #12 apps" below.
 
@@ -90,10 +90,10 @@ that controls Traefik on SER, or root on Main or SER. That's the same as today a
   gateway's. Native qBittorrent follows open question 1. Recreate `traefik` on SER after
   label changes (SECURITY_TODO #24). Update README "qBittorrent" (whitelist), "Dispatcharr" and the
   Authentication table.
-- [ ] **3. Close out:** remove #13 from SECURITY_TODO, update
+- [ ] **3. Close out:** remove #13 from SECURITY_TODO's Accepted risks, update
   `deployment-topology.md` (Main's apps are no longer all reached on published ports), and the architecture diagram.
 
-## Optional: the #12 apps (not wanted, 2026-12-24)
+## Optional: the #12 apps
 
 Only if accepted risk 12 is ever revisited: move Lidarr, Readarr, Bazarr and Prowlarr behind the gateway the same way,
 and check nzb360. Homarr reaches those three *arr apps on the LAN ports with only an API key (README "nzb360 and Homarr

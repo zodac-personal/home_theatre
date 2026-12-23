@@ -210,4 +210,6 @@ Decided by the owner; revisit only if the stated condition changes.
   policy of its own (passwords changed in its UI would skip Authelia's anyway). High-value hosts rely on `two_factor`
   instead (`.claude/reference/reverse-proxy-and-auth.md`). Still exposed: every `one_factor` host and policy, and
   LLDAP's own public login (accepted risk 2), where a weak password on an `lldap_admin` account is a takeover of every
-  identity. Revisit if Authelia gains a policy per group, or a `one_factor` host becomes high-value.
+  identity. The owner would rather rely on a password policy in LLDAP, which would also cover its own UI, but LLDAP has
+  none yet. Revisit if LLDAP gains a password policy (the preferred fix), Authelia gains a policy per group, or a
+  `one_factor` host becomes high-value.

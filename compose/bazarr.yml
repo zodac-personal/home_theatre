@@ -115,7 +115,14 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=1024m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2109 (same on every host, no host account). With no account, its home is /, hence the /.cache and
+    # /.config mounts.
+    # Host setup, from the repo root on Main:
+    #   One-off, with whisper stopped (it was 1000:1000):
+    #     docker compose stop whisper
+    #     sudo chown -R 2109:2109 storage/whisper
+    #     docker compose up -d whisper
+    user: "2109:2109"
     volumes:
       # Persistent volumes
       - ../storage/whisper/cache/:/.cache/

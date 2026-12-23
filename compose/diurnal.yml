@@ -78,7 +78,14 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "65532:65532"  # nonroot user
+    # Dedicated ID 2105, shared by diurnal and diurnal-db (one trust unit: Diurnal holds the DB password anyway). No host
+    # account. The app writes nothing outside /tmp, so it runs as any ID (was the image's 65532).
+    # Host setup, from the repo root on Main:
+    #   One-off, with diurnal and diurnal-db stopped (diurnal-db was 999:999):
+    #     docker compose stop diurnal diurnal-db
+    #     sudo chown -R 2105:2105 storage/diurnal-db
+    #     docker compose up -d diurnal-db diurnal
+    user: "2105:2105"
 
   diurnal-db:
     image: postgres:19.0-alpine
@@ -136,8 +143,8 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+      - /var/run/postgresql:uid=2105,gid=2105,mode=775  # Socket and lock file, owned by the non-root user
+    user: "2105:2105"  # Shares diurnal's ID (host setup above diurnal's user: line)
     volumes:
     # Persistent volumes
       - ../storage/diurnal-db/:/var/lib/postgresql/

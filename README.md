@@ -294,10 +294,10 @@ docker compose down diurnal diurnal-db
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `diurnal-db`.
 Next, delete the storage for `diurnal-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
-the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+the container's user (`2105`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
 
 ```bash
-sudo install -d -o 999 -g 999 ./storage/diurnal-db/
+sudo install -d -o 2105 -g 2105 ./storage/diurnal-db/
 ```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Authelia containers:
@@ -472,10 +472,10 @@ docker compose down sonarqube sonarqube-db
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `sonarqube-db`.
 Next, delete the storage for `sonarqube-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
-the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+the container's user (`2108`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
 
 ```bash
-sudo install -d -o 999 -g 999 ./storage/sonarqube-db/
+sudo install -d -o 2108 -g 2108 ./storage/sonarqube-db/
 ```
 
 Finally, start up the new DB container, restore the backup, then start the remaining SonarQube containers:
@@ -557,7 +557,9 @@ docker compose down diurnal diurnal-db homebox homebox-db jellystat jellystat-db
 
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/diurnal-db/ ./storage/homebox-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
-sudo install -d -o 999 -g 999 ./storage/diurnal-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/sonarqube-db/
+sudo install -d -o 999 -g 999 ./storage/jellystat-db/ ./storage/linkwarden-db/
+sudo install -d -o 2105 -g 2105 ./storage/diurnal-db/
+sudo install -d -o 2108 -g 2108 ./storage/sonarqube-db/
 sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/
 sudo install -d -o 2101 -g 2101 ./storage/homebox-db/
 sudo install -d -o 2215 -g 2215 ./storage/romm-db/
@@ -1323,7 +1325,7 @@ Caused by: java.nio.file.AccessDeniedException: /opt/sonarqube/data/es8
 This can be resolved by stopping the container and running the following command on the mounted directory:
 
 ```shell
-sudo chown -R "${PUID_NON_ROOT}:${PUID_NON_ROOT}" ./storage/sonarqube
+sudo chown -R 2108:0 ./storage/sonarqube
 ```
 
 There may be a subsequent error on Linux:

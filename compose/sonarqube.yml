@@ -63,7 +63,17 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"
+    # Dedicated ID 2108, shared by sonarqube and sonarqube-db (one trust unit: SonarQube holds the DB password anyway). No
+    # host account. Group 0 is the image's requirement: /opt/sonarqube inside the image is owned by group root and
+    # group-writable, so it works with an arbitrary UID only in GID 0 (as on OpenShift). This gives no root privileges.
+    # Without the step below Elasticsearch fails with "Unable to access 'path.data' (/opt/sonarqube/data/es8)".
+    # Host setup, from the repo root on Main:
+    #   One-off, with sonarqube and sonarqube-db stopped (they were 1000:0 and 999:999):
+    #     docker compose stop sonarqube sonarqube-db
+    #     sudo chown -R 2108:0 storage/sonarqube
+    #     sudo chown -R 2108:2108 storage/sonarqube-db
+    #     docker compose up -d sonarqube-db sonarqube
+    user: "2108:0"
     volumes:
       # Persistent volumes
       - ../storage/sonarqube/data/:/opt/sonarqube/data/
@@ -117,8 +127,8 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+      - /var/run/postgresql:uid=2108,gid=2108,mode=775  # Socket and lock file, owned by the non-root user
+    user: "2108:2108"  # Shares sonarqube's ID (host setup above sonarqube's user: line)
     volumes:
       # Persistent volumes
       - ../storage/sonarqube-db/:/var/lib/postgresql/

@@ -114,7 +114,15 @@ services:
     tmpfs:
       # Chromium runs with --disable-dev-shm-usage, so its shared memory lives in /tmp (64m is too small for it)
       - /tmp:size=512m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Image's fixed 'flaresolverr' user (1000), not an ID of its own: it patches /app/chromedriver in place at every start
+    # (a hard-coded path, shipped owned by 1000 with mode 755), so any other UID exits with "Permission denied:
+    # '/app/chromedriver'" (checked on v3.5.2). 1000 is also the login user on Main: accepted risk 17 in
+    # .claude/SECURITY_TODO.md. Hard-coded rather than PUID_NON_ROOT, as it's the image's ID, not the host's.
+    # Host setup, from the repo root on Main:
+    #   One-off (new host, or restored storage):
+    #     sudo install -d -o 1000 -g 1000 storage/flaresolverr storage/flaresolverr/config
+    #     sudo chown -R 1000:1000 storage/flaresolverr/config
+    user: "1000:1000"
     volumes:
       # Persistent volumes
       - ../storage/flaresolverr/config/:/config/

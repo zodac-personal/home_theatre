@@ -80,6 +80,7 @@ Rules:
 |---------------|-----------------------------------------------------------------------------------|----------------------------------------------|
 | `0`           | Only where the image needs root, with a reason (`dash`, `dash-ser`: host metrics) | —                                            |
 | `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                         |
+| `1000`        | `flaresolverr` (Main) — image-fixed, patches its own `/app/chromedriver`          | done (accepted risk 17)                      |
 | **2000–2099** | **Platform**                                                                      |                                              |
 | `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                         |
 | `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | done                                         |
@@ -99,12 +100,12 @@ Rules:
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                        |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
-| `2105`        | `diurnal`, `diurnal-db`                                                           | planned                                      |
+| `2105`        | `diurnal`, `diurnal-db`                                                           | done (host setup pending)                    |
 | `2106`        | `filebrowser` (+ media group for documents)                                       | planned                                      |
 | `2107`        | `ottrbox` (+ media group if the FTP dir is shared)                                | planned                                      |
-| `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | planned                                      |
-| `2109`        | `whisper`                                                                         | planned                                      |
-| `2110`        | `flaresolverr`                                                                    | planned                                      |
+| `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done (host setup pending)                    |
+| `2109`        | `whisper`                                                                         | done (host setup pending)                    |
+| `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
 | **2200–2299** | **Media** (all with `group_add: 3000` where they touch shared data)               |                                              |
 | `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
 | `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`                                 | needs research (linuxserver / PUID env)      |

@@ -135,3 +135,21 @@ radarr:
             score: -10000
           - name: "Any"
             score: -10000
+
+      # Unwanted content: Audio Description (a narrated track for the visually impaired), often the only English track in
+      # the release. TRaSH's 'WiTH AD' only matches AD after FRENCH/MULTi/WiTH/ASL-and, so our own custom format
+      # (custom-formats/radarr/audio-description.json, loaded by settings.yml) catches a plain 'Audio.Description'.
+      - trash_ids:
+          - 127bdbadcf3e4463a8c707759fbaad75 # WiTH AD
+          - fb8cb1d3-55da-47e9-b158-5c7b148722fa # Audio Description (ours)
+        assign_scores_to:
+          - name: "1080p+"
+            score: -10000
+          - name: "1080p"
+            score: -10000
+          - name: "1080p, else 720p"
+            score: -10000
+          - name: "4K"
+            score: -10000
+          - name: "Any"
+            score: -10000

@@ -216,6 +216,8 @@ services:
     volumes:
       # Volume mounts from host system
       - "../docker/recyclarr/config/recyclarr.yml:/config/recyclarr.yml:ro"
+      - "../docker/recyclarr/config/settings.yml:/config/settings.yml:ro"
+      - "../docker/recyclarr/config/custom-formats/:/config/custom-formats/:ro"
       # Persistent volumes
       - ../storage/recyclarr/config/:/config/
 

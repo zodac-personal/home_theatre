@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/master/schemas/settings-schema.json
+
+# Recyclarr settings: https://recyclarr.dev/reference/settings/
+resource_providers:
+  # Our own custom formats, for cases the TRaSH Guides ones don't cover. Each JSON file is one custom format, in the
+  # Radarr API's format, with its own 'trash_id' (a UUID). It's then used by that ID in recyclarr.yml like a guide one.
+  # Read when the server starts: restart Recyclarr after changing a file.
+  # https://recyclarr.dev/reference/settings/resource-providers/
+  - name: home-theatre-radarr
+    type: custom-formats
+    path: custom-formats/radarr  # Relative to the config directory, /config
+    service: radarr

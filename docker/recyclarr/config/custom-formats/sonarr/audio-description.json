@@ -1,0 +1,19 @@
+{
+  "trash_id": "b4f16028-dbd6-4233-9913-ef1d2bb9d68b",
+  "trash_scores": {
+    "default": -10000
+  },
+  "name": "Audio Description",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "Audio Description",
+      "implementation": "ReleaseTitleSpecification",
+      "negate": false,
+      "required": true,
+      "fields": {
+        "value": "\\bAudio[ ._-]?Description\\b"
+      }
+    }
+  ]
+}

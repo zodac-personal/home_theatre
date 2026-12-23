@@ -10,3 +10,7 @@ resource_providers:
     type: custom-formats
     path: custom-formats/radarr  # Relative to the config directory, /config
     service: radarr
+  - name: home-theatre-sonarr  # Custom formats aren't interchangeable between Radarr and Sonarr, so each has its own
+    type: custom-formats
+    path: custom-formats/sonarr
+    service: sonarr

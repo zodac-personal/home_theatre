@@ -104,6 +104,29 @@ sonarr:
           - name: "SD, else 720p"
             score: -10000
 
+      # Unwanted content: Audio Description, as for Radarr below (our own format is
+      # custom-formats/sonarr/audio-description.json)
+      - trash_ids:
+          - 44ccbcbc74506f208973e1463b11705f # WiTH AD
+          - b4f16028-dbd6-4233-9913-ef1d2bb9d68b # Audio Description (ours)
+        assign_scores_to:
+          - name: "1080p+"
+            score: -10000
+          - name: "1080p"
+            score: -10000
+          - name: "1080p-"
+            score: -10000
+          - name: "1080p, else 720p"
+            score: -10000
+          - name: "1080p, else Any"
+            score: -10000
+          - name: "720p, else 1080p"
+            score: -10000
+          - name: "Any"
+            score: -10000
+          - name: "SD, else 720p"
+            score: -10000
+
 # Configuration specific to Radarr.
 radarr:
   movies:

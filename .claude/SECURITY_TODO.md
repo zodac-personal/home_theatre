@@ -45,10 +45,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 1 — platform services already non-root: `lldap` stack (`2002`), `autokuma`/`autokuma-ser` (`2003`),
-    `traefik-kop` (`2004`), `apprise` (`2007`); `dozzle` and the `uptime-kuma` host-setup comments are done. Compose
-    changes done and tested in the sandbox (2026-12-23); open until the host setup above each `user:` line is run on SER
-    and Main and the services are confirmed working.
   - [ ] Phase 2 — household/tools already non-root: `diurnal` stack, `sonarqube` stack, `whisper`,
     `flaresolverr`.
   - [ ] Phase 3 — media group: create GID `3000` on Main and make the shared media/download/document dirs

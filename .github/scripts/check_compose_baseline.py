@@ -28,13 +28,9 @@ EXCEPTIONS = {
     **{
         name: {"healthcheck": "uses the image's own HEALTHCHECK"}
         for name in [
-            "filebrowser", "grafana-geoip", "homebox", "jellystat", "lldap", "ottrbox", "reitti-tile-cache",
+            "diurnal", "filebrowser", "grafana-geoip", "homebox", "jellystat", "lldap", "ottrbox", "reitti-tile-cache",
             "uptime-kuma",
         ]
-    },
-    "diurnal": {
-        "healthcheck": "uses the image's own HEALTHCHECK",
-        "limits": "no cpus limit set (gap, not a decision)",
     },
     # tmpfs /tmp
     "emby": {"tmpfs": "/tmp may be its transcode dir (SECURITY_TODO #25), and a tmpfs counts against its memory limit"},

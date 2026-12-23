@@ -105,11 +105,14 @@ Notes from past review findings, worth checking against when writing a new rule:
   (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
   Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all), `dash`
   and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`
-  stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Deliberately left at `one_factor`:
-  Linkwarden (no admin role to protect), qBittorrent (nzb360's basic auth can never pass `two_factor`), and the
-  forward-auth *arrs (Lidarr, Readarr, Prowlarr and Bazarr; SECURITY_TODO #17). Bazarr's `/api` bypass makes MFA on
-  its UI moot (#9); the other three could take `two_factor` on the UI, but their `/api` rule has to stay `one_factor`
-  for nzb360.
+  stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Also (2026-12-24, SECURITY_TODO #17) the
+  forward-auth `qbittorrent`, `torrent`, `lidarr`, `readarr`, `prowlarr`, `bazarr`, `dispatcharr` and `stat` hosts.
+  A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
+  `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
+  matches): on the whole host for both qBittorrents, on `/api` only for the three *arrs. Deliberately left at
+  `one_factor`: Linkwarden (no admin role to protect) and Navidrome's `music` host (owner, 2026-12-24; SECURITY_TODO
+  accepted risk 28). Bazarr's `/api` bypass still skips Authelia altogether (#9), so `two_factor` there covers only
+  its UI.
   For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, DSM
   included).
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return

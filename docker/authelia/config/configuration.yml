@@ -172,7 +172,7 @@ access_control:
       methods:
         - 'GET'
     - domain: 'stat.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:jellystat_admins" ]
     # Navidrome
@@ -189,7 +189,8 @@ access_control:
       subject:
         - [ "group:navidrome_admins" ]
     # qBittorrent: the Docker one and the native one on Main. nzb360 logs in with basic auth, as a dedicated account that
-    # is only in qbittorrent_admins. The bypassed image is Uptime Kuma's check: qBittorrent has no unauthenticated health
+    # is only in qbittorrent_admins. Basic auth can't pass two_factor, so its rule comes first and stays one_factor (the
+    # first matching rule wins); everyone else in the group needs a second factor. The bypassed image is Uptime Kuma's check: qBittorrent has no unauthenticated health
     # endpoint, and serves no favicon.ico
     - domain: 'qbittorrent.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -200,6 +201,10 @@ access_control:
     - domain: 'qbittorrent.{{ env "DOMAIN_NAME" }}'
       policy: 'one_factor'
       subject:
+        - [ "user:nzb360" ]
+    - domain: 'qbittorrent.{{ env "DOMAIN_NAME" }}'
+      policy: 'two_factor'
+      subject:
         - [ "group:qbittorrent_admins" ]
     - domain: 'torrent.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -209,6 +214,10 @@ access_control:
         - 'GET'
     - domain: 'torrent.{{ env "DOMAIN_NAME" }}'
       policy: 'one_factor'
+      subject:
+        - [ "user:nzb360" ]
+    - domain: 'torrent.{{ env "DOMAIN_NAME" }}'
+      policy: 'two_factor'
       subject:
         - [ "group:qbittorrent_admins" ]
     # Servarr (Radarr/Sonarr use OIDC)
@@ -229,7 +238,8 @@ access_control:
       methods:
         - 'GET'
     # API: nzb360 logs in with basic auth (the 'nzb360' account, as for qBittorrent), and Lidarr still checks the API key
-    # behind it. servarr_admins is here for the UI's own API calls. nzb360 gets nothing else: the UI has no login of its
+    # behind it. Basic auth can't pass two_factor, so nzb360's rule comes first and stays one_factor (the first matching
+    # rule wins); servarr_admins' rule is for the UI's own API calls. nzb360 gets nothing else: the UI has no login of its
     # own (External), so the account's password alone must not open it
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
       resources:
@@ -237,9 +247,14 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "user:nzb360" ]
+    - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api(/.*)?$'
+      policy: 'two_factor'
+      subject:
         - [ "group:servarr_admins" ]
     - domain: 'lidarr.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:servarr_admins" ]
     - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
@@ -262,9 +277,14 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "user:nzb360" ]
+    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api(/.*)?$'
+      policy: 'two_factor'
+      subject:
         - [ "group:servarr_admins" ]
     - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:servarr_admins" ]
     - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
@@ -282,7 +302,7 @@ access_control:
         - 'GET'
         - 'POST'
     - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:servarr_admins" ]
     - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
@@ -299,9 +319,14 @@ access_control:
       policy: 'one_factor'
       subject:
         - [ "user:nzb360" ]
+    - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/api(/.*)?$'
+      policy: 'two_factor'
+      subject:
         - [ "group:servarr_admins" ]
     - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:servarr_admins" ]
     # Dispatcharr (Emby reads its M3U/EPG/stream output over the Docker network, so nothing else needs a bypass)
@@ -312,7 +337,7 @@ access_control:
       methods:
         - 'GET'
     - domain: 'dispatcharr.{{ env "DOMAIN_NAME" }}'
-      policy: 'one_factor'
+      policy: 'two_factor'
       subject:
         - [ "group:dispatcharr_admins" ]
 

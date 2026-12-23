@@ -71,12 +71,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **17. Admin panels behind forward-auth accept a password alone (2026-12-19).** Radarr, Sonarr and the OIDC
-  `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `qbittorrent`, the Lidarr,
-  Readarr, Bazarr, and Prowlarr UIs, `dispatcharr`, `music` (Navidrome admins) and `stat` (Jellystat). (`traefik`, `dash`
-  and `apprise` moved to `two_factor` on 2026-12-24.) qBittorrent's "run external program on completion" is code execution in its container, and
-  Prowlarr holds the indexer credentials. Move them to `two_factor`. `torrent` stays `one_factor`, as nzb360's basic auth
-  can't do a second factor.
 - [ ] **18. Authelia has no `password_policy` (2026-12-19).** Password reset is on, so users can choose weak passwords.
   Add `password_policy.zxcvbn` with `min_score: 3`. Passwords changed in LLDAP's own UI skip it.
 - [ ] **19. Emby can write to the whole media library (2026-12-19).** `compose/emby.yml` mounts every media directory
@@ -209,3 +203,6 @@ Decided by the owner; revisit only if the stated condition changes.
   `nightly` tags and Sonarr `develop`, all internet-facing. The owner chose these channels on purpose (Sonarr's OIDC,
   for one, exists only in v5). They're pinned, so a bump is still a deliberate, reviewable change. Keep each app on its
   channel when bumping it. Readarr is retired upstream, so whether to keep it at all is a separate question.
+- **28. Navidrome's web UI needs only a password (2026-12-24).** The rest of item 17 moved its forward-auth admin panels to
+  `two_factor`, but the owner kept `music.<domain>` (`navidrome_admins`) on `one_factor`. Its music apps use `/rest/*`,
+  which skips Authelia for Navidrome's own login, so they were never affected either way.

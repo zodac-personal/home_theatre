@@ -63,11 +63,12 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 ### Second Factor by App
 
-- **2FA for everyone**: Apprise, Dash, Dozzle, Grafana, Homebox, Radarr, Sonarr, Synology DSM, Tracearr, Traefik
-  dashboard (SER)
+- **2FA for everyone**: Apprise, Bazarr, Dash, Dispatcharr, Dozzle, Grafana, Homebox, Jellystat, Radarr, Sonarr, Synology
+  DSM, Tracearr, Traefik dashboard (SER)
+- **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both), Readarr. nzb360 logs in with basic
+  auth, which can't do 2FA, so that account alone stays on 1FA ([qBittorrent](#qbittorrent))
 - **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Ottrbox, Reitti
-- **1FA**: AudioBookShelf, Bazarr, Dispatcharr, Homarr, Jellystat, Lidarr, Linkwarden, Navidrome, Prowlarr, qBittorrent, Readarr,
-  RomM, SonarQube, Speedtest Watcher, Tandoor
+- **1FA**: AudioBookShelf, Homarr, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
 ### Authentication by App
@@ -76,9 +77,9 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 |----------------------------|------------|--------------------------|-----------------------|---------------------------------------------------------------------------------------------------------|
 | Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/*` is open, for the apps that send notifications                                          |
 | AudioBookShelf             | Main       | OIDC                     | 1FA                   |                                                                                                         |
-| Bazarr                     | Main       | Forward-auth             | 1FA                   | `/api` is open: only Bazarr's API key protects it                                                       |
+| Bazarr                     | Main       | Forward-auth             | 2FA                   | `/api` is open: only Bazarr's API key protects it                                                       |
 | Dash                       | Main + SER | Forward-auth             | 2FA                   | `/main/info` and `/ser/info` are open                                                                   |
-| Dispatcharr                | Main       | Forward-auth, basic auth | 1FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](#dispatcharr)                                      |
+| Dispatcharr                | Main       | Forward-auth, basic auth | 2FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](#dispatcharr)                                      |
 | Diurnal                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
 | Dozzle                     | SER        | OIDC                     | 2FA                   |                                                                                                         |
 | Emby                       | Main       | None                     | -                     | Its own login only                                                                                      |
@@ -86,13 +87,13 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Grafana                    | SER        | OIDC                     | 2FA                   |                                                                                                         |
 | Homarr                     | SER        | OIDC                     | 1FA                   |                                                                                                         |
 | Homebox                    | Main       | OIDC                     | 2FA                   |                                                                                                         |
-| Jellystat                  | Main       | Forward-auth             | 1FA                   |                                                                                                         |
-| Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 1FA                   | `/api` also takes the `nzb360` account's basic auth; see [nzb360](#nzb360-and-homarr-with-the-arr-apps) |
+| Jellystat                  | Main       | Forward-auth             | 2FA                   |                                                                                                         |
+| Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | `/api` also takes the `nzb360` account's basic auth; see [nzb360](#nzb360-and-homarr-with-the-arr-apps) |
 | Linkwarden                 | Main       | OIDC                     | 1FA                   |                                                                                                         |
 | LLDAP                      | SER        | None                     | -                     | Its own login only: Authelia needs LLDAP to sign anyone in                                              |
 | Navidrome                  | Main       | Forward-auth, basic auth | 1FA                   | The Subsonic API (`/rest/*`) is open, for apps, which use Navidrome's login                             |
 | Ottrbox                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
-| qBittorrent (both)         | Main       | Forward-auth             | 1FA                   | nzb360 signs in with basic auth, which can't do 2FA; see [qBittorrent](#qbittorrent)                    |
+| qBittorrent (both)         | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | nzb360 signs in with basic auth, which can't do 2FA; see [qBittorrent](#qbittorrent)                    |
 | Radarr, Sonarr             | Main       | OIDC (a single user)     | 2FA                   | The API is protected by the app's API key                                                               |
 | Reitti                     | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off; API tokens (e.g. OwnTracks) still work                                              |
 | RomM                       | Main       | OIDC                     | 1FA                   |                                                                                                         |

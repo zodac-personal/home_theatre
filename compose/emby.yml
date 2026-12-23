@@ -27,7 +27,9 @@ services:
           memory: "4096M"
           pids: 512
     # Main's AMD GPU (also passed to Tunarr and RomM), for VA-API transcoding. Needs Emby Premiere, then turning on in
-    # Settings > Transcoding; check Emby saw it in the newest config/logs/hardware_detection-*.txt
+    # Settings > Transcoding; check Emby saw it in the newest config/logs/hardware_detection-*.txt. The VA-API H.265
+    # encoder is unticked there: Chrome asks for HEVC first, then fails to play it (DirectPlayError, retried until it gives
+    # up), so Emby has to send h264_vaapi
     # https://emby.media/support/articles/Hardware-Acceleration-on-Linux.html
     devices:
       - /dev/dri:/dev/dri

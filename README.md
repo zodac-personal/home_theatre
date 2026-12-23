@@ -394,10 +394,10 @@ docker compose -f docker-compose-ser.yml down lldap lldap-db
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `lldap-db`.
 Next, delete the storage for `lldap-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
-the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+the container's user (`2002`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
 
 ```bash
-sudo install -d -o 999 -g 999 ./storage/lldap-db/
+sudo install -d -o 2002 -g 2002 ./storage/lldap-db/
 ```
 
 Finally, start up the new DB container, restore the backup, then start the remaining LLDAP containers:
@@ -592,7 +592,8 @@ docker compose -f docker-compose-ser.yml down authelia authelia-cache authelia-d
 
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/authelia-db/ ./storage/lldap-db/
-sudo install -d -o 999 -g 999 ./storage/authelia-db/ ./storage/lldap-db/
+sudo install -d -o 2001 -g 2001 ./storage/authelia-db/
+sudo install -d -o 2002 -g 2002 ./storage/lldap-db/
 docker compose -f docker-compose-ser.yml pull
 
 # Start DB containers

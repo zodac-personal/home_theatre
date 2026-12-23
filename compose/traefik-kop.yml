@@ -60,9 +60,15 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # The client key is owned by this user (the host login user, for now), mode 400. If traefik-kop moves to its own ID
-    # (per-app UIDs, SECURITY_TODO), re-own env/secrets/traefik_provider_client.key to that ID
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2004 (same on every host, no host account); the Docker API comes through traefik-kop-socket-proxy.
+    # It reads the client key, mode 400, so the key must be owned by 2004. Otherwise it exits at start with
+    # "failed to load redis TLS client certificate/key: open /tls/client.key: permission denied" and restart-loops.
+    # Host setup, from the repo root on Main:
+    #   One-off (it was the host login user's), and again whenever the certificates are re-issued
+    #   (docker/traefik/scripts/issue-provider-certs.sh prints this step too):
+    #     sudo chown 2004:2004 env/secrets/traefik_provider_client.key && sudo chmod 400 env/secrets/traefik_provider_client.key
+    #     chmod 644 env/secrets/traefik_provider_ca.crt env/secrets/traefik_provider_client.crt
+    user: "2004:2004"
     volumes:
       # Mutual TLS for traefik-provider (not in git: env/secrets/ is gitignored). Long syntax with create_host_path:
       # false, so a missing file stops the container at once, instead of Docker creating an empty directory in its place.

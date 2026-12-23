@@ -85,7 +85,16 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2002, shared by lldap and lldap-db (one trust unit: LLDAP holds the DB password anyway). No host account.
+    # The rootless image has no chown step, so any ID works once its directories and secrets are owned by it.
+    # Host setup, from the repo root on SER:
+    #   Secrets, one value per file (the .template beside each shows the format), whenever one is created or changed:
+    #     for s in admin_password jwt_secret key_seed; do sudo chown 2002:2002 "env/secrets/lldap_${s}"; sudo chmod 400 "env/secrets/lldap_${s}"; done
+    #   One-off, with lldap and lldap-db stopped (they were 1000:1000 and 999:999). Authelia logins fail until LLDAP is back:
+    #     docker compose -f docker-compose-ser.yml stop lldap lldap-db
+    #     sudo chown -R 2002:2002 storage/lldap storage/lldap-db
+    #     docker compose -f docker-compose-ser.yml up -d lldap-db lldap
+    user: "2002:2002"
     volumes:
       # Persistent volumes
       - ../storage/lldap/data/:/data/
@@ -134,8 +143,8 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+      - /var/run/postgresql:uid=2002,gid=2002,mode=775  # Socket and lock file, owned by the non-root user
+    user: "2002:2002"  # Shares lldap's ID (host setup above lldap's user: line)
     volumes:
       # Persistent volumes
       - ../storage/lldap-db/:/var/lib/postgresql/

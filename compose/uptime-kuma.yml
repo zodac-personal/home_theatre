@@ -42,7 +42,12 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # Image's fixed 'node' user: embedded MariaDB refuses any other
+    # Image's fixed 'node' user: embedded MariaDB refuses any other, so it keeps 1000 instead of an ID of its own
+    # (if 1000 is also a login account on Oracle, an escape lands as that account: unavoidable with this image).
+    # Host setup, from the repo root on Oracle:
+    #   One-off (new host, or restored storage):
+    #     sudo install -d -o 1000 -g 1000 storage/uptime-kuma storage/uptime-kuma/data
+    #     sudo chown -R 1000:1000 storage/uptime-kuma/data
     user: "1000:1000"
     volumes:
       # Persistent volumes

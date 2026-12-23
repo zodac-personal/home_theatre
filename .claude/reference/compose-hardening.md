@@ -83,12 +83,12 @@ Rules:
 | **2000–2099** | **Platform**                                                                      |                                              |
 | `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                         |
 | `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | done                                         |
-| `2002`        | `lldap`, `lldap-db`                                                               | planned                                      |
-| `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | planned                                      |
-| `2004`        | `traefik-kop`                                                                     | planned                                      |
+| `2002`        | `lldap`, `lldap-db`                                                               | done (host setup pending)                    |
+| `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | done (host setup pending)                    |
+| `2004`        | `traefik-kop`                                                                     | done (host setup pending)                    |
 | `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                         |
 | `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root) |
-| `2007`        | `apprise`                                                                         | planned                                      |
+| `2007`        | `apprise`                                                                         | done (host setup pending)                    |
 | `2008`        | *(free: was `netalert`, removed)*                                                 | -                                            |
 | `2009`        | `speedtest`                                                                       | done                                         |
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                         |

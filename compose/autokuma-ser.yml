@@ -82,7 +82,13 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2003, shared by autokuma (Main) and autokuma-ser (SER). No host account; the Docker API comes through
+    # its socket proxy. Without the step below it exits with "Invalid config: IO error: Permission denied".
+    # Host setup, from the repo root on SER:
+    #   One-off, with autokuma-ser stopped (it was 1000:1000):
+    #     sudo install -d -o 2003 -g 2003 storage/autokuma-ser storage/autokuma-ser/data
+    #     sudo chown -R 2003:2003 storage/autokuma-ser/data
+    user: "2003:2003"
     volumes:
       # Persistent volumes
       - ../storage/autokuma-ser/data/:/data/

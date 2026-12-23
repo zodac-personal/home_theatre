@@ -90,7 +90,8 @@ Next, on SER, from the repo root:
   chmod 644 env/secrets/traefik_provider_ca.crt env/secrets/traefik_provider_server.crt
   docker compose -f docker-compose-ser.yml up -d --force-recreate traefik-provider
 
-Then on Main, from the repo root:
+Then on Main, from the repo root (traefik-kop runs as 2004 and can't read the key otherwise):
+  sudo chown 2004:2004 env/secrets/traefik_provider_client.key
   docker compose up -d --force-recreate traefik-kop
   docker logs --since 5m traefik-kop    # 'publishing ...' lines, no 'fatal'
 EOF

@@ -22,6 +22,12 @@ This is enforced by a live `PreToolUse` hook, not just a written rule — see
 bug. The hook is a backstop with known blind spots (it only catches values it's told to look for), so it does
 not replace thinking about this on every edit.
 
+## Commit messages
+
+Keep the first line short (aim for 72 characters or fewer), with the usual `[Area]` prefix, e.g.
+`[Authelia] Requiring 2FA on admin dashboards`. The full description (what changed, how it was tested, host setup)
+goes in the body, after a blank line. Older commits put everything in one long first line: don't copy that style.
+
 ## Reference docs (`.claude/reference/`)
 
 | Load this file... | ...when you're about to |

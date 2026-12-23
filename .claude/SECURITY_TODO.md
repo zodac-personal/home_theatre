@@ -45,7 +45,7 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 1 — platform services already non-root (the `authelia` stack is done, on `2001`): `lldap` stack,
+  - [ ] Phase 1 — platform services already non-root: `lldap` stack,
     `autokuma`/`autokuma-ser`, `traefik-kop`, `dozzle`, `apprise`; plus host-setup comments for
     `uptime-kuma` (already on its image-fixed ID).
   - [ ] Phase 2 — household/tools already non-root: `diurnal` stack, `sonarqube` stack, `whisper`,

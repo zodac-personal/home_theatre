@@ -14,6 +14,24 @@ server:
     read: '30s'
     write: '30s'
     idle: '1m'
+  # Forward-auth endpoints (https://www.authelia.com/configuration/miscellaneous/server-endpoints-authz/). The default
+  # 'forward-auth' also accepts 'Authorization: Basic', so a leaked LDAP password would open every gated host without a
+  # browser. Here it takes only the session cookie, and 'forward-auth-basic' (Traefik's authelia-basic@file) also takes
+  # basic auth, for the routers nzb360 calls (README "qBittorrent"). Setting this replaces Authelia's default endpoints,
+  # so 'auth-request', 'ext-authz' and the legacy '/api/verify' no longer exist (checked on 4.39.28).
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: 'ForwardAuth'
+        authn_strategies:
+          - name: 'CookieSession'
+      forward-auth-basic:
+        implementation: 'ForwardAuth'
+        authn_strategies:
+          - name: 'HeaderAuthorization'
+            schemes:
+              - 'Basic'
+          - name: 'CookieSession'
 
 # Log configuration
 log:

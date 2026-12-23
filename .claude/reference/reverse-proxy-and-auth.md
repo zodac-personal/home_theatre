@@ -48,12 +48,15 @@ tables:
   lapses.
 - Every router should have *one* of these. A router with neither is a gap, and so is one that picked
   `no-forward-auth@file` without actually having a login worth trusting (qBittorrent was, until 2026-12-18).
-- A mobile app that can't use Authelia's login page can still go through forward-auth with basic auth: Authelia's
-  `forward-auth` endpoint checks an `Authorization: Basic` header before the session cookie. Give it a dedicated LDAP
-  account in that service's group only, and add `strip-authorization@file` after the chain. qBittorrent and nzb360 are
-  the worked example (README "qBittorrent"). If the app has no login of its own, allow that account only on `/api`, by
-  `user:` rather than by group, so its password can't open the UI (Lidarr, Readarr and Prowlarr; README "nzb360 and
-  Homarr with the *arr apps").
+- A mobile app that can't use Authelia's login page can still go through forward-auth with basic auth: use
+  **`authelia-forward-auth-basic@file`** on that router instead. It calls Authelia's `forward-auth-basic` endpoint, which
+  checks an `Authorization: Basic` header before the session cookie, and strips the header afterwards. The default
+  `forward-auth` endpoint (`authelia-forward-auth@file`) takes only the cookie (`server.endpoints.authz` in
+  `configuration.yml`), so don't add basic auth to it, and don't use the basic chain on a router no such client calls:
+  a leaked password would then work without a browser. Give the client a dedicated LDAP account in that service's group
+  only. qBittorrent and nzb360 are the worked example (README "qBittorrent"). If the app has no login of its own, allow
+  that account only on `/api`, by `user:` rather than by group, so its password can't open the UI (Lidarr, Readarr and
+  Prowlarr; README "nzb360 and Homarr with the *arr apps").
   The `lldap` router is a deliberate, accepted exception: Authelia needs LLDAP to log anyone in.
 
 Both chains already include the rate limit and security headers. A router that uses neither chain needs

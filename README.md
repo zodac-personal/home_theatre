@@ -780,12 +780,14 @@ requests from SER's IP, which is where Traefik connects from. Anything else stil
 access to the Web UI port, and the *arr apps, which reach qBittorrent directly over the Docker network or the LAN.
 
 Two consequences. Anything else on SER that can reach Main's Web UI ports skips qBittorrent's login too. And both
-routers must keep `authelia-forward-auth@file`: without it, the public hostnames would have no login at all.
+routers must keep `authelia-forward-auth-basic@file`: without it, the public hostnames would have no login at all.
 
 nzb360 can't use Authelia's login page, so it logs in to Authelia with basic auth instead: a custom
 `Authorization: Basic ...` header holding the `nzb360` LDAP account's login, which Authelia checks before looking for a
 session cookie. It's the LDAP account's login, not qBittorrent's: qBittorrent skips its own login for requests through
-SER, so it doesn't need one. The `strip-authorization` middleware removes the header before it reaches qBittorrent.
+SER, so it doesn't need one. Only the routers nzb360 calls accept it (`authelia-forward-auth-basic@file`: both
+qBittorrents, and Lidarr, Readarr and Prowlarr): every other forward-auth host takes only Authelia's session cookie, so a
+password alone opens nothing there. The same chain removes the header before it reaches the app.
 Failures count towards Authelia's failed-login ban, which is per user: with your own login in nzb360, its retries ban
 your own account.
 

@@ -1,9 +1,9 @@
-# Removes the Authorization header once authelia@file has accepted the request, for routers whose clients send
-# 'Authorization: Basic <user:password>' to log in to Authelia (its forward-auth endpoint tries that header before the
-# session cookie). Without this, that LDAP account's password would travel on to the app, which has no use for it.
+# Removes the Authorization header once authelia-basic@file has accepted the request, for routers whose clients send
+# 'Authorization: Basic <user:password>' to log in to Authelia (its forward-auth-basic endpoint tries that header before
+# the session cookie). Without this, that LDAP account's password would travel on to the app, which has no use for it.
 #
-# Put it AFTER authelia-forward-auth@file in a router's middlewares, never before: Authelia has to see the header.
-# Only for apps that don't use the Authorization header themselves.
+# Used inside authelia-forward-auth-basic@file, after Authelia, never before: Authelia has to see the header. Only for
+# apps that don't use the Authorization header themselves.
 http:
   middlewares:
     strip-authorization:

@@ -71,19 +71,12 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **14. Basic auth is accepted on every forward-auth host (2026-12-18).** Authelia's default `forward-auth` endpoint
-  takes `Authorization: Basic` for any LDAP user, so a leaked password works without a browser against the Traefik
-  dashboard, Dispatcharr and every other gated host, not just qBittorrent. Authelia's documented fix
-  (`server.endpoints.authz`): add a second endpoint (e.g. `forward-auth-basic`, `HeaderAuthorization` +
-  `CookieSession`), give it its own Traefik middleware and chain, use that only on the `qbittorrent` and
-  `torrent-router` routers and the `lidarr`, `readarr` and `prowlarr` ones (item 9), and restrict the default
-  `forward-auth` endpoint to `CookieSession`.
 - [ ] **17. Admin panels behind forward-auth accept a password alone (2026-12-19).** Radarr, Sonarr and the OIDC
   `servarr` policy need a second factor, but these forward-auth hosts are `one_factor`: `qbittorrent`, the Lidarr,
   Readarr, Bazarr, and Prowlarr UIs, `dispatcharr`, `music` (Navidrome admins) and `stat` (Jellystat). (`traefik`, `dash`
   and `apprise` moved to `two_factor` on 2026-12-24.) qBittorrent's "run external program on completion" is code execution in its container, and
   Prowlarr holds the indexer credentials. Move them to `two_factor`. `torrent` stays `one_factor`, as nzb360's basic auth
-  can't do a second factor (see item 14).
+  can't do a second factor.
 - [ ] **18. Authelia has no `password_policy` (2026-12-19).** Password reset is on, so users can choose weak passwords.
   Add `password_policy.zxcvbn` with `min_score: 3`. Passwords changed in LLDAP's own UI skip it.
 - [ ] **19. Emby can write to the whole media library (2026-12-19).** `compose/emby.yml` mounts every media directory

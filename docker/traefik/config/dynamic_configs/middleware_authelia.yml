@@ -22,6 +22,20 @@ http:
           - Remote-User
         maxResponseBodySize: 1048576  # 1 MB
 
+    # As 'authelia', but Authelia also accepts 'Authorization: Basic' with an LDAP login, before the session cookie
+    # (its 'forward-auth-basic' endpoint; 'forward-auth' takes only the cookie). Only for routers that a client unable to
+    # use the login page calls (nzb360): use it through authelia-forward-auth-basic@file, which also strips the header
+    authelia-basic:
+      forwardAuth:
+        address: http://authelia:9091/api/authz/forward-auth-basic
+        trustForwardHeader: false
+        authResponseHeaders:
+          - Remote-Email
+          - Remote-Groups
+          - Remote-Name
+          - Remote-User
+        maxResponseBodySize: 1048576  # 1 MB
+
     authelia-error-redirect:
       errors:
         status:

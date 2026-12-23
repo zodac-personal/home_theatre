@@ -25,30 +25,15 @@ None open.
 
 ## High
 
-### 9. Public APIs of the *arr apps with only the API key in the way
+### 9. Bazarr's public API with only the API key in the way
 
-Anyone holding an app's API key has full control of it from the internet, on nightly/develop builds. The only external
-callers are nzb360 and Homarr; everything else (Doplarr, Prowlarr, Bazarr, Recyclarr, Unpackerr) uses the Docker networks.
+Anyone holding the API key has full control of Bazarr from the internet; nzb360 is its external caller. Lidarr, Readarr and
+Prowlarr had the same problem and now need an Authelia login on `/api` too (2026-12-22; README "nzb360 and Homarr with the
+*arr apps"). Radarr and Sonarr are an [accepted risk](#accepted-risks).
 
-- [x] **Lidarr, Readarr and Prowlarr: done and tested (2026-12-22).** `/api` needs a login (`user:nzb360` by basic auth, or
-  `servarr_admins`) as well as the API key, and Prowlarr's indexer feeds (`/<id>/api`) are no longer public. Setup and
-  reasons: README "nzb360 and Homarr with the *arr apps".
-- [ ] **Radarr and Sonarr: undecided; a trial on Radarr was rolled back (owner, 2026-12-23).** They use app-native OIDC
-  behind `no-forward-auth@file`, which protects only the UI: their whole API is public with the API key as the only gate.
-  The owner wants a single login screen. Options:
-  - **Forward-auth on the whole host, in front of OIDC: tried on Radarr and rejected.** After Authelia's login came Radarr's
-    own login page, then an OIDC confirmation. Don't propose it again.
-  - **Forward-auth on the whole host, with the app's OIDC off** (`*__AUTH__METHOD: External`, as Lidarr). One login screen,
-    and both apps still refuse API, artwork and calendar requests without the key (tested in throwaway containers). But the
-    LAN ports (4000, 4001) would open without a login, and all of `servarr_admins` could log in, not one named user.
-    Offered on 2026-12-23; the owner chose the rollback instead.
-  - **Forward-auth on `/api` only** (a second router). The UI's own API calls would need an Authelia session (defaults: 1h,
-    5m idle, 1 month with "remember me"). Once it ended they would fail, and a reload wouldn't bring up Authelia's login,
-    as the page itself skips it. Seen with Lidarr: an open tab survives the 5 minutes, but by 1h the UI stops with a
-    warning, and only a reload (whole host behind Authelia) brings the login back. Needs longer sessions to be usable.
-  - **Accept the risk.**
-- [ ] **Bazarr: on hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
-  moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. Then it's in the same position as Radarr and Sonarr.
+- [ ] **On hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
+  moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. It's then in the same position as Radarr and Sonarr, so
+  ask the owner whether the same acceptance covers it.
 
 ----
 
@@ -217,6 +202,14 @@ Decided by the owner; revisit only if the stated condition changes.
   short of moving Traefik onto Main is a host firewall rule (`DOCKER-USER`), and the owner will not add host firewall
   rules for any item. Revisit if these apps get a login of their own, or Traefik
   moves to the same host.
+- **9. Radarr's and Sonarr's public APIs need only the API key (2026-12-23).** They use app-native OIDC behind
+  `no-forward-auth@file`, which protects only the UI, so anyone holding an app's API key has full control of it from the
+  internet. Without the key, API, artwork and calendar requests are refused (checked on Radarr 7.1.2 and Sonarr 5.0.0, in
+  test containers without OIDC on). The owner wants a single login screen and no change here. Not taken: forward-auth in front of OIDC (tried on Radarr and rolled
+  back: Radarr's own login page and an OIDC confirmation still followed Authelia's login); forward-auth with the app's
+  OIDC off, as Lidarr (the LAN ports would open without a login, and all of `servarr_admins` could log in, not one named
+  user); and forward-auth on `/api` only (the UI breaks when the Authelia session ends). Replace a key if it's ever
+  exposed. Revisit if either app can require more than the key on its API.
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
   also needs a second factor (2026-12-19).

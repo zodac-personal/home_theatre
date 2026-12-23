@@ -93,6 +93,9 @@ services:
       # Model config
       ASR_MODEL: "small.en"
       ASR_ENGINE: "faster_whisper"
+      # Hides pyannote's "invalid escape sequence" warnings, printed at every start: the image ships no compiled .pyc, and
+      # read_only stops Python caching them. Only raised at compile time, so it can't hide a runtime problem
+      PYTHONWARNINGS: "ignore::SyntaxWarning"
     healthcheck:
       interval: 60s
       retries: 3

@@ -76,12 +76,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
   to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-- [ ] **LDAP bind uses the admin account.** `configuration.yml` binds as `cn=admin,ou=people,...` with
-  `LLDAP_ADMIN_PASSWORD` — full write access to the directory for something that only needs read. LLDAP supports a
-  dedicated read-only service account. Catch (2026-12-18): Authelia's password reset
-  (`identity_validation.reset_password`) writes the new password through this bind, so a strictly read-only account
-  breaks it. Put the service account in `lldap_password_manager` instead (it can reset non-admin passwords, nothing
-  more), or turn password reset off.
 - [ ] **`jwks_uri` on every OIDC client points at Authelia's own JWKS.** In a client block that field declares the
   *client's* key set (for `private_key_jwt` or signed request objects), not the provider's. Pointing it at
   `https://auth.<domain>/jwks.json` on every client is copy-paste — harmless in practice, but it makes the

@@ -16,7 +16,7 @@ Values come from small env files under `env/`, one set per included compose file
   the shared file, so a value lives in one place and no compose file sees another app's unrelated secrets.
 - `env/secrets/<name>`: one secret value per file, for a Compose `file:` secret (see "Keeping secrets out of
   `docker inspect`" below). For `read_only` services, which can't take an `environment:` secret: today LLDAP's admin
-  password (also read by Authelia), JWT secret and key seed, Authelia's own secrets (`authelia_*`), and the Traefik
+  password, JWT secret and key seed, Authelia's own secrets (`authelia_*`, its LDAP bind account's password included), and the Traefik
   provider password (read by `traefik` and `traefik-provider` on SER). Each real file is gitignored beside its
   `<name>.template`; create it owner-only (`umask 077`), then give it to the container's user with the commands above
   that service's `user:` line, and a trailing newline is fine (Authelia, LLDAP, Postgres's `_FILE` and the Valkey
@@ -92,7 +92,9 @@ in this repo address that for the cases that matter most:
   ignores `uid`/`gid`/`mode`: the host file's own owner and mode apply, so it must be readable by the container's user.
   A secret read by several containers is simplest when they share one UID, as a stack does (one ID per stack,
   `compose-hardening.md`): Authelia, its DB and its cache all run as `2001`. One read by containers on different UIDs
-  needs a group: `lldap_admin_password` is owned by LLDAP's user, with group `2001` and mode `440` for Authelia. The app
+  needs a group (owned by one container's user, group of the other, mode `440`), but first ask whether the second
+  container should hold that secret at all: Authelia read LLDAP's admin password this way until it got a bind account of
+  its own (2026-12-23). The app
   reads each through its `*_FILE` variable (Authelia's `AUTHELIA_*_FILE`, Postgres's `POSTGRES_PASSWORD_FILE`).
   Authelia refuses to start if a secret is set in `configuration.yml` as well as through its `_FILE` variable, so its
   config leaves those keys out.

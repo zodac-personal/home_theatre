@@ -83,8 +83,8 @@ authentication_backend:
     additional_users_dn: 'ou=people'
     additional_groups_dn: 'ou=groups'
     group_search_mode: 'filter'
-    # LDAP bind auth
-    user: 'cn=admin,ou=people,{{ env "BASE_DN" }}'
+    # LDAP bind auth: a service account in lldap_password_manager, not LLDAP's admin (host setup in compose/authelia.yml)
+    user: 'uid=authelia,ou=people,{{ env "BASE_DN" }}'
     # password: from AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE (compose/authelia.yml)
     attributes:
       username: 'uid'

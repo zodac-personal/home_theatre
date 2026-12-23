@@ -16,7 +16,7 @@ secrets:
   authelia_db_password:
     file: ../env/secrets/authelia_db_password
   authelia_ldap_password:
-    file: ../env/secrets/lldap_admin_password  # Shared with LLDAP, which runs as another user: see the host setup
+    file: ../env/secrets/authelia_ldap_password  # The 'authelia' LLDAP service account's, not LLDAP's admin: see the host setup
   authelia_oidc_hmac_secret:
     file: ../env/secrets/authelia_oidc_hmac_secret
   authelia_redis_password:
@@ -142,10 +142,15 @@ services:
     # cache passwords anyway), so all three read the same secret files. No host account. Postgres and Valkey run as any UID.
     # Host setup, from the repo root on SER:
     #   Secrets, one value per file (the .template beside each shows the format), whenever one is created or changed:
-    #     for s in db_password oidc_hmac_secret redis_password reset_password_jwt_secret session_secret smtp_password \
-    #       storage_encryption_key; do sudo chown 2001:2001 "env/secrets/authelia_${s}"; sudo chmod 400 "env/secrets/authelia_${s}"; done
-    #   LLDAP's admin password is also read by lldap, which runs as the host login user (its owner): give 2001 the group
-    #     sudo chgrp 2001 env/secrets/lldap_admin_password && sudo chmod 440 env/secrets/lldap_admin_password
+    #     for s in db_password ldap_password oidc_hmac_secret redis_password reset_password_jwt_secret session_secret \
+    #       smtp_password storage_encryption_key; do sudo chown 2001:2001 "env/secrets/authelia_${s}"; sudo chmod 400 "env/secrets/authelia_${s}"; done
+    #   LDAP bind account, before the first start (Authelia won't start if the bind fails). Authelia binds as 'authelia', not
+    #   LLDAP's admin, as upstream recommends (https://www.authelia.com/integration/ldap/lldap/): in LLDAP's UI, create the
+    #   user 'authelia' (any email) with the password in env/secrets/authelia_ldap_password, and add it to
+    #   'lldap_password_manager' only. That group reads the directory and sets the passwords of users outside 'lldap_admin',
+    #   which Authelia's password reset needs, but can't create, delete or regroup anyone. So a member of 'lldap_admin'
+    #   can't reset their password through Authelia ('Unable to reset your password.'): they change it in LLDAP's UI.
+    #   'lldap_strict_readonly' would be enough if password reset were ever turned off.
     #   One-off, with authelia, authelia-cache and authelia-db stopped (they were 1000:1000, 999:1000 and 999:999):
     #     sudo chown -R 2001:2001 storage/authelia storage/authelia-cache storage/authelia-db
     #     sudo chown 2001:2001 docker/authelia/certs/authelia_private_key.pem && sudo chmod 400 docker/authelia/certs/authelia_private_key.pem

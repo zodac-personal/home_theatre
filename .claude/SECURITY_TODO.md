@@ -45,11 +45,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 3 — the media apps already non-root, on their own IDs in compose (2026-12-24): `navidrome`,
-    `audiobookshelf`, `unpackerr`, `recyclarr`, `doplarr`, `filebrowser`, `ottrbox`. **Left: on Main, run the host
-    commands above each one's `user:` line, then check each works** (Navidrome scans, AudiobookShelf plays, Unpackerr
-    extracts a download that the *arr then imports, Recyclarr syncs, Doplarr answers a request, FileBrowser uploads to
-    `shared`, Ottrbox uploads). No media group: the NAS maps every NFS user to its admin (#27), so it'd do nothing.
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`,

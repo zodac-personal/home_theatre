@@ -110,8 +110,8 @@ Rules:
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                        |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
-| `2106`        | `filebrowser`                                                                     | host setup pending (Main)                    |
-| `2107`        | `ottrbox`                                                                         | host setup pending (Main)                    |
+| `2106`        | `filebrowser`                                                                     | done                                         |
+| `2107`        | `ottrbox`                                                                         | done                                         |
 | `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done                                         |
 | `2109`        | `whisper`                                                                         | done                                         |
 | `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
@@ -119,12 +119,12 @@ Rules:
 | `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
 | `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`                                 | needs research (linuxserver / PUID env)      |
 | `2207`        | `prowlarr`                                                                        | needs research (linuxserver)                 |
-| `2208`        | `unpackerr`                                                                       | host setup pending (Main)                    |
-| `2209`        | `recyclarr`                                                                       | host setup pending (Main)                    |
-| `2210`        | `doplarr`                                                                         | host setup pending (Main)                    |
+| `2208`        | `unpackerr`                                                                       | done                                         |
+| `2209`        | `recyclarr`                                                                       | done                                         |
+| `2210`        | `doplarr`                                                                         | done                                         |
 | `2211`        | `emby`                                                                            | needs research (UID/GID env + chown caps)    |
-| `2212`        | `navidrome`                                                                       | host setup pending (Main)                    |
-| `2213`        | `audiobookshelf`                                                                  | host setup pending (Main)                    |
+| `2212`        | `navidrome`                                                                       | done                                         |
+| `2213`        | `audiobookshelf`                                                                  | done                                         |
 | `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)        |
 | `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                         |
 | `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache` (`jellystat` stays on the old ID)     | done                                         |

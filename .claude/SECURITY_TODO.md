@@ -48,7 +48,7 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
     `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
     documented reason: linuxserver images (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`; `bazarr` and
-    `prowlarr` are done, 2026-12-25: with `user:` and a `/run` mount the linuxserver init needs no PUID env or caps),
+    `prowlarr` are done and running on Main, 2026-12-25: with `user:` and a `/run` mount the linuxserver init needs no PUID env or caps),
     `emby` (root with only its own login), `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses them.
 

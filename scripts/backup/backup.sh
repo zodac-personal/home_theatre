@@ -1,0 +1,347 @@
+#!/usr/bin/env bash
+# Backs up the whole stack to the restic repository set in env/backup.env: each host's container storage, a dump of
+# every database, and its env files, secrets and certificates. Run on Main (the only host that reaches the others):
+#
+#   sudo scripts/backup/backup.sh [options]
+#
+# Each group (one compose/<group>.yml: its services, storage, databases and env files) is stopped only while it is
+# copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
+# dwarfs the rest, goes last, on its own. While it runs, an Uptime Kuma maintenance window is on.
+#
+# Setup (once): env/backup.env.template, then README "Backups". Restore with scripts/backup/restore.sh.
+set -Eeuo pipefail
+
+# shellcheck source=lib.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+
+usage() {
+  cat >&2 <<EOF
+Usage: sudo $(basename "$0") [options]
+
+  -y, --yes            Don't ask before starting
+  -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
+  --host <host>        Only this host: ${ALL_HOSTS[*]} (repeatable; default all)
+  --group <group>      Only this group: a compose/<group>.yml name, '${CONFIG_GROUP}' or '${EXTRAS_GROUP}' (repeatable)
+  --no-maintenance     Don't start an Uptime Kuma maintenance window
+  --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and group)
+  -h, --help           Show this help
+EOF
+  exit "${1:-1}"
+}
+
+ASSUME_YES=false
+DRY_RUN=false
+MAINTENANCE=true
+FORGET=true
+SELECTED_HOSTS=()
+SELECTED_GROUPS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -y | --yes) ASSUME_YES=true ;;
+    -n | --dry-run) DRY_RUN=true ;;
+    --host) [[ $# -ge 2 ]] || usage; valid_host "$2" || die "Unknown host '$2'"; SELECTED_HOSTS+=("$2"); shift ;;
+    --group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;
+    --no-maintenance) MAINTENANCE=false ;;
+    --no-forget) FORGET=false ;;
+    -h | --help) usage 0 ;;
+    *) error "Unknown option '$1'"; usage ;;
+  esac
+  shift
+done
+
+FULL_RUN=true
+[[ ${#SELECTED_HOSTS[@]} -eq 0 && ${#SELECTED_GROUPS[@]} -eq 0 ]] || FULL_RUN=false
+HOSTS=()
+for host in "${ALL_HOSTS[@]}"; do
+  if [[ ${#SELECTED_HOSTS[@]} -eq 0 || " ${SELECTED_HOSTS[*]} " == *" ${host} "* ]]; then HOSTS+=("${host}"); fi
+done
+
+selected_group() {
+  [[ ${#SELECTED_GROUPS[@]} -eq 0 || " ${SELECTED_GROUPS[*]} " == *" $1 "* ]]
+}
+
+# --- One group ---------------------------------------------------------------------------------------------------
+
+STOPPED=()  # Services this group's backup stopped, so a failure can start them again
+
+CURRENT_WORK=""  # The group's dumps, deleted however it ends
+
+group_cleanup() {
+  if [[ -n "${CURRENT_WORK}" ]]; then rm -rf "${CURRENT_WORK:?}"; fi
+  [[ ${#STOPPED[@]} -gt 0 ]] || return 0
+  warn "Starting the services stopped for this backup again: ${STOPPED[*]}"
+  host_compose "${CURRENT_HOST}" up -d --no-recreate "${STOPPED[@]}" || error "Couldn't start them: check by hand"
+}
+
+# Only in a subshell (run_isolated): its EXIT trap starts anything it stopped if it fails.
+backup_group() {
+  local host="$1" group="$2" plan="$3" start root work
+  start="$(date +%s)"
+  root="$(host_data_root "${host}")"
+  work="${root}/${WORK_DIR_NAME}/${group}"
+  CURRENT_HOST="${host}"
+  CURRENT_WORK="${work}"
+  trap group_cleanup EXIT
+  step "${host}: ${group}"
+
+  local services dbs paths dirs_only running
+  mapfile -t services < <(plan_services "${plan}" "${group}")
+  mapfile -t dbs < <(plan_db_services "${plan}" "${group}")
+  mapfile -t paths < <(plan_paths "${plan}" "${group}")
+  mapfile -t dirs_only < <(plan_db_paths "${plan}" "${group}"; plan_cache_paths "${plan}" "${group}")
+  mapfile -t running < <(running_services "${host}" | grep -Fx -f <(printf '%s\n' "${services[@]}") || true)
+
+  # Only storage and databases need the services stopped; env files, secrets and certificates don't change
+  local needs_stop=false
+  if [[ ${#dbs[@]} -gt 0 ]] || jq -e --arg g "${group}" '[.groups[$g].services[].data[]] | length > 0' "${plan}" >/dev/null; then
+    needs_stop=true
+  fi
+
+  rm -rf "${work:?}"
+  mkdir -p "${work}"
+  chmod 700 "${root}/${WORK_DIR_NAME}"
+
+  # Stop the apps first, keeping their databases up for the dumps
+  local apps=() service
+  for service in "${running[@]}"; do
+    if [[ " ${dbs[*]} " != *" ${service} "* ]]; then apps+=("${service}"); fi
+  done
+  if [[ "${needs_stop}" == true && ${#apps[@]} -gt 0 ]]; then
+    log "Stopping ${apps[*]}"
+    STOPPED+=("${apps[@]}")
+    host_compose "${host}" stop "${apps[@]}"
+  fi
+
+  local db
+  for db in "${dbs[@]}"; do
+    if [[ " ${running[*]} " != *" ${db} "* ]]; then
+      log "Starting ${db} (was stopped) just for its dump"
+      host_compose "${host}" up -d --no-recreate --no-deps --wait "${db}"
+    fi
+    log "Dumping ${db}"
+    host_compose "${host}" exec -T "${db}" sh -c "${PG_DUMP_SCRIPT}" >"${work}/${db}.dump"
+    host_compose "${host}" exec -T "${db}" pg_restore -l <"${work}/${db}.dump" >/dev/null ||
+      die "The dump of ${db} can't be read back"
+    log "  $(du -h "${work}/${db}.dump" | cut -f1)"
+    host_compose "${host}" stop "${db}"
+    if [[ " ${running[*]} " == *" ${db} "* ]]; then STOPPED+=("${db}"); fi
+  done
+
+  # Anything else still running (caches)
+  local rest=()
+  for service in "${running[@]}"; do
+    if [[ " ${STOPPED[*]} " != *" ${service} "* ]]; then rest+=("${service}"); fi
+  done
+  if [[ "${needs_stop}" == true && ${#rest[@]} -gt 0 ]]; then
+    STOPPED+=("${rest[@]}")
+    host_compose "${host}" stop "${rest[@]}"
+  fi
+
+  jq --arg g "${group}" --arg created "$(date -Iseconds)" --argjson running "$(printf '%s\n' "${running[@]}" | jq -R . | jq -s 'map(select(length > 0))')" \
+    '{host, group: $g, created: $created, running: $running, groups: {($g): .groups[$g]}}' "${plan}" >"${work}/manifest.json"
+
+  if is_remote "${host}"; then
+    log "Copying from ${host}"
+    local filter
+    filter="$(mktemp -p "${RUN_DIR}")"
+    write_rsync_filter "${filter}" "${group}" <(printf '%s\n' "${dirs_only[@]}") "${paths[@]}"
+    mkdir -p "${root}"
+    host_rsync --delete --filter="merge ${filter}" "$(host_ssh "${host}"):$(host_repo "${host}")/" "${root}/"
+    rm -f "${filter}"
+  fi
+
+  local existing=() path
+  for path in "${paths[@]}" "${dirs_only[@]}"; do
+    if [[ -n "${path}" && -e "${root}/${path}" ]]; then existing+=("${path}"); elif [[ -n "${path}" ]]; then warn "Not found, skipped: ${path}"; fi
+  done
+  local excludes
+  excludes="$(mktemp -p "${RUN_DIR}")"
+  write_excludes "${root}" "${group}" "${plan}" "${excludes}"
+  log "Snapshot"
+  restic_backup "${host}" "${group}" "${root}" "${excludes}" "${existing[@]}" "${WORK_DIR_NAME}/${group}"
+  rm -f "${excludes}"
+  rm -rf "${work:?}"  # The dumps: they hold the databases' contents
+  rmdir --ignore-fail-on-non-empty "${root:?}/${WORK_DIR_NAME}"
+
+  if [[ ${#STOPPED[@]} -gt 0 ]]; then
+    log "Starting ${STOPPED[*]}"
+    local started=("${STOPPED[@]}")
+    STOPPED=()
+    host_compose "${host}" up -d --no-recreate --wait --wait-timeout 600 "${started[@]}" ||
+      { error "Backed up, but not healthy again within 10 minutes: ${started[*]}"; exit 2; }
+  fi
+  success "${host}/${group} backed up in $(elapsed "${start}")"
+}
+
+# The host's env files, secrets and certificates, without stopping anything.
+backup_config() {
+  local host="$1" root
+  root="$(host_data_root "${host}")"
+  step "${host}: ${CONFIG_GROUP} (env files, secrets, certificates)"
+  if is_remote "${host}"; then
+    local filter
+    filter="$(mktemp -p "${RUN_DIR}")"
+    write_rsync_filter "${filter}" "${CONFIG_GROUP}" /dev/null env 'docker/*/certs'
+    mkdir -p "${root}"
+    host_rsync --delete --filter="merge ${filter}" "$(host_ssh "${host}"):$(host_repo "${host}")/" "${root}/"
+    rm -f "${filter}"
+  fi
+  local excludes paths=(env)
+  excludes="$(mktemp -p "${RUN_DIR}")"
+  echo '*.template' >"${excludes}"
+  shopt -s nullglob
+  for path in "${root}"/docker/*/certs; do paths+=("${path#"${root}/"}"); done
+  shopt -u nullglob
+  restic_backup "${host}" "${CONFIG_GROUP}" "${root}" "${excludes}" "${paths[@]}"
+  rm -f "${excludes}"
+  success "${host}/${CONFIG_GROUP} backed up"
+}
+
+# BACKUP_EXTRA_PATHS: files on Main outside this repo, stored relative to '/'.
+backup_extras() {
+  step "main: ${EXTRAS_GROUP} (BACKUP_EXTRA_PATHS)"
+  local paths=() path
+  for path in "${BACKUP_EXTRA_PATHS[@]}"; do
+    if [[ -e "${path}" ]]; then paths+=("${path#/}"); else warn "Not found, skipped: ${path}"; fi
+  done
+  [[ ${#paths[@]} -gt 0 ]] || { warn "Nothing to back up"; return 0; }
+  restic_backup main "${EXTRAS_GROUP}" / "" "${paths[@]}"
+  success "main/${EXTRAS_GROUP} backed up"
+}
+
+# 'run_isolated <function> <args...>': runs it in a subshell, so a failure ends only that group. Sets LAST_RC.
+# Never call it inside 'if', '&&' or '||': bash would ignore 'set -e' in the subshell.
+run_isolated() {
+  set +e
+  (
+    set -Eeuo pipefail
+    trap 'exit 130' INT TERM
+    "$@"
+  )
+  LAST_RC=$?
+  set -e
+}
+
+# --- Main --------------------------------------------------------------------------------------------------------
+
+load_config
+preflight_main
+RUN_DIR="$(mktemp -d "${BACKUP_STAGING_DIR}/run.XXXXXX")"
+ACTIVE_WINDOWS=()
+
+on_exit() {
+  local rc=$?
+  local title
+  for title in "${ACTIVE_WINDOWS[@]}"; do kuma_maintenance "${title}" pause; done
+  rm -rf "${RUN_DIR:?}"
+  exit "${rc}"
+}
+trap on_exit EXIT
+trap 'exit 130' INT TERM
+
+step "Checking the hosts"
+for host in "${HOSTS[@]}"; do
+  if is_remote "${host}"; then preflight_remote "${host}"; fi
+  build_plan "${host}" "${RUN_DIR}/${host}.json"
+done
+
+# Groups to back up per host, in order: config first, Emby last
+declare -A HOST_GROUPS=()
+found_groups=()
+for host in "${HOSTS[@]}"; do
+  list=()
+  if selected_group "${CONFIG_GROUP}"; then list+=("${CONFIG_GROUP}"); found_groups+=("${CONFIG_GROUP}"); fi
+  if [[ "${host}" == main && ${#BACKUP_EXTRA_PATHS[@]} -gt 0 ]] && selected_group "${EXTRAS_GROUP}"; then
+    list+=("${EXTRAS_GROUP}")
+    found_groups+=("${EXTRAS_GROUP}")
+  fi
+  emby=""
+  while read -r group; do
+    selected_group "${group}" || continue
+    found_groups+=("${group}")
+    if [[ "${host}" == main && "${group}" == "${EMBY_GROUP}" ]]; then emby="${group}"; else list+=("${group}"); fi
+  done < <(plan_groups "${RUN_DIR}/${host}.json")
+  if [[ -n "${emby}" ]]; then list+=("${emby}"); fi
+  HOST_GROUPS["${host}"]="${list[*]}"
+done
+for group in "${SELECTED_GROUPS[@]}"; do
+  [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No group '${group}' on: ${HOSTS[*]}"
+done
+
+step "Plan"
+for host in "${HOSTS[@]}"; do
+  plan="${RUN_DIR}/${host}.json"
+  echo "${C_BOLD}${host}${C_RESET}" >&2
+  for group in ${HOST_GROUPS[${host}]}; do
+    case "${group}" in
+      "${CONFIG_GROUP}") echo "  ${group}: env files, secrets and certificates" >&2 ;;
+      "${EXTRAS_GROUP}") echo "  ${group}: ${BACKUP_EXTRA_PATHS[*]}" >&2 ;;
+      *)
+        echo "  ${group}: $(plan_services "${plan}" "${group}" | paste -sd' ')" >&2
+        if [[ "${DRY_RUN}" == true ]]; then
+          plan_db_services "${plan}" "${group}" | sed 's/^/      dump: /' >&2
+          plan_paths "${plan}" "${group}" | sed 's/^/      copy: /' >&2
+          { plan_db_paths "${plan}" "${group}"; plan_cache_paths "${plan}" "${group}"; } | sed 's/^/      keep empty: /' >&2
+        fi
+        ;;
+    esac
+  done
+done
+echo "Repository: ${RESTIC_REPOSITORY}" >&2
+
+if [[ "${DRY_RUN}" == true ]]; then
+  if [[ "${MAINTENANCE}" == true ]] && kuma_enabled; then
+    kuma_find "${BACKUP_KUMA_MAINTENANCE}" >/dev/null && log "Uptime Kuma maintenance '${BACKUP_KUMA_MAINTENANCE}' found"
+    if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]]; then
+      kuma_find "${BACKUP_KUMA_MAINTENANCE_EMBY}" >/dev/null && log "Uptime Kuma maintenance '${BACKUP_KUMA_MAINTENANCE_EMBY}' found"
+    fi
+  fi
+  success "Dry run: nothing was changed"
+  exit 0
+fi
+
+confirm "Back up the groups above? Each is stopped only while it is copied."
+START="$(date +%s)"
+
+[[ "${MAINTENANCE}" == true ]] || BACKUP_KUMA_MAINTENANCE=""
+if kuma_enabled; then
+  kuma_maintenance "${BACKUP_KUMA_MAINTENANCE}" resume
+  ACTIVE_WINDOWS=("${BACKUP_KUMA_MAINTENANCE}")
+fi
+
+FAILED=()
+for host in "${HOSTS[@]}"; do
+  for group in ${HOST_GROUPS[${host}]}; do
+    if [[ "${host}" == main && "${group}" == "${EMBY_GROUP}" ]] && kuma_enabled && [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]]; then
+      # Everything else is back up: only Emby's monitors stay under maintenance
+      kuma_maintenance "${BACKUP_KUMA_MAINTENANCE_EMBY}" resume
+      kuma_maintenance "${BACKUP_KUMA_MAINTENANCE}" pause
+      ACTIVE_WINDOWS=("${BACKUP_KUMA_MAINTENANCE_EMBY}")
+    fi
+    case "${group}" in
+      "${CONFIG_GROUP}") run_isolated backup_config "${host}" ;;
+      "${EXTRAS_GROUP}") run_isolated backup_extras ;;
+      *) run_isolated backup_group "${host}" "${group}" "${RUN_DIR}/${host}.json" ;;
+    esac
+    if [[ "${LAST_RC}" -eq 130 ]]; then die "Cancelled during ${host}/${group}"; fi
+    if [[ "${LAST_RC}" -ne 0 ]]; then
+      error "${host}/${group} failed (exit code ${LAST_RC}); carrying on with the rest"
+      FAILED+=("${host}/${group}")
+    fi
+  done
+done
+
+for title in "${ACTIVE_WINDOWS[@]}"; do kuma_maintenance "${title}" pause; done
+ACTIVE_WINDOWS=()
+
+if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; then
+  step "Retention: ${BACKUP_RETENTION[*]}"
+  restic forget --tag "${RESTIC_TAG}" --group-by host,tags --prune "${BACKUP_RETENTION[@]}"
+  restic check
+fi
+
+step "Done in $(elapsed "${START}")"
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+  die "Failed: ${FAILED[*]} (the rest were backed up)"
+fi
+success "Every group was backed up"

@@ -112,9 +112,48 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 TODO: Move all this info into the service-level documentation instead of making it common
 TODO: Add description of how we use bind mounts rather than volumes (except for where required), and why
-TODO: Move the host backup script into this repo from the separate repo it lives in today. Not a straight copy: strip
-its personal data (domain, IPs, usernames, paths) into the gitignored `env/` files or placeholders, point it at the
-`env/` folder instead of the old single `.env`, and test it on each host before relying on it
+TODO: Add an off-site copy of the restic repository (Backblaze B2, S3 or S3 Glacier): restic can
+[copy](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#copying-snapshots-between-repositories) snapshots
+to a second repository
+
+### Full Backups
+
+`scripts/backup/backup.sh` backs up all three hosts with [restic](https://restic.readthedocs.io/) into one encrypted
+repository (on the NAS): each container's storage, a `pg_dump` of every `*-db` service, and the env files, secrets and
+certificates. It runs on Main, the only host that can reach the others, and copies SER's and Oracle's files over SSH.
+
+- **One snapshot per group per run.** A group is one `compose/<name>.yml` file and every service in it (e.g. `tandoor` is
+  `tandoor` + `tandoor-db`). What goes in it comes from the host's own resolved compose config: every bind mount and
+  Compose secret inside the checkout (`storage/`, `env/`, `docker/*/certs/`) and the group's env files. Two more groups
+  have no compose file: `config` (all of a host's env files, secrets and certificates) and `extras` (any other files on
+  Main, from `BACKUP_EXTRA_PATHS`).
+- **Each group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the snapshot
+  taken, then everything that was running is started again before the next group. Emby goes last, on its own. A group
+  that fails is started again and reported at the end; the rest carry on.
+- **Not backed up:** the raw PostgreSQL directories (the dumps restore on any version), Valkey caches, logs, caches,
+  `tmp`/`temp` folders, and Emby's live TV artwork, sync and dated database snapshots. These directories are kept,
+  empty, so a restore recreates them with their owner.
+- **Uptime Kuma:** a maintenance window covering every monitor is on while it runs. With a second, Emby-only window,
+  the first one ends once everything else is back up. Both are made once in Uptime Kuma (strategy *Active/Inactive
+  Manually*) and found by title, through AutoKuma's [`kuma` CLI](https://github.com/BigBoot/AutoKuma).
+- **Retention:** after a full run (every host and group), `restic forget --prune` applies `BACKUP_RETENTION` to each
+  host and group, then `restic check` runs.
+
+Setup, once, on Main (`sudo apt install restic jq rsync`):
+
+1. Copy `env/backup.env.template` to `env/backup.env` and fill it in (repository path, staging directory, SSH aliases
+   and checkout paths for SER and Oracle, Uptime Kuma windows). SER and Oracle need key-based SSH from Main and
+   passwordless `sudo rsync`: the template has the details.
+2. Create the restic password (`(umask 077; openssl rand -base64 32 > env/secrets/restic_password)`) and the repository
+   (`sudo restic -r <path> init --password-file env/secrets/restic_password`). Keep the password and
+   `env/backup.env` in a password manager as well: the backups can't be read without the password.
+3. Check it with a dry run, which stops nothing: `sudo scripts/backup/backup.sh --dry-run`.
+
+```bash
+sudo scripts/backup/backup.sh                  # Everything (asks first; -y doesn't)
+sudo scripts/backup/backup.sh --group romm     # One group, e.g. before upgrading it
+sudo scripts/backup/backup.sh --host ser       # One host
+```
 
 ### Creating Backups
 
@@ -268,7 +307,28 @@ docker cp [CONTAINER_ID]:/path/to/backup/file.tar.gz ./host/path/to/backup/file.
 
 ### Restoring Backups
 
-TODO:
+`scripts/backup/restore.sh` restores one group from a [full backup](#full-backups), or only some of its services, on
+any host, without touching anything else. It stops the group, puts back the files, re-creates each database from its
+dump, and starts the group again. Nothing is lost: the files it replaces or deletes are moved to
+`backup_pre-restore_<time>/` in that host's checkout, and each database is dumped before it is replaced, to
+`BACKUP_STAGING_DIR` on Main. Delete both once the restore has been checked.
+
+```bash
+sudo scripts/backup/restore.sh --list --host main --group tandoor  # Snapshots to choose from
+sudo scripts/backup/restore.sh main tandoor                        # Tandoor's storage, database and env files
+sudo scripts/backup/restore.sh main servarr sonarr                 # Only Sonarr, of the servarr group
+sudo scripts/backup/restore.sh --snapshot 1a2b3c4d main tandoor    # An older snapshot
+sudo scripts/backup/restore.sh --no-db main romm                   # Files only (or --no-files, --no-env)
+sudo scripts/backup/restore.sh ser config                          # All of SER's env files, secrets and certificates
+sudo scripts/backup/restore.sh main extras                         # To a directory on Main, to copy from by hand
+```
+
+Env files that other groups use too (`env/base.env`, `env/shared/*`) are only restored with `--with-shared-env`. On a
+new host, restore `config` first, then each group: missing directories are created with the right owner, and a
+database container starts empty and is filled from the dump.
+
+For Emby, try a recovery point of Emby's own Backup & Restore plugin first (the `emby-recover` Claude skill walks
+through it): a restore of the `emby` group puts back the whole of Emby's storage as it was at the backup.
 
 ----
 

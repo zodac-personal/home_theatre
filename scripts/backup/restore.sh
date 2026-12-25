@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# Restores one group (one compose/<group>.yml), or some of its services, from a snapshot taken by backup.sh: storage,
+# databases, env files, secrets and certificates. Nothing outside the group is touched. Run on Main:
+#
+#   sudo scripts/backup/restore.sh --list [--host <host>] [--group <group>]
+#   sudo scripts/backup/restore.sh [options] <host> <group> [<service>...]
+#
+# e.g. 'restore.sh main tandoor' (Tandoor's files and database), 'restore.sh main servarr sonarr' (only Sonarr's
+# storage), 'restore.sh ser config' (all of SER's env files, secrets and certificates). Nothing is deleted: files it
+# replaces are moved to backup_pre-restore_<time>/ in the host's checkout, and each database it replaces is dumped
+# first, to BACKUP_STAGING_DIR on Main.
+set -Eeuo pipefail
+
+# shellcheck source=lib.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+
+usage() {
+  cat >&2 <<EOF
+Usage: sudo $(basename "$0") --list [--host <host>] [--group <group>]
+       sudo $(basename "$0") [options] <host> <group> [<service>...]
+
+  <host>              ${ALL_HOSTS[*]}
+  <group>             A compose/<group>.yml name, '${CONFIG_GROUP}' (all env files, secrets and certificates) or
+                      '${EXTRAS_GROUP}' (BACKUP_EXTRA_PATHS: restored to a directory on Main, not in place)
+  <service>...        Only these services of the group (default: all of them)
+
+  --snapshot <id>     Restore this snapshot (default: the group's latest; see --list)
+  --no-files          Don't restore storage
+  --no-db             Don't restore databases
+  --no-env            Don't restore env files, secrets or certificates
+  --with-shared-env   Also restore the env files other groups use too (env/base.env, env/shared/*)
+  --no-start          Leave the services stopped afterwards
+  -y, --yes           Don't ask before starting
+  -h, --help          Show this help
+EOF
+  exit "${1:-1}"
+}
+
+ASSUME_YES=false
+LIST=false
+SNAPSHOT=""
+FILES=true
+DB=true
+ENV=true
+SHARED_ENV=false
+START_AFTER=true
+LIST_HOST=""
+LIST_GROUP=""
+ARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --list) LIST=true ;;
+    --host) [[ $# -ge 2 ]] || usage; LIST_HOST="$2"; shift ;;
+    --group) [[ $# -ge 2 ]] || usage; LIST_GROUP="$2"; shift ;;
+    --snapshot) [[ $# -ge 2 ]] || usage; SNAPSHOT="$2"; shift ;;
+    --no-files) FILES=false ;;
+    --no-db) DB=false ;;
+    --no-env) ENV=false ;;
+    --with-shared-env) SHARED_ENV=true ;;
+    --no-start) START_AFTER=false ;;
+    -y | --yes) ASSUME_YES=true ;;
+    -h | --help) usage 0 ;;
+    -*) error "Unknown option '$1'"; usage ;;
+    *) ARGS+=("$1") ;;
+  esac
+  shift
+done
+
+load_config
+preflight_main
+
+if [[ "${LIST}" == true ]]; then
+  filter=(--tag "${RESTIC_TAG}${LIST_GROUP:+,group=${LIST_GROUP}}")
+  if [[ -n "${LIST_HOST}" ]]; then filter+=(--host "${LIST_HOST}"); fi
+  restic snapshots --compact "${filter[@]}" --group-by host,tags
+  exit 0
+fi
+
+[[ ${#ARGS[@]} -ge 2 ]] || usage
+HOST="${ARGS[0]}"
+GROUP="${ARGS[1]}"
+SERVICES=("${ARGS[@]:2}")
+valid_host "${HOST}" || die "Unknown host '${HOST}' (expected one of: ${ALL_HOSTS[*]})"
+if is_remote "${HOST}"; then preflight_remote "${HOST}"; fi
+
+if [[ -z "${SNAPSHOT}" ]]; then
+  SNAPSHOT="$(latest_snapshot "${HOST}" "${GROUP}")"
+  [[ -n "${SNAPSHOT}" ]] || die "No snapshot of ${HOST}/${GROUP} (see --list)"
+fi
+SNAPSHOT_JSON="$(restic snapshots --json "${SNAPSHOT}")"
+jq -e --arg h "${HOST}" --arg t "group=${GROUP}" '.[0] | .hostname == $h and (.tags | index($t))' <<<"${SNAPSHOT_JSON}" >/dev/null ||
+  die "Snapshot ${SNAPSHOT} isn't one of ${HOST}/${GROUP}"
+SNAPSHOT_TIME="$(jq -r '.[0].time | sub("\\..*"; "")' <<<"${SNAPSHOT_JSON}")"
+
+STAMP="$(date +%Y%m%d_%H%M%S)"
+TMP="${BACKUP_STAGING_DIR}/restore_${STAMP}"
+SAFETY_HOST_DIR="$(host_repo "${HOST}")/${SAFETY_DIR_PREFIX}_${STAMP}"  # On the host: replaced files
+SAFETY_DB_DIR="${BACKUP_STAGING_DIR}/${SAFETY_DIR_PREFIX}_${STAMP}"     # On Main: dumps of replaced databases
+mkdir -p "${TMP}"
+chmod 700 "${TMP}"
+
+# --- extras: never restored in place ----------------------------------------------------------------------------
+
+if [[ "${GROUP}" == "${EXTRAS_GROUP}" ]]; then
+  restic restore "${SNAPSHOT}" --target "${TMP}"
+  success "Restored to ${TMP} (paths as under '/'): copy back what you need, then delete it"
+  exit 0
+fi
+
+# --- What to restore ----------------------------------------------------------------------------------------------
+
+DIRS_ONLY=()  # Restored as an empty directory with its owner and mode (databases, caches)
+PATHS=()      # Restored with their contents
+DBS=()
+STOP=()
+
+if [[ "${GROUP}" == "${CONFIG_GROUP}" ]]; then
+  [[ ${#SERVICES[@]} -eq 0 ]] || die "The ${CONFIG_GROUP} group has no services"
+  restic restore "${SNAPSHOT}" --target "${TMP}"
+  PATHS=(env 'docker/*/certs')
+  START_AFTER=false
+else
+  WORK="${WORK_DIR_NAME}/${GROUP}"
+  restic restore -q "${SNAPSHOT}" --target "${TMP}" --include "/${WORK}"
+  MANIFEST="${TMP}/${WORK}/manifest.json"
+  [[ -f "${MANIFEST}" ]] || die "Snapshot ${SNAPSHOT} has no manifest"
+
+  mapfile -t ALL_SERVICES < <(plan_services "${MANIFEST}" "${GROUP}")
+  if [[ ${#SERVICES[@]} -eq 0 ]]; then SERVICES=("${ALL_SERVICES[@]}"); fi
+  for service in "${SERVICES[@]}"; do
+    [[ " ${ALL_SERVICES[*]} " == *" ${service} "* ]] || die "${GROUP} has no service '${service}' (it has: ${ALL_SERVICES[*]})"
+  done
+
+  for service in "${SERVICES[@]}"; do
+    is_db="$(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].db' "${MANIFEST}")"
+    if [[ "${is_db}" == true ]]; then
+      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].data[]' "${MANIFEST}")
+      if [[ "${DB}" == true ]]; then DBS+=("${service}"); fi
+    elif [[ "${service}" == *-cache ]]; then
+      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].data[]' "${MANIFEST}")
+    elif [[ "${FILES}" == true ]]; then
+      mapfile -t -O "${#PATHS[@]}" PATHS < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].data[]' "${MANIFEST}")
+    fi
+    if [[ "${ENV}" == true ]]; then
+      mapfile -t -O "${#PATHS[@]}" PATHS < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].config[]' "${MANIFEST}")
+    fi
+  done
+  if [[ "${ENV}" == true ]]; then
+    while read -r env_file; do
+      if [[ "${SHARED_ENV}" == true || ( "${env_file}" != env/base.env && "${env_file}" != env/shared/* ) ]]; then
+        PATHS+=("${env_file}")
+      fi
+    done < <(jq -r --arg g "${GROUP}" '.groups[$g].env_files[]' "${MANIFEST}")
+  fi
+  # Everything of the group that is running now is stopped, as its services depend on each other
+  mapfile -t STOP < <(running_services "${HOST}" | grep -Fx -f <(printf '%s\n' "${ALL_SERVICES[@]}") || true)
+
+  INCLUDES=()
+  for path in "${PATHS[@]}" "${DIRS_ONLY[@]}"; do INCLUDES+=(--include "/${path}"); done
+  if [[ ${#INCLUDES[@]} -gt 0 ]]; then
+    log "Fetching the snapshot's files"
+    restic restore "${SNAPSHOT}" --target "${TMP}" "${INCLUDES[@]}"
+  fi
+fi
+
+# Only what the snapshot has: a service added since then has nothing to restore
+EXISTING=()
+for path in "${PATHS[@]}"; do
+  if compgen -G "${TMP}/${path}" >/dev/null; then EXISTING+=("${path}"); else warn "Not in the snapshot, skipped: ${path}"; fi
+done
+PATHS=("${EXISTING[@]}")
+
+step "Restore ${HOST}/${GROUP} from snapshot ${SNAPSHOT} (${SNAPSHOT_TIME})"
+[[ ${#STOP[@]} -eq 0 ]] || echo "  Stop:          ${STOP[*]}" >&2
+[[ ${#PATHS[@]} -eq 0 ]] || printf '  Replace:       %s\n' "${PATHS[@]}" >&2
+[[ ${#DIRS_ONLY[@]} -eq 0 ]] || printf '  Create if missing: %s\n' "${DIRS_ONLY[@]}" >&2
+[[ ${#DBS[@]} -eq 0 ]] || echo "  Databases:     ${DBS[*]}" >&2
+echo "  Replaced files go to ${SAFETY_HOST_DIR} on ${HOST}" >&2
+[[ ${#DBS[@]} -eq 0 ]] || echo "  Replaced databases are dumped to ${SAFETY_DB_DIR} on Main" >&2
+[[ ${#PATHS[@]} -gt 0 || ${#DIRS_ONLY[@]} -gt 0 || ${#DBS[@]} -gt 0 ]] || die "Nothing to restore"
+confirm "Go ahead?"
+START="$(date +%s)"
+
+on_failure() {
+  error "Restore failed. Left stopped: ${STOP[*]:-nothing}. Already replaced files are in ${SAFETY_HOST_DIR} on ${HOST};" \
+    "the snapshot's files are in ${TMP}"
+}
+trap on_failure ERR
+trap 'exit 130' INT TERM
+
+if [[ ${#STOP[@]} -gt 0 ]]; then
+  log "Stopping ${STOP[*]}"
+  host_compose "${HOST}" stop "${STOP[@]}"
+fi
+
+if [[ ${#PATHS[@]} -gt 0 || ${#DIRS_ONLY[@]} -gt 0 ]]; then
+  log "Copying files"
+  FILTER="${TMP}.filter"
+  write_rsync_filter "${FILTER}" "${GROUP}" <(printf '%s\n' "${DIRS_ONLY[@]}") "${PATHS[@]}"
+  RSYNC_ARGS=(--delete --backup --backup-dir="${SAFETY_HOST_DIR}" --filter="merge ${FILTER}" --itemize-changes)
+  if is_remote "${HOST}"; then
+    host_rsync "${RSYNC_ARGS[@]}" "${TMP}/" "$(host_ssh "${HOST}"):$(host_repo "${HOST}")/" >"${TMP}.rsync.log"
+  else
+    rsync -aHS --numeric-ids "${RSYNC_ARGS[@]}" "${TMP}/" "${REPO_ROOT}/" >"${TMP}.rsync.log"
+  fi
+  log "$(grep -c '^[<>c*]' "${TMP}.rsync.log" || true) files and directories changed or deleted"
+  rm -f "${FILTER}" "${TMP}.rsync.log"
+fi
+
+for db in "${DBS[@]}"; do
+  dump="${TMP}/${WORK}/${db}.dump"
+  [[ -s "${dump}" ]] || die "The snapshot has no dump of ${db}"
+  log "Starting ${db}"
+  host_compose "${HOST}" up -d --no-deps --wait "${db}"
+  mkdir -p "${SAFETY_DB_DIR}/${HOST}"
+  log "Dumping the current ${db} to ${SAFETY_DB_DIR}/${HOST}/${db}.dump"
+  host_compose "${HOST}" exec -T "${db}" sh -c "${PG_DUMP_SCRIPT}" >"${SAFETY_DB_DIR}/${HOST}/${db}.dump" ||
+    { warn "Couldn't dump the current ${db}"; confirm "Replace it anyway?"; }
+  log "Restoring ${db}"
+  host_compose "${HOST}" exec -T "${db}" sh -c "${PG_RESTORE_SCRIPT}" <"${dump}"
+done
+
+if [[ "${START_AFTER}" == true ]]; then
+  # What was running before the restore, or (on a host where nothing was) what was running at backup time
+  START_SERVICES=("${STOP[@]}")
+  if [[ ${#START_SERVICES[@]} -eq 0 ]]; then mapfile -t START_SERVICES < <(jq -r '.running[]' "${MANIFEST}"); fi
+  if [[ ${#START_SERVICES[@]} -gt 0 ]]; then
+    log "Starting ${START_SERVICES[*]}"
+    host_compose "${HOST}" up -d --wait --wait-timeout 600 "${START_SERVICES[@]}"
+  fi
+elif [[ ${#STOP[@]} -gt 0 ]]; then
+  warn "Left stopped: ${STOP[*]}"
+fi
+
+trap - ERR
+rm -rf "${TMP:?}"  # The snapshot's files, secrets included
+step "Restored ${HOST}/${GROUP} in $(elapsed "${START}")"
+echo "Once it's working, delete the safety copies:" >&2
+echo "  on ${HOST}: sudo rm -rf '${SAFETY_HOST_DIR}'" >&2
+[[ ${#DBS[@]} -eq 0 ]] || echo "  on Main:  sudo rm -rf '${SAFETY_DB_DIR}'" >&2

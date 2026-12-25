@@ -1,0 +1,448 @@
+# shellcheck shell=bash
+# shellcheck disable=SC2034  # Constants used by the scripts that source this file
+# Shared code for scripts/backup/backup.sh and scripts/backup/restore.sh. Not run directly.
+#
+# Terms used throughout:
+# - host:  main, ser or oracle, one per root compose file (docker-compose.yml, docker-compose-ser.yml,
+#          docker-compose-oracle.yml).
+# - group: one 'compose/<group>.yml' file and every service in it (e.g. 'tandoor' is tandoor + tandoor-db). A group is
+#          the unit of backup and restore: one restic snapshot per group per run, tagged 'group=<group>'. Two more
+#          groups have no compose file: 'config' (all of a host's env files, secrets and certificates) and 'extras'
+#          (BACKUP_EXTRA_PATHS on Main).
+# - data root: where restic reads a host's files from. Main's is this checkout. SER's and Oracle's are mirrors on Main
+#          (under BACKUP_STAGING_DIR) that rsync keeps in step with their checkouts, as only Main can reach the other
+#          hosts and the restic repository.
+#
+# What a group's snapshot holds comes from the host's own resolved compose config, so nothing here lists services:
+# every bind mount or Compose secret inside the checkout (storage/, env/, docker/*/certs/), the group's env files, and
+# a pg_dump of every '*-db' service. The raw PostgreSQL directories are kept empty (the dumps restore on any version).
+
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+readonly REPO_ROOT
+readonly CONFIG_FILE="${REPO_ROOT}/env/backup.env"
+readonly KUMA_LOGIN_FILE="${REPO_ROOT}/env/shared/uptime-kuma-login.env"
+readonly ALL_HOSTS=(oracle ser main)  # Backup order: the status page's host first, Main (and Emby) last
+readonly WORK_DIR_NAME="backup_work"  # Per group dumps and manifest, inside the data root ('backup_*' is gitignored)
+readonly SAFETY_DIR_PREFIX="backup_pre-restore"  # What a restore replaced, inside the host's checkout (gitignored too)
+readonly CONFIG_GROUP="config"
+readonly EXTRAS_GROUP="extras"
+readonly RESTIC_TAG="home-theatre"
+
+# Emby's storage dwarfs everything else, so its group is backed up last, on its own, once the rest of Main is back up.
+readonly EMBY_GROUP="emby"
+
+# Excluded everywhere, below each backed-up path (anchored to it, so a data root under e.g. /tmp is never excluded).
+# Content that is regenerated or disposable. A directory pattern drops the directory's contents but keeps the
+# directory itself, so a restore recreates it with its owner (Docker would otherwise create a missing bind mount
+# source as root, which these non-root containers can't write to).
+readonly EXCLUDE_FILE_NAMES=('*.log' '*.tmp' '*.pid' '*.lock')
+readonly EXCLUDE_DIR_NAMES=(cache .cache log logs MediaCover transcoding-temp tmp temp run .XDG .git)
+
+# Emby-only excludes, relative to the checkout. Only what is either redundant or cheap for Emby to rebuild: artwork
+# and intro fingerprints in 'metadata/library' and 'metadata/people' are kept, as re-fetching and re-analysing those
+# after a restore takes far longer than backing them up.
+readonly EMBY_EXCLUDES=(
+  storage/emby/config/sync
+  # Live TV guide artwork: rewritten on every guide refresh, so it repopulates by itself (~85k files)
+  storage/emby/config/metadata/livetv
+  storage/emby/config/metadata/temp
+  storage/tunarr/config/data.ms
+  # Emby's own scheduled daily database snapshots: copies of 'config/data/*.db', which is backed up while Emby is
+  # stopped. The single 'embyserver-backup-full' snapshot is kept as a fallback for Emby's own restore.
+  "storage/emby/backup/Emby Server Databases - *"
+)
+
+# Run inside a '*-db' container (official postgres image conventions). Dumps in the custom format, which pg_restore
+# can check and restore on a newer PostgreSQL major too. Every line ends in ';' (or 'then'), as each script is joined
+# into one line: over SSH, bash quotes a newline as $'\n', which a remote 'sh' (dash) login shell can't read.
+# shellcheck disable=SC2016  # Expanded by the container's shell
+PG_DUMP_SCRIPT='
+if [ -z "${POSTGRES_PASSWORD:-}" ] && [ -n "${POSTGRES_PASSWORD_FILE:-}" ]; then POSTGRES_PASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")"; fi;
+export PGPASSWORD="${POSTGRES_PASSWORD:-}";
+exec pg_dump -U "$POSTGRES_USER" -d "${POSTGRES_DB:-$POSTGRES_USER}" -Fc'
+PG_DUMP_SCRIPT="${PG_DUMP_SCRIPT//$'\n'/ }"
+readonly PG_DUMP_SCRIPT
+
+# Replaces the service's database with the dump on stdin: drops and re-creates it, then pg_restore. TimescaleDB
+# (Tracearr) needs timescaledb_pre_restore()/post_restore() around the restore:
+# https://docs.timescale.com/self-hosted/latest/backup-and-restore/logical-backup/
+# shellcheck disable=SC2016  # Expanded by the container's shell
+PG_RESTORE_SCRIPT='
+set -eu;
+if [ -z "${POSTGRES_PASSWORD:-}" ] && [ -n "${POSTGRES_PASSWORD_FILE:-}" ]; then POSTGRES_PASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")"; fi;
+export PGPASSWORD="${POSTGRES_PASSWORD:-}";
+u="$POSTGRES_USER"; db="${POSTGRES_DB:-$POSTGRES_USER}";
+[ "$db" != postgres ] || { echo "Refusing to replace the postgres database" >&2; exit 1; };
+q() { psql -X -q -v ON_ERROR_STOP=1 -U "$u" "$@"; };
+q -d postgres -c "DROP DATABASE IF EXISTS \"$db\" WITH (FORCE)" -c "CREATE DATABASE \"$db\" OWNER \"$u\"";
+if [ "$(psql -X -tA -U "$u" -d "$db" -c "SELECT count(*) FROM pg_available_extensions WHERE name = '"'"'timescaledb'"'"'")" = 1 ]; then
+  q -d "$db" -c "CREATE EXTENSION IF NOT EXISTS timescaledb" -c "SELECT timescaledb_pre_restore()" >/dev/null;
+  rc=0; pg_restore -U "$u" -d "$db" || rc=$?;
+  q -d "$db" -c "SELECT timescaledb_post_restore()" >/dev/null;
+  exit "$rc";
+fi;
+exec pg_restore -U "$u" -d "$db" --exit-on-error'
+PG_RESTORE_SCRIPT="${PG_RESTORE_SCRIPT//$'\n'/ }"
+readonly PG_RESTORE_SCRIPT
+
+# --- Logging -----------------------------------------------------------------------------------------------------
+
+if [[ -t 2 ]]; then
+  readonly C_DIM=$'\e[2m' C_BOLD=$'\e[1m' C_GREEN=$'\e[32m' C_YELLOW=$'\e[33m' C_RED=$'\e[31m' C_RESET=$'\e[0m'
+else
+  readonly C_DIM="" C_BOLD="" C_GREEN="" C_YELLOW="" C_RED="" C_RESET=""
+fi
+log() { printf '%s%s%s %s\n' "${C_DIM}" "$(date +%H:%M:%S)" "${C_RESET}" "$*" >&2; }
+step() { printf '\n%s== %s%s\n' "${C_BOLD}" "$*" "${C_RESET}" >&2; }
+success() { printf '%s%s%s\n' "${C_GREEN}" "$*" "${C_RESET}" >&2; }
+warn() { printf '%sWARNING: %s%s\n' "${C_YELLOW}" "$*" "${C_RESET}" >&2; }
+error() { printf '%sERROR: %s%s\n' "${C_RED}" "$*" "${C_RESET}" >&2; }
+die() { error "$*"; exit 1; }
+
+# 'confirm <question>': 'y' (the default) carries on, anything else exits. Skipped with -y (ASSUME_YES=true).
+confirm() {
+  [[ "${ASSUME_YES:-false}" == true ]] && return 0
+  local response
+  read -r -p "$1 [Y/n] " response
+  response="${response:-y}"
+  [[ "${response,,}" == y || "${response,,}" == yes ]] || die "Cancelled"
+}
+
+# 'elapsed <start epoch seconds>' -> '1h02m03s'
+elapsed() {
+  local s=$(($(date +%s) - $1))
+  printf '%dh%02dm%02ds' $((s / 3600)) $((s % 3600 / 60)) $((s % 60))
+}
+
+# --- Config ------------------------------------------------------------------------------------------------------
+
+# 'check_dir_var <name>': set, absolute, and not '/' once resolved.
+check_dir_var() {
+  local name="$1" value="${!1:-}"
+  [[ -n "${value}" && "${value}" =~ [^[:space:]] ]] || die "${name} must be set in env/backup.env"
+  [[ "${value}" == /* ]] || die "${name} must be an absolute path"
+  [[ "$(realpath -m -- "${value}")" != / ]] || die "${name} can't be '/'"
+}
+
+load_config() {
+  [[ -f "${CONFIG_FILE}" ]] || die "Missing env/backup.env: copy env/backup.env.template to it and fill it in"
+  # shellcheck source=../../env/backup.env.template
+  source "${CONFIG_FILE}"
+
+  [[ -n "${RESTIC_REPOSITORY:-}" ]] || die "RESTIC_REPOSITORY must be set in env/backup.env"
+  RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-env/secrets/restic_password}"
+  [[ "${RESTIC_PASSWORD_FILE}" == /* ]] || RESTIC_PASSWORD_FILE="${REPO_ROOT}/${RESTIC_PASSWORD_FILE}"
+  [[ -s "${RESTIC_PASSWORD_FILE}" ]] || die "The restic password file (RESTIC_PASSWORD_FILE) is missing or empty"
+  export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE
+
+  check_dir_var BACKUP_STAGING_DIR
+  if ! declare -p BACKUP_RETENTION &>/dev/null; then
+    BACKUP_RETENTION=(--keep-last 3 --keep-monthly 12)
+  fi
+  if ! declare -p BACKUP_EXTRA_PATHS &>/dev/null; then
+    BACKUP_EXTRA_PATHS=()
+  fi
+}
+
+# Checks the tools Main needs, and that the restic repository can be opened (before anything is stopped).
+preflight_main() {
+  local tool
+  for tool in docker jq restic rsync; do
+    command -v "${tool}" >/dev/null || die "'${tool}' is not installed on this host"
+  done
+  docker compose version >/dev/null || die "'docker compose' is not available"
+  if [[ "${EUID}" -ne 0 && "${BACKUP_ALLOW_NON_ROOT:-false}" != true ]]; then
+    die "Run with sudo: the container storage belongs to each container's own user"
+  fi
+  restic cat config >/dev/null || die "Can't open the restic repository (is the NAS mounted? has 'restic init' been run?)"
+  mkdir -p "${BACKUP_STAGING_DIR}"
+  chmod 700 "${BACKUP_STAGING_DIR}"
+}
+
+# --- Hosts -------------------------------------------------------------------------------------------------------
+
+valid_host() { [[ " ${ALL_HOSTS[*]} " == *" $1 "* ]]; }
+is_remote() { [[ "$1" != main ]]; }
+
+host_compose_file() {
+  case "$1" in
+    main) echo docker-compose.yml ;;
+    ser) echo docker-compose-ser.yml ;;
+    oracle) echo docker-compose-oracle.yml ;;
+    *) die "Unknown host '$1' (expected one of: ${ALL_HOSTS[*]})" ;;
+  esac
+}
+
+# The SSH destination for a remote host: a 'Host' alias from the invoking user's ~/.ssh/config.
+host_ssh() {
+  local var="BACKUP_${1^^}_SSH"
+  [[ -n "${!var:-}" ]] || die "${var} must be set in env/backup.env"
+  echo "${!var}"
+}
+
+# The host's checkout of this repo.
+host_repo() {
+  if ! is_remote "$1"; then echo "${REPO_ROOT}"; return; fi
+  local var="BACKUP_${1^^}_REPO"
+  [[ -n "${!var:-}" && "${!var}" == /* ]] || die "${var} must be set in env/backup.env, as an absolute path"
+  echo "${!var}"
+}
+
+# Where restic reads the host's files from: Main's checkout, or the host's mirror on Main.
+host_data_root() {
+  if is_remote "$1"; then echo "${BACKUP_STAGING_DIR}/mirror/$1"; else echo "${REPO_ROOT}"; fi
+}
+
+# SSH runs as the user who ran sudo, with their keys and ~/.ssh/config, never as root.
+as_user() {
+  if [[ "${EUID}" -eq 0 && -n "${SUDO_USER:-}" ]]; then sudo -u "${SUDO_USER}" -- "$@"; else "$@"; fi
+}
+readonly SSH_OPTS=(-o BatchMode=yes -o ServerAliveInterval=30)
+
+# 'host_run <host> <command...>': runs the command from the root of the host's checkout (over SSH if remote).
+host_run() {
+  local host="$1"
+  shift
+  if is_remote "${host}"; then
+    local remote_cmd
+    remote_cmd="cd $(printf '%q' "$(host_repo "${host}")") && $(printf '%q ' "$@")"
+    as_user ssh "${SSH_OPTS[@]}" "$(host_ssh "${host}")" "${remote_cmd}"
+  else
+    (cd "${REPO_ROOT}" && "$@")
+  fi
+}
+
+host_compose() {
+  local host="$1"
+  shift
+  host_run "${host}" docker compose -f "$(host_compose_file "${host}")" "$@"
+}
+
+# 'host_rsync <rsync args...>' with the remote side run as root ('sudo rsync', which must not need a password).
+host_rsync() {
+  local rsh="ssh ${SSH_OPTS[*]}"
+  if [[ "${EUID}" -eq 0 && -n "${SUDO_USER:-}" ]]; then rsh="sudo -u ${SUDO_USER} -- ${rsh}"; fi
+  rsync -aHS --numeric-ids --protect-args --rsync-path="sudo rsync" -e "${rsh}" "$@"
+}
+
+# Checks a remote host can be used: SSH without a prompt, docker compose, and passwordless 'sudo rsync'.
+preflight_remote() {
+  local host="$1"
+  host_run "${host}" test -f "$(host_compose_file "${host}")" ||
+    die "Can't reach ${host}'s checkout over SSH (BACKUP_${host^^}_SSH / BACKUP_${host^^}_REPO)"
+  host_run "${host}" docker compose version >/dev/null || die "'docker compose' doesn't work on ${host} for the SSH user"
+  host_run "${host}" sudo -n rsync --version >/dev/null ||
+    die "'sudo rsync' needs a password on ${host}: allow it with NOPASSWD in sudoers (see env/backup.env.template)"
+}
+
+# --- Plan: what each group holds, from the host's own compose files ----------------------------------------------
+
+# 'parse_includes <root compose file>' -> 'compose/<file>.yml<TAB>env/a.env,env/b.env' per include.
+parse_includes() {
+  awk '
+    /^[[:space:]]*-[[:space:]]*path:/ { if (path != "") print path "\t" envs; path = $NF; sub(/^\.\//, "", path); envs = "" }
+    /^[[:space:]]*env_file:/ { s = $0; sub(/.*\[/, "", s); sub(/\].*/, "", s); gsub(/[[:space:]]/, "", s); gsub(/\.\//, "", s); envs = s }
+    END { if (path != "") print path "\t" envs }
+  ' "$1"
+}
+
+# 'list_services <compose file>': the keys under its top-level 'services:' (two-space indent, as in this repo).
+list_services() {
+  awk '
+    /^[^[:space:]#]/ { top = $0 }
+    top ~ /^services:/ && /^  [A-Za-z0-9._-]+:[[:space:]]*(#.*)?$/ { s = $1; sub(/:$/, "", s); print s }
+  ' "$1"
+}
+
+# 'build_plan <host> <output.json>': every group of the host, with its services and paths (relative to the checkout).
+build_plan() {
+  local host="$1" out="$2" tmp compose_file
+  tmp="$(mktemp -d -p "${BACKUP_STAGING_DIR}")"
+  compose_file="$(host_compose_file "${host}")"
+
+  # The host's own copies, as its checkout may be on a different commit to Main's
+  host_run "${host}" tar -cf - "${compose_file}" compose | tar -xf - -C "${tmp}"
+  host_compose "${host}" config --format json >"${tmp}/config.json" ||
+    die "'docker compose config' failed on ${host} (a missing env file or variable?)"
+
+  local path envs group service
+  : >"${tmp}/groups.tsv"
+  : >"${tmp}/services.tsv"
+  while IFS=$'\t' read -r path envs; do
+    group="$(basename "${path}" .yml)"
+    printf '%s\t%s\t%s\n' "${group}" "${path}" "${envs}" >>"${tmp}/groups.tsv"
+    [[ -f "${tmp}/${path}" ]] || continue
+    while read -r service; do
+      printf '%s\t%s\n' "${service}" "${group}" >>"${tmp}/services.tsv"
+    done < <(list_services "${tmp}/${path}")
+  done < <(parse_includes "${tmp}/${compose_file}")
+
+  jq -n \
+    --arg host "${host}" \
+    --arg root "$(host_repo "${host}")" \
+    --slurpfile cfg "${tmp}/config.json" \
+    --rawfile groups "${tmp}/groups.tsv" \
+    --rawfile services "${tmp}/services.tsv" '
+    ($cfg[0]) as $cfg
+    | ($groups | split("\n") | map(select(length > 0) | split("\t")
+        | {key: .[0], value: {compose: .[1], env_files: (.[2] | split(",") | map(select(length > 0)))}}) | from_entries) as $groups
+    | ($services | split("\n") | map(select(length > 0) | split("\t") | {key: .[0], value: .[1]}) | from_entries) as $svcmap
+    # Relative to the checkout, if inside it and gitignored content (tracked config is in git already)
+    | def rel: if startswith($root + "/") then .[($root | length) + 1:] | sub("/+$"; "") else null end;
+      def ours: . != null and (startswith("storage/") or startswith("env/") or test("^docker/[^/]+/certs/"));
+    [ $cfg.services | to_entries[] | .key as $s | .value as $v | {
+        service: $s,
+        group: ($svcmap[$s] // $s),
+        db: ($s | endswith("-db")),
+        cache: ($s | endswith("-cache")),
+        mounts: [ ($v.volumes // [])[] | select(.type == "bind") | {path: (.source | rel), ro: (.read_only // false)} | select(.path | ours) ],
+        secrets: [ ($v.secrets // [])[] | ($cfg.secrets[.source].file // empty) | rel | select(ours) ]
+      } ] as $svcs
+    # A read-only mount of a path another service writes (Alloy reading Traefik logs) belongs to the writer
+    | ([ $svcs[].mounts[] | select(.ro | not) | .path ] | unique) as $rw
+    | {
+        host: $host,
+        groups: ($svcs | group_by(.group) | map(.[0].group as $g | {key: $g, value: {
+          compose: ($groups[$g].compose // null),
+          env_files: ($groups[$g].env_files // []),
+          services: (map({key: .service, value: (
+            [ .mounts[] | select((.ro | not) or ((.path as $p | $rw | index($p)) | not)) | .path ] as $paths
+            | {
+                db: .db,
+                data: [ $paths[] | select(startswith("storage/")) ],
+                config: ([ $paths[] | select(startswith("storage/") | not) ] + .secrets | unique)
+              })}) | from_entries)
+        }}) | from_entries)
+      }' >"${out}"
+  rm -rf "${tmp:?}"
+}
+
+# Helpers over a plan file (or a group manifest, which holds one group of it). '<plan> <group>' unless noted.
+plan_groups() { jq -r '.groups | keys[]' "$1"; }
+plan_services() { jq -r --arg g "$2" '.groups[$g].services | keys[]' "$1"; }
+plan_db_services() { jq -r --arg g "$2" '.groups[$g].services | to_entries[] | select(.value.db) | .key' "$1"; }
+# Paths whose contents are backed up (data of non-DB services, config files, env files)
+plan_paths() {
+  jq -r --arg g "$2" '.groups[$g] | ([.services | to_entries[] | select((.value.db or (.key | endswith("-cache"))) | not) | .value.data[]]
+    + [.services[].config[]] + .env_files) | unique[]' "$1"
+}
+# Raw PostgreSQL directories: only the directory itself is kept (owner and mode), not the cluster
+plan_db_paths() { jq -r --arg g "$2" '[.groups[$g].services[] | select(.db) | .data[]] | unique[]' "$1"; }
+# Data directories of Valkey '*-cache' services: disposable, kept empty like the DB directories
+plan_cache_paths() {
+  jq -r --arg g "$2" '.groups[$g].services | [to_entries[] | select(.key | endswith("-cache")) | .value.data[]] | unique[]' "$1"
+}
+
+# 'running_services <host>': services currently running on the host.
+running_services() { host_compose "$1" ps --services --status running; }
+
+# --- restic ------------------------------------------------------------------------------------------------------
+
+# 'write_excludes <data root> <group> <plan> <file>': the restic exclude file for one group.
+write_excludes() {
+  local root="$1" group="$2" plan="$3" file="$4" path name
+  : >"${file}"
+  for name in "${EXCLUDE_FILE_NAMES[@]}"; do echo "${name}" >>"${file}"; done
+  while read -r path; do
+    for name in "${EXCLUDE_DIR_NAMES[@]}"; do
+      printf '%s/%s/**/%s/*\n' "${root}" "${path}" "${name}" >>"${file}"  # '**' also matches no directory
+      # A mount that is itself one of those (whisper's 'cache')
+      if [[ "$(basename "${path}")" == "${name}" ]]; then printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"; fi
+    done
+  done < <(plan_paths "${plan}" "${group}")
+  while read -r path; do
+    printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"
+  done < <(plan_db_paths "${plan}" "${group}"; plan_cache_paths "${plan}" "${group}")
+  if [[ "${group}" == "${EMBY_GROUP}" ]]; then
+    for path in "${EMBY_EXCLUDES[@]}"; do printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"; done
+  fi
+}
+
+# 'restic_backup <host> <group> <data root> <exclude file or ""> <paths...>' (paths relative to the data root, which
+# is how they are stored, so a snapshot restores anywhere). Exit code 3 (some files unreadable) is a warning.
+restic_backup() {
+  local host="$1" group="$2" root="$3" excludes="$4"
+  shift 4
+  local args=(backup --host "${host}" --tag "${RESTIC_TAG}" --tag "group=${group}" --exclude-caches)
+  if [[ -n "${excludes}" ]]; then args+=(--exclude-file "${excludes}"); fi
+  local rc=0
+  (cd "${root}" && restic "${args[@]}" -- "$@") || rc=$?
+  if [[ "${rc}" -eq 3 ]]; then
+    warn "Snapshot of ${host}/${group} created, but some files couldn't be read (see restic's output)"
+    return 0
+  fi
+  return "${rc}"
+}
+
+# 'latest_snapshot <host> <group>' -> snapshot ID, or nothing.
+latest_snapshot() {
+  restic snapshots --json --host "$1" --tag "${RESTIC_TAG},group=$2" --latest 1 | jq -r 'max_by(.time) | .id // empty'
+}
+
+# --- rsync between a host's checkout and a local copy --------------------------------------------------------------
+
+# 'write_rsync_filter <file> <group> <dirs-only file> <paths...>': rules that copy only the given paths (and the
+# directories leading to them), and of each path in the dirs-only file only the directory itself. The same content
+# restic leaves out is left out here too, so a pull copies less, and a restore (with --delete) leaves it alone rather
+# than deleting it. Paths are relative to the transfer's root.
+write_rsync_filter() {
+  local file="$1" group="$2" dirs_only="$3" path parent name
+  shift 3
+  declare -A parents=()
+  : >"${file}"
+  echo '- *.template' >>"${file}"  # Tracked in git, never in a snapshot: a restore must not delete them
+  for name in "${EXCLUDE_FILE_NAMES[@]}"; do printf -- '- %s\n' "${name}" >>"${file}"; done
+  for name in "${EXCLUDE_DIR_NAMES[@]}"; do printf -- '- %s/*\n' "${name}" >>"${file}"; done
+  if [[ "${group}" == "${EMBY_GROUP}" ]]; then
+    for path in "${EMBY_EXCLUDES[@]}"; do printf -- '- /%s/*\n' "${path}" >>"${file}"; done
+  fi
+  while read -r path; do
+    [[ -n "${path}" ]] || continue
+    printf -- '+ /%s/\n- /%s/*\n' "${path}" "${path}" >>"${file}"
+    parent="$(dirname "${path}")"
+    while [[ "${parent}" != . ]]; do parents["${parent}"]=1; parent="$(dirname "${parent}")"; done
+  done <"${dirs_only}"
+  for path in "$@"; do
+    printf -- '+ /%s\n+ /%s/***\n' "${path}" "${path}" >>"${file}"
+    parent="$(dirname "${path}")"
+    while [[ "${parent}" != . ]]; do parents["${parent}"]=1; parent="$(dirname "${parent}")"; done
+  done
+  for parent in "${!parents[@]}"; do printf -- '+ /%s/\n' "${parent}" >>"${file}"; done
+  echo '- *' >>"${file}"
+}
+
+# --- Uptime Kuma maintenance windows ---------------------------------------------------------------------------------
+# With AutoKuma's 'kuma' CLI (https://github.com/BigBoot/AutoKuma, release binary 'kuma-linux'), which logs in to Uptime
+# Kuma with the same account as AutoKuma. The windows are made once in Uptime Kuma (Maintenance> Add, strategy
+# 'Active/Inactive Manually') and found by title. Any failure here is only a warning: the backup goes on without it.
+
+kuma_enabled() { [[ -n "${BACKUP_KUMA_CLI:-}" && -n "${BACKUP_KUMA_MAINTENANCE:-}" ]]; }
+
+kuma() {
+  (
+    # shellcheck source=../../env/shared/uptime-kuma-login.env.template
+    source "${KUMA_LOGIN_FILE}"
+    export KUMA__URL="${UPTIME_KUMA_URL}" KUMA__USERNAME="${UPTIME_KUMA_USERNAME}" KUMA__PASSWORD="${UPTIME_KUMA_PASSWORD}"
+    "${BACKUP_KUMA_CLI}" "$@"
+  )
+}
+
+# 'kuma_find <title>' -> the maintenance's ID. Uptime Kuma allows 20 logins a minute, and each call is one.
+kuma_find() {
+  local id
+  id="$(kuma maintenance list | jq -r --arg t "$1" '[.[] | select(.title == $t) | .id] | if length == 1 then .[0] else empty end')" || return 1
+  [[ -n "${id}" ]] || { warn "Uptime Kuma has no single maintenance titled '$1'"; return 1; }
+  echo "${id}"
+}
+
+# 'kuma_maintenance <title> <resume|pause>': starts or ends a manual maintenance window.
+kuma_maintenance() {
+  local title="$1" action="$2" id
+  kuma_enabled || return 0
+  [[ -f "${KUMA_LOGIN_FILE}" ]] || { warn "No env/shared/uptime-kuma-login.env, so no Uptime Kuma maintenance"; return 0; }
+  if id="$(kuma_find "${title}")" && kuma maintenance "${action}" "${id}" >/dev/null; then
+    log "Uptime Kuma maintenance '${title}': $([[ "${action}" == resume ]] && echo started || echo ended)"
+  else
+    warn "Couldn't ${action} the Uptime Kuma maintenance '${title}'; carrying on"
+  fi
+}

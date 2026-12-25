@@ -73,9 +73,12 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
 
 Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
 
-- [ ] **23. Backups: check the encryption key and secrets are covered.** Without Authelia's storage encryption key
-  every user has to set up TOTP and WebAuthn again; `env/secrets/` and the gitignored `env/**/*.env` hold the rest. No
-  restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.
+- [ ] **23. Backups: test a restore on the real hosts (updated 2026-12-26).** `scripts/backup/backup.sh` (README "Full
+  backups") now takes `env/secrets/` (Authelia's storage encryption key included: without it every user sets up TOTP
+  and WebAuthn again), every `env/**/*.env` and `docker/*/certs/` on each host, in each host's `config` snapshot and in
+  the snapshot of each group that uses them. Backup and `restore.sh` were tested only in the sandbox, against stand-in
+  hosts. Still to do: a first full run on the three hosts, then restoring one small group (e.g. `main homebox`) and
+  checking it. Close once that has worked.
 - [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** Once the containers on all three
   hosts have been running for a few days, go through each container's logs in Dozzle (every container on all three
   hosts; Loki in Grafana only has Traefik's access log and Authelia's logs) for warnings, errors and anything odd, and

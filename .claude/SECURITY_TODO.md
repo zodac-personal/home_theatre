@@ -83,11 +83,6 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
     a Docker reinstall that changes one stops that host's proxies.
   - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.
   - GitHub Actions are pinned by tag, not commit SHA.
-  - Traefik on SER didn't pick up a changed label from Main (2026-12-22): Lidarr's router got a second middleware, and
-    traefik-kop wrote `traefik/http/routers/lidarr/middlewares/1` to Valkey, but the dashboard kept the old list until
-    `traefik` was force-recreated. Valkey runs without `notify-keyspace-events`, which Traefik's Redis provider may rely on
-    to watch for changes (unverified). Until it's understood, recreate `traefik` on SER after any label change on Main
-    and check the router in the dashboard.
 - [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** Once the containers on all three
   hosts have been running for a few days, go through each container's logs in Dozzle (every container on all three
   hosts; Loki in Grafana only has Traefik's access log and Authelia's logs) for warnings, errors and anything odd, and

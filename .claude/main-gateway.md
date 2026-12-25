@@ -87,8 +87,7 @@ that controls Traefik on SER, or root on Main or SER. That's the same as today a
 - [ ] **1. Certificates and gateway:** the script mode, `compose/main-gateway.yml` with the full hardening baseline,
   the `main-gateway@file` transport on SER, host setup above the relevant lines, and README sections.
 - [ ] **2. Move the #13 apps** (Navidrome, Dispatcharr, Docker qBittorrent) one at a time and switch their trusted IP to the
-  gateway's. Native qBittorrent follows open question 1. Recreate `traefik` on SER after
-  label changes (SECURITY_TODO #24). Update README "qBittorrent" (whitelist), "Dispatcharr" and the
+  gateway's. Native qBittorrent follows open question 1. Update README "qBittorrent" (whitelist), "Dispatcharr" and the
   Authentication table.
 - [ ] **3. Close out:** remove #13 from SECURITY_TODO's Accepted risks, update
   `deployment-topology.md` (Main's apps are no longer all reached on published ports), and the architecture diagram.

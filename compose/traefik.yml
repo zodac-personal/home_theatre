@@ -155,6 +155,10 @@ services:
     # published for traefik-kop on Main. 6380 requires a client certificate signed by the provider's private CA
     # (tls-auth-clients), so a LAN client without traefik-kop's certificate is dropped in the handshake, before it can
     # try the password, and the password is encrypted on the wire. README "Valkey (traefik-provider) authentication".
+    # notify-keyspace-events KEA: Traefik's Redis provider sees changes only through keyspace notifications. It turns
+    # them on itself with a runtime CONFIG SET, but only once, when it first connects, so a restart or recreate of
+    # traefik-provider turned them off and Traefik stopped seeing traefik-kop's changes, with nothing in its log, until
+    # traefik was recreated too. Setting it here keeps them on across restarts (KEA is the value Traefik sets).
     command:
       - "sh"
       - "-c"
@@ -165,6 +169,7 @@ services:
         [ -n "$$password" ] || { echo "traefik_provider_password secret is empty" >&2; exit 1; }
         {
           printf 'requirepass %s\n' "$$password"
+          printf 'notify-keyspace-events KEA\n'
           printf 'tls-port 6380\ntls-auth-clients yes\ntls-protocols TLSv1.3\n'
           printf 'tls-ca-cert-file /tls/ca.crt\ntls-cert-file /tls/server.crt\ntls-key-file /tls/server.key\n'
         } > /tmp/valkey.conf

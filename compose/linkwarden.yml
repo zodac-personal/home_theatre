@@ -129,8 +129,15 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+      - /var/run/postgresql:uid=2103,gid=2103,mode=775  # Socket and lock file, owned by the non-root user
+    # Dedicated ID 2103, linkwarden's (one trust unit: LinkWarden holds the DB password anyway), though linkwarden
+    # itself still runs as root (per-app UIDs phase 4). No host account. The image accepts any ID that owns PGDATA.
+    # Host setup, from the repo root on Main:
+    #   One-off, with linkwarden and linkwarden-db stopped (linkwarden-db was 999:999):
+    #     docker compose stop linkwarden linkwarden-db
+    #     sudo chown -R 2103:2103 storage/linkwarden-db
+    #     docker compose up -d linkwarden-db linkwarden
+    user: "2103:2103"
     volumes:
       # Persistent volumes
       - ../storage/linkwarden-db/:/var/lib/postgresql/

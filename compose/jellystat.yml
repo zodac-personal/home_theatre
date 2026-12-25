@@ -124,7 +124,8 @@ services:
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
       - /var/run/postgresql:uid=999,gid=999,mode=775  # Giving access to startup root execution
-    user: "999:999"  # postgres user
+    # Arbitrary ID owning PGDATA, not the image's user (Alpine's postgres is 70). Kept until Jellystat is removed
+    user: "999:999"
     volumes:
       # Persistent volumes
       - ../storage/jellystat-db/:/var/lib/postgresql/

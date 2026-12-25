@@ -69,7 +69,8 @@ every app could read every other app's files. Migration is tracked in `.claude/S
 Rules:
 
 - **One ID per stack**: an app and its own DB/cache share it (they're one trust unit; the app holds the DB
-  credentials anyway). Postgres (`999` today) and Valkey accept any UID, so they follow their app.
+  credentials anyway). Postgres and Valkey accept any UID that owns their data, so they follow their app
+  (the Alpine postgres images' own user is `70`, not the Debian images' `999`).
 - **Image-fixed IDs win** where the image genuinely requires one — document why above `user:`.
 - **Shared data** (media libraries, downloads, documents, ROMs) is all on the NAS, and reached only through the DSM
   group **`media`** — never by sharing a UID. DSM assigns its GID, so it's `MEDIA_GID` in
@@ -113,7 +114,7 @@ Rules:
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                         |
 | `2101`        | `homebox`, `homebox-db`                                                           | done                                         |
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
-| `2103`        | `linkwarden`, `linkwarden-db`                                                     | needs research (root)                        |
+| `2103`        | `linkwarden`, `linkwarden-db`                                                     | DB done; app needs research (root)           |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
 | `2106`        | `filebrowser`                                                                     | done                                         |

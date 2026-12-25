@@ -42,7 +42,6 @@ EXCEPTIONS = {
     # Root. Not every one has its reason beside its `user:` line yet (compose-hardening.md, "Explicit non-root user")
     "dash": {"user": "root, to read host metrics"},
     "dash-ser": {"user": "root, to read host metrics"},
-    "homarr": {"user": "PUID/PGID 0: `user:` breaks its startup (SECURITY_TODO per-app UIDs, phase 4)"},
 }
 
 

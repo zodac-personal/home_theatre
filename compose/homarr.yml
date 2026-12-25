@@ -10,9 +10,8 @@ services:
     image: ghcr.io/homarr-labs/homarr:v2.16.0  # https://github.com/homarr-labs/homarr/releases
     container_name: homarr
     hostname: homarr
-    cap_add:
+    cap_add:  # The entrypoint starts as root, re-owns its runtime paths, then drops to PUID/PGID with setpriv
       - CHOWN
-      - DAC_OVERRIDE
       - SETGID
       - SETUID
     cap_drop:
@@ -26,8 +25,8 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_ROOT:?User ID missing}"
-      PGID: "${PGID_ROOT:?Group ID missing}"
+      PUID: "2006"  # Dedicated ID (see the comment above volumes)
+      PGID: "2006"
       # Authentication config
       # AUTH_OIDC_ADMIN_GROUP: "homarr_admins" # Configured in UI at start-up
       AUTH_LOGOUT_REDIRECT_URL: "${HOMARR_OIDC_LOGOUT_URI:?[homarr] OIDC logout URL missing}"
@@ -78,7 +77,13 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      # nginx's temp dirs, which it creates as PUID with mode 700. On a restart of the same container (reboot, crash) the
+      # entrypoint's chown -R can't read into them without DAC_OVERRIDE and aborts startup; a tmpfs starts empty
+      - /var/cache/nginx:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2006 (same on every host, no host account), as Homarr's own PUID/PGID rather than user:. Under user:
+    # its run.sh can't write the root-owned /etc/nginx/nginx.conf, /run/nginx or Next.js cache it renders at every start;
+    # with PUID/PGID its entrypoint re-owns exactly those and /appdata, then runs everything as 2006 (checked on v2.16.0).
+    # No host setup: the entrypoint re-owns storage/homarr/data itself at every start.
     volumes:
       # Persistent volumes
       - ../storage/homarr/data/:/appdata/

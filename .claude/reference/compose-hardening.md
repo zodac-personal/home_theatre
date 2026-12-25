@@ -47,7 +47,8 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   as root with no reason given at all. Run the image with `user:` and read the failure: a path under `/root` (`HOME`)
   or the image's working directory usually has an env var or flag to move it.
   If a `user:` override causes startup failures, check whether the image expects `PUID`/`PGID` env vars instead
-  (`homarr` has its `user:` commented out for this reason), and check for a `-rootless` image variant, which
+  (`homarr`, with `PUID`/`PGID` set to its own ID: a value of `0` there means root), and check for a `-rootless`
+  image variant, which
   usually removes the problem entirely (`lldap`, `uptime-kuma`: no chown step, so a plain `user:` works and the
   `CHOWN`/`SETGID`/`SETUID` caps can go). Images that hard-code their own user (embedded DBs especially) keep
   that ID — `uptime-kuma`'s embedded MariaDB only runs as the image's `node` user (`1000`).
@@ -108,7 +109,7 @@ Rules:
 | `2003`        | `autokuma` (Main), `autokuma-ser` (SER)                                           | done                                         |
 | `2004`        | `traefik-kop`                                                                     | done                                         |
 | `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                         |
-| `2006`        | `homarr`                                                                          | needs research (PUID/PGID env, runs as root) |
+| `2006`        | `homarr` (as `PUID`/`PGID`)                                                       | done                                         |
 | `2007`        | `apprise`                                                                         | done                                         |
 | `2008`        | *(free: was `netalert`, removed)*                                                 | -                                            |
 | `2009`        | `speedtest`                                                                       | done                                         |

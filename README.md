@@ -67,8 +67,8 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both), Readarr. nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([qBittorrent](#qbittorrent))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Ottrbox, Reitti
-- **1FA**: AudioBookShelf, Homarr, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, Ottrbox, Reitti
+- **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
 ### Authentication by App
@@ -85,7 +85,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Emby                       | Main       | None                     | -                     | Its own login only                                                                                      |
 | FileBrowser                | Main       | OIDC                     | Admins 2FA, users 1FA | Public shares don't go through Authelia                                                                 |
 | Grafana                    | SER        | OIDC                     | 2FA                   |                                                                                                         |
-| Homarr                     | SER        | OIDC                     | 1FA                   |                                                                                                         |
+| Homarr                     | SER        | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
 | Homebox                    | Main       | OIDC                     | 2FA                   |                                                                                                         |
 | Jellystat                  | Main       | Forward-auth             | 2FA                   |                                                                                                         |
 | Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | `/api` also takes the `nzb360` account's basic auth; see [nzb360](#nzb360-and-homarr-with-the-arr-apps) |

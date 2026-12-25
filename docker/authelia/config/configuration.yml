@@ -377,9 +377,11 @@ identity_providers:
       homarr:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:homarr_admins" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:homarr_users" ]
       homebox:
         default_policy: 'deny'

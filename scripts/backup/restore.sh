@@ -66,6 +66,7 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+require_root
 load_config
 preflight_main
 

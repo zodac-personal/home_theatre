@@ -145,15 +145,20 @@ load_config() {
 }
 
 # Checks the tools Main needs, and that the restic repository can be opened (before anything is stopped).
+# Checked first, before the config is read or anything is touched: run without sudo, the script would fail part-way
+# (container storage belongs to each container's own user, and the repository on the NAS to root).
+require_root() {
+  if [[ "${EUID}" -ne 0 && "${BACKUP_ALLOW_NON_ROOT:-false}" != true ]]; then
+    die "Run with sudo (sudo $0 ...): the container storage and the restic repository belong to root"
+  fi
+}
+
 preflight_main() {
   local tool
   for tool in docker jq restic rsync; do
     command -v "${tool}" >/dev/null || die "'${tool}' is not installed on this host"
   done
   docker compose version >/dev/null || die "'docker compose' is not available"
-  if [[ "${EUID}" -ne 0 && "${BACKUP_ALLOW_NON_ROOT:-false}" != true ]]; then
-    die "Run with sudo: the container storage belongs to each container's own user"
-  fi
   restic cat config >/dev/null || die "Can't open the restic repository (is the NAS mounted? has 'restic init' been run?)"
   mkdir -p "${BACKUP_STAGING_DIR}"
   chmod 700 "${BACKUP_STAGING_DIR}"

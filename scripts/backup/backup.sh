@@ -224,6 +224,7 @@ run_isolated() {
 
 # --- Main --------------------------------------------------------------------------------------------------------
 
+require_root
 load_config
 preflight_main
 RUN_DIR="$(mktemp -d "${BACKUP_STAGING_DIR}/run.XXXXXX")"

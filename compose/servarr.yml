@@ -10,10 +10,6 @@ services:
     image: linuxserver/radarr:7.1.2-nightly  # https://hub.docker.com/r/linuxserver/radarr/tags?name=nightly
     container_name: radarr
     hostname: radarr
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     depends_on:
@@ -28,8 +24,6 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Auth config
       RADARR__AUTH__METHOD: "Oidc"
       RADARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
@@ -40,6 +34,8 @@ services:
       RADARR__AUTH__OIDCSCOPES: "openid profile email"
       # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
       RADARR__SERVER__TRUSTEDNETWORKS: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}/32"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -72,7 +68,17 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      - /run:size=16m,exec,nosuid,nodev,uid=2201,gid=2201,mode=0700
+    # Dedicated ID 2201 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, with radarr stopped:
+    #     docker compose stop radarr
+    #     sudo chown -R 2201:2201 storage/radarr
+    #     docker compose up -d radarr
+    user: "2201:2201"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
@@ -90,10 +96,6 @@ services:
     image: linuxserver/sonarr:5.0.0-develop  # https://hub.docker.com/r/linuxserver/sonarr/tags?name=develop
     container_name: sonarr
     hostname: sonarr
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     depends_on:
@@ -108,8 +110,6 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Auth config
       SONARR__AUTH__METHOD: "Oidc"
       SONARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
@@ -120,6 +120,8 @@ services:
       SONARR__AUTH__OIDCSCOPES: "openid profile email"
       # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
       SONARR__SERVER__TRUSTEDNETWORKS: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}/32"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -152,7 +154,17 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      - /run:size=16m,exec,nosuid,nodev,uid=2202,gid=2202,mode=0700
+    # Dedicated ID 2202 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, with sonarr stopped:
+    #     docker compose stop sonarr
+    #     sudo chown -R 2202:2202 storage/sonarr
+    #     docker compose up -d sonarr
+    user: "2202:2202"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
@@ -232,10 +244,6 @@ services:
     image: linuxserver/lidarr:4.0.0-nightly  # https://hub.docker.com/r/linuxserver/lidarr/tags?name=nightly
     container_name: lidarr
     hostname: lidarr
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     depends_on:
@@ -250,8 +258,8 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -284,7 +292,17 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      - /run:size=16m,exec,nosuid,nodev,uid=2203,gid=2203,mode=0700
+    # Dedicated ID 2203 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, with lidarr stopped:
+    #     docker compose stop lidarr
+    #     sudo chown -R 2203:2203 storage/lidarr
+    #     docker compose up -d lidarr
+    user: "2203:2203"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
@@ -304,10 +322,6 @@ services:
     image: linuxserver/readarr:0.4.19-nightly  # https://hub.docker.com/r/linuxserver/readarr/tags?name=nightly
     container_name: readarr
     hostname: readarr
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     depends_on:
@@ -322,8 +336,8 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -356,7 +370,18 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      - /run:size=16m,exec,nosuid,nodev,uid=2204,gid=2204,mode=0700
+    # Dedicated ID 2204 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
+    # linuxserver has deprecated this image (no more updates), as Readarr itself is retired (SECURITY_TODO accepted risk 27)
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, with readarr stopped:
+    #     docker compose stop readarr
+    #     sudo chown -R 2204:2204 storage/readarr
+    #     docker compose up -d readarr
+    user: "2204:2204"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

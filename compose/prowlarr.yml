@@ -65,18 +65,20 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # Dedicated ID 2207 (same on every host, no host account). Run with user:, the linuxserver init skips its user switch,
-    # so no CHOWN/SETUID/SETGID caps
+      - /run:size=16m,exec,nosuid,nodev,uid=2207,gid=2207,mode=0700
+    # Dedicated ID 2207 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
     # Host setup, from the repo root on Main:
     #   One-off, with prowlarr stopped:
     #     docker compose stop prowlarr
     #     sudo chown -R 2207:2207 storage/prowlarr
     #     docker compose up -d prowlarr
+    #   Once, after the switch to the /run tmpfs (2026-12-25): sudo rm -rf storage/prowlarr/run
     user: "2207:2207"
     volumes:
       # Persistent volumes
       - ../storage/prowlarr/config/:/config/
-      - ../storage/prowlarr/run/:/run/
 
   # Cloudflare rate-limiter solver
   flaresolverr:

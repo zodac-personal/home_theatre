@@ -17,8 +17,9 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
 - **Pin the image** to an exact version (never `latest`), with a comment linking to its release notes:
   `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
-  `cap_add` (e.g. the linuxserver images' `CHOWN`/`SETGID`/`SETUID` for their startup chown, as in
-  `compose/qbittorrent.yml`), never drop the blanket `cap_drop`.
+  `cap_add` (e.g. the RomM webstations' `CHOWN`/`SETGID`/`SETUID` for their root init's startup chown, in
+  `compose/romm.yml`), never drop the blanket `cap_drop`. Linuxserver images whose docs list non-root operation
+  need none: run them with `user:` and a `/run` tmpfs (below), as `compose/servarr.yml` does.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another
@@ -75,8 +76,8 @@ Rules:
 - **Shared data** (media libraries, downloads, documents, ROMs) is all on the NAS, and reached only through the DSM
   group **`media`** — never by sharing a UID. DSM assigns its GID, so it's `MEDIA_GID` in
   `env/shared/media-paths.env`, with the DSM setup and NFS rule beside it in the template. Every container with a NAS
-  mount runs with it: `group_add` alongside `user:`, `PGID` for linuxserver images (their init drops supplementary
-  groups), `GIDLIST` for Emby. Over NFS `sec=sys` the NAS checks the numeric IDs Main sends against the share's ACL, so
+  mount runs with it: `group_add` alongside `user:` (linuxserver images under `user:` included: it's only their
+  root-mode init that drops supplementary groups, so the RomM webstations take it as `PGID`), `GIDLIST` for Emby. Over NFS `sec=sys` the NAS checks the numeric IDs Main sends against the share's ACL, so
   the apps' UIDs need no DSM account, and a UID outside `media` gets nothing (checked 2026-12-25, as was root on Main
   mapping to the DSM admin). `media` has Read/Write only on the folders mounted read-write and Read on the read-only
   ones, so `Backups` and the rest of the share stay admin-only. Inside those folders every NAS app can still change
@@ -123,8 +124,8 @@ Rules:
 | `2109`        | `whisper`                                                                         | done                                         |
 | `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
 | **2200–2299** | **Media** (plus the DSM group `media` for the NAS, `MEDIA_GID`)                   |                                              |
-| `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
-| `2201`–`2204` | `radarr`, `sonarr`, `lidarr`, `readarr`                                           | needs research (linuxserver / PUID env)      |
+| `2200`        | `qbittorrent`                                                                     | done                                         |
+| `2201`–`2204` | `radarr`, `sonarr`, `lidarr`, `readarr`                                           | done                                         |
 | `2205`        | `bazarr`                                                                          | done                                         |
 | `2206`        | *(free: was `sportarr`, removed)*                                                 | -                                            |
 | `2207`        | `prowlarr`                                                                        | done                                         |

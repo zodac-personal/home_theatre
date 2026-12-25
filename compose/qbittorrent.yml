@@ -10,10 +10,6 @@ services:
     image: linuxserver/qbittorrent:5.3.1-libtorrentv1  # https://hub.docker.com/r/linuxserver/qbittorrent/tags
     container_name: qbittorrent
     hostname: qbittorrent
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     deploy:
@@ -25,10 +21,10 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # UI config
       WEBUI_PORT: "9000"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -63,7 +59,17 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+      - /run:size=16m,exec,nosuid,nodev,uid=2200,gid=2200,mode=0700
+    # Dedicated ID 2200 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, with qbittorrent stopped:
+    #     docker compose stop qbittorrent
+    #     sudo chown -R 2200:2200 storage/qbittorrent
+    #     docker compose up -d qbittorrent
+    user: "2200:2200"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

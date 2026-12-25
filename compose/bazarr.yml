@@ -62,14 +62,17 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=512m,noexec,nosuid,nodev
-    # Dedicated ID 2205 (same on every host, no host account). Run with user:, the linuxserver init skips its user switch
-    # (so no PUID/PGID env or CHOWN/SETUID/SETGID caps) and keeps group_add. NAS paths need no setup here: the NAS grants
-    # only the DSM group 'media' (group_add above), never this UID
+      - /run:size=16m,exec,nosuid,nodev,uid=2205,gid=2205,mode=0700
+    # Dedicated ID 2205 (same on every host, no host account). Started with user:, the linuxserver init skips its user
+    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
+    # https://docs.linuxserver.io/misc/non-root/.
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
     # Host setup, from the repo root on Main:
     #   One-off, with bazarr stopped:
     #     docker compose stop bazarr
     #     sudo chown -R 2205:2205 storage/bazarr
     #     docker compose up -d bazarr
+    #   Once, after the switch to the /run tmpfs (2026-12-25): sudo rm -rf storage/bazarr/run
     user: "2205:2205"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
@@ -82,7 +85,6 @@ services:
           create_host_path: false
       # Persistent volumes
       - ../storage/bazarr/config/:/config/
-      - ../storage/bazarr/run/:/run/
 
   # Automated Speech Recognition tool for subtitles
   whisper:

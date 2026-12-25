@@ -45,14 +45,18 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env; each needs the same research done for
-    `lldap`/`uptime-kuma` (rootless variant? honours `user:`?), and some may legitimately stay root with a
-    documented reason: `emby` (root with only its own login), `linkwarden`. `homarr` (2006, as `PUID`/`PGID`) is done and
-    running on SER (2026-12-25). `tunarr` (2214) and the `reitti`
-    stack (2104) are done and running on Main (2026-12-25).
-    The linuxserver apps (`qbittorrent`, `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`, `prowlarr`) are done and
-    running on Main (2026-12-25; `user:` plus a `/run` tmpfs, per linuxserver's non-root docs).
-  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses them.
+  - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env. Only `emby` is left (its own `UID`/`GIDLIST`
+    env plus chown caps; public with only its own login), and it may legitimately need a documented reason to stay as
+    it is. Every other phase 4 service was done and rolled out on 2026-12-25 (see the allocation table); Linkwarden is
+    deferred, below.
+  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses
+    them (Jellystat still does, by an earlier decision).
+
+- [ ] **Linkwarden runs as root (deferred by the owner, 2026-12-25).** The app is `user: 0`, "needed for Playwright" (its
+  headless browser archives untrusted web pages, so an escape lands as root), and the shared reason has never been
+  tested. Its DB already runs as the stack's `2103`. Skipped for now because Linkwarden may be replaced. Whichever
+  bookmark app ends up running, Linkwarden or its replacement, must run non-root as its own ID (`2103` for
+  Linkwarden, per "Container user IDs" in `.claude/reference/compose-hardening.md`) before this item closes.
 
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,

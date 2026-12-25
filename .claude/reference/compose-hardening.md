@@ -119,7 +119,7 @@ Rules:
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                         |
 | `2101`        | `homebox`, `homebox-db`                                                           | done                                         |
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
-| `2103`        | `linkwarden`, `linkwarden-db`                                                     | DB done; app needs research (root)           |
+| `2103`        | `linkwarden`, `linkwarden-db`                                                     | DB done; app deferred (SECURITY_TODO)        |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | done                                         |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
 | `2106`        | `filebrowser`                                                                     | done                                         |

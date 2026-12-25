@@ -282,7 +282,7 @@ services:
       NETWORKS: "1"    # discovery.docker: network labels
       ALLOW_LOGS: "1"  # loki.source.docker: Authelia's container logs
     group_add:
-      - "989"  # `getent group docker`
+      - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
     healthcheck:
       interval: 30s
       retries: 3

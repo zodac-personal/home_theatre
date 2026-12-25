@@ -8,7 +8,7 @@ Load this when: adding a new configurable value, adding a new service that needs
 Values come from small env files under `env/`, one set per included compose file, not from a single `.env`:
 
 - `env/base.env`: values every compose file on every host may use (user/group IDs, `DOMAIN_NAME`, `TIMEZONE`, the
-  three host IPs, `DOCKER_SOCKET`, plus `HOST_USERNAME`, which only the personal-info guard reads).
+  three host IPs, `DOCKER_SOCKET`, `DOCKER_GID`, plus `HOST_USERNAME`, which only the personal-info guard reads).
 - `env/<name>.env`: values used by exactly one `compose/<name>.yml` (e.g. `env/tandoor.env`). A compose file
   that needs nothing beyond base and shared values has no file of its own.
 - `env/shared/<topic>.env`: values needed by more than one compose file, named for what they hold

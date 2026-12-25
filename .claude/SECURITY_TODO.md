@@ -76,13 +76,6 @@ Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
 - [ ] **23. Backups: check the encryption key and secrets are covered.** Without Authelia's storage encryption key
   every user has to set up TOTP and WebAuthn again; `env/secrets/` and the gitignored `env/**/*.env` hold the rest. No
   restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.
-- [ ] **24. Smaller items.**
-  - traefik-kop's healthcheck (`/traefik-kop -V`) only proves the binary runs, not that it's syncing. That includes
-    the Valkey provider's mTLS certificates expiring (2036-12-18) while it runs: only `failed to store configuration` errors in its log.
-  - The docker GIDs are hard-coded per host in the socket proxies' `group_add` (`989` SER, `994` Main, `988` Oracle), so
-    a Docker reinstall that changes one stops that host's proxies.
-  - Cloudflare's IP ranges are copied in both `traefik.yml` and `traefik-oracle.yml` and can drift apart.
-  - GitHub Actions are pinned by tag, not commit SHA.
 - [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** Once the containers on all three
   hosts have been running for a few days, go through each container's logs in Dozzle (every container on all three
   hosts; Loki in Grafana only has Traefik's access log and Authelia's logs) for warnings, errors and anything odd, and

@@ -40,6 +40,9 @@ services:
       REDIS_TLS_CERT: "/tls/client.crt"
       REDIS_TLS_KEY: "/tls/client.key"
       REDIS_TLS_SERVER_NAME: "traefik-provider"
+    # Only proves the binary runs: the image is scratch and traefik-kop has no health endpoint. Enough, per its developer
+    # (2026-12-25): an unhandled error processing or writing a change makes it panic and exit, so restart brings it back,
+    # and a running traefik-kop is syncing. The known exception is the certificates expiring while it runs (above)
     healthcheck:
       interval: 30s
       retries: 3
@@ -110,7 +113,7 @@ services:
       # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
       CONTAINERS: "1"  # Docker provider: container list, inspect
     group_add:
-      - "994"  # `getent group docker`
+      - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
     healthcheck:
       interval: 30s
       retries: 3

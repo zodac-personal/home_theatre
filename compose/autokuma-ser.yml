@@ -112,7 +112,7 @@ services:
       CONTAINERS: "1"  # Container labels
       INFO: "1"        # Read once per sync (refused, it logged a 403; most likely a Docker Swarm check)
     group_add:
-      - "989"  # `getent group docker`
+      - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
     healthcheck:
       interval: 30s
       retries: 3

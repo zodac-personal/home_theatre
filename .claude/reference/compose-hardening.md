@@ -176,9 +176,10 @@ section that isn't switched on, so a compromised consumer can read but not creat
   logs: those need `ALLOW_LOGS=1` (likewise `ALLOW_TOP`, `EXEC`, ...: read the image's `/templates/haproxy.cfg`).
 - **Container actions** (`ALLOW_START`, `ALLOW_STOP`, `ALLOW_RESTARTS`) work with `POST=0`. Only the Dozzle agents have
   them.
-- The proxy runs as `2011` with the host's docker GID in `group_add` (`989` SER, `994` Main, `988` Oracle), `read_only`,
-  no caps, a `/run` tmpfs owned by `2011` for its rendered config, and the socket mounted `:ro` (which doesn't limit the
-  API; the rules do). No host setup.
+- The proxy runs as `2011` with the host's docker GID in `group_add` (`${DOCKER_GID}`, set per host in `env/base.env`),
+  `read_only`, no caps, a `/run` tmpfs owned by `2011` for its rendered config, and the socket mounted `:ro` (which
+  doesn't limit the API; the rules do). No host setup beyond `DOCKER_GID`. If a Docker reinstall changes the host's
+  group, the proxies fail to start (permission denied on the socket): update `DOCKER_GID` and recreate them.
 - Not proxy problems (seen 2026-12-21): Dozzle's "container sizes are off for this host" comes from the storage driver:
   Dozzle sizes containers only on `overlayfs` (containerd image store) or `overlay2` with native diff on, and not on
   `overlay2` with "Native Overlay Diff: false" or any other driver (`layerSizesCheap` in its source; no setting).

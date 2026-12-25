@@ -98,7 +98,7 @@ services:
       ALLOW_STOP: "1"      # Container actions: stop
       ALLOW_RESTARTS: "1"  # Container actions: restart, stop, kill
     group_add:
-      - "988"  # `getent group docker`
+      - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
     healthcheck:
       interval: 30s
       retries: 3

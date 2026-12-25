@@ -28,8 +28,6 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
     group_add:
       - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
@@ -64,7 +62,15 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=512m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2205 (same on every host, no host account). Run with user:, the linuxserver init skips its user switch
+    # (so no PUID/PGID env or CHOWN/SETUID/SETGID caps) and keeps group_add. NAS paths need no setup here: the NAS grants
+    # only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, with bazarr stopped:
+    #     docker compose stop bazarr
+    #     sudo chown -R 2205:2205 storage/bazarr
+    #     docker compose up -d bazarr
+    user: "2205:2205"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

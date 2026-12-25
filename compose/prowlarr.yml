@@ -10,10 +10,6 @@ services:
     image: linuxserver/prowlarr:3.2.1-nightly  # https://hub.docker.com/r/linuxserver/prowlarr/tags?name=nightly
     container_name: prowlarr
     hostname: prowlarr
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     depends_on:
@@ -69,7 +65,14 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"
+    # Dedicated ID 2207 (same on every host, no host account). Run with user:, the linuxserver init skips its user switch,
+    # so no CHOWN/SETUID/SETGID caps
+    # Host setup, from the repo root on Main:
+    #   One-off, with prowlarr stopped:
+    #     docker compose stop prowlarr
+    #     sudo chown -R 2207:2207 storage/prowlarr
+    #     docker compose up -d prowlarr
+    user: "2207:2207"
     volumes:
       # Persistent volumes
       - ../storage/prowlarr/config/:/config/

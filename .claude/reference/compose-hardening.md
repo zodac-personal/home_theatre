@@ -18,7 +18,7 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
   `cap_add` (e.g. the linuxserver images' `CHOWN`/`SETGID`/`SETUID` for their startup chown, as in
-  `compose/prowlarr.yml`), never drop the blanket `cap_drop`.
+  `compose/qbittorrent.yml`), never drop the blanket `cap_drop`.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another
@@ -124,8 +124,10 @@ Rules:
 | `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
 | **2200–2299** | **Media** (plus the DSM group `media` for the NAS, `MEDIA_GID`)                   |                                              |
 | `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
-| `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`                                 | needs research (linuxserver / PUID env)      |
-| `2207`        | `prowlarr`                                                                        | needs research (linuxserver)                 |
+| `2201`–`2204` | `radarr`, `sonarr`, `lidarr`, `readarr`                                           | needs research (linuxserver / PUID env)      |
+| `2205`        | `bazarr`                                                                          | done                                         |
+| `2206`        | *(free: was `sportarr`, removed)*                                                 | -                                            |
+| `2207`        | `prowlarr`                                                                        | done                                         |
 | `2208`        | `unpackerr`                                                                       | done                                         |
 | `2209`        | `recyclarr`                                                                       | done                                         |
 | `2210`        | `doplarr`                                                                         | done                                         |

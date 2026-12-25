@@ -29,7 +29,7 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
+      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Auth config
       RADARR__AUTH__METHOD: "Oidc"
       RADARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
@@ -109,7 +109,7 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
+      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Auth config
       SONARR__AUTH__METHOD: "Oidc"
       SONARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
@@ -251,7 +251,7 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
+      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -323,7 +323,7 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       PUID: "${PUID_NON_ROOT:?User ID missing}"
-      PGID: "${PGID_NON_ROOT:?Group ID missing}"
+      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -418,6 +418,8 @@ services:
       UN_LOG_FILE: "/config/unpackerr.log"
       # Web UI config
       UN_WEBSERVER_LISTEN_ADDR: ""  # v1.0.0+ enables a web UI on :5656 by default; disabled as config is managed by env vars
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -436,8 +438,8 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # Dedicated ID 2208 (same on every host, no host account). NAS paths need no setup: the NAS maps every NFS user
-    # to its admin account, so the UID makes no difference there (SECURITY_TODO #27).
+    # Dedicated ID 2208 (same on every host, no host account). NAS paths need no setup here: the NAS grants only the DSM
+    # group 'media' (group_add above), never this UID
     # Host setup, from the repo root on Main:
     #   One-off, with unpackerr stopped:
     #     docker compose stop unpackerr

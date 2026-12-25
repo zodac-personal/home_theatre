@@ -51,15 +51,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
     `prowlarr`), `emby` (root with only its own login), `tunarr`, `linkwarden`, `reitti` stack, `homarr`.
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses them.
 
-- [ ] **27. Every container can read and write all NAS data (found 2026-12-24).** The Synology's NFS export to Main
-  maps every user to the NAS admin: a write from any UID (checked as `2999`) lands as `1024:100` with mode `777`, and
-  root on Main can't `chown` there. So per-app UIDs give no isolation on the NAS: any container with a read-write NAS
-  mount can change or delete anything under it, and Unix permissions inside the share can't narrow that. The bind
-  mounts themselves (and `:ro`) are the only boundary today; Main has the NAS as one NFS mount, so that boundary is
-  all there is. The fix is DSM's "No mapping" (or per-share squash), then real ownership on the NAS,
-  done in DSM as `chown` is refused from Main, plus the media group `3000` (`group_add`, group-writable, setgid) per
-  the plan in `.claude/reference/compose-hardening.md`. That touches every app on Main, including the phase 4
-  linuxserver ones still on `1000`, so weigh it alongside phase 4 rather than before it.
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over

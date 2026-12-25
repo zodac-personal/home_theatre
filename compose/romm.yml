@@ -97,6 +97,8 @@ services:
       IPV4_ONLY: "true"
       # Secrets config
       ROMM_AUTH_SECRET_KEY: "${ROMM_SECRET_KEY:?[romm] Authentication secret key missing}"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -138,18 +140,19 @@ services:
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
     # Dedicated ID 2215 (same on every host, no host account), shared with romm-db, romm-cache, and both
-    # webstations (which take it as PUID/PGID rather than `user:`).
-    # Host setup, from the repo root on Main, after `source .env`:
+    # webstations (which take it as PUID rather than `user:`, with the media group as PGID). The NAS grants only the
+    # DSM group 'media' (group_add above), never this UID.
+    # Host setup, from the repo root on Main, after `source env/shared/media-paths.env`:
     #   One-off, with the romm stack stopped:
     #     sudo chown -R 2215:2215 storage/romm storage/romm-cache
     #     sudo install -d -o 2215 -g 2215 storage/romm-webstation storage/romm-webstation-retro
-    #   The saves dir only needs to be writable by 2215 (chown it too if it's local; on an NFS share that squashes
-    #   root, chown is refused, so it relies on the share's permissions/mapping instead). Check with real writes
+    #   The saves dir only needs to be writable by 2215 with the media group (chown it too if it's local; on the NAS,
+    #   chown is refused, so it relies on the share's ACL for 'media' instead). Check with real writes
     #   that change nothing (0 = good); not `test -w`, which a Synology NFS share answers "no" for files RomM
     #   itself writes (their "Linux mode", non-ACL, permissions) even though writing to them works:
-    #     docker run --rm --user 2215:2215 -v "${ROM_SAVES_DIRECTORY}:/saves" alpine sh -c 'find /saves -type f | while IFS= read -r f; do : 2>/dev/null >> "$f" || echo "$f"; done; find /saves -type d | while IFS= read -r d; do touch "$d/.romm-w" 2>/dev/null && rm "$d/.romm-w" || echo "$d"; done' | wc -l
-    #   The ROM library is mounted read-only and only needs to be readable by 2215; check with (0 = good):
-    #     docker run --rm --user 2215:2215 -v "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/library:ro" alpine sh -c 'find /library -type f ! -exec test -r {} \; -print 2>&1 | wc -l'
+    #     docker run --rm --user 2215:2215 --group-add "${MEDIA_GID}" -v "${ROM_SAVES_DIRECTORY}:/saves" alpine sh -c 'find /saves -type f | while IFS= read -r f; do : 2>/dev/null >> "$f" || echo "$f"; done; find /saves -type d | while IFS= read -r d; do touch "$d/.romm-w" 2>/dev/null && rm "$d/.romm-w" || echo "$d"; done' | wc -l
+    #   The ROM library is mounted read-only and only needs to be readable by 2215 with the media group; check with (0 = good):
+    #     docker run --rm --user 2215:2215 --group-add "${MEDIA_GID}" -v "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/library:ro" alpine sh -c 'find /library -type f ! -exec test -r {} \; -print 2>&1 | wc -l'
     #   Whenever storage/romm-db is deleted (PostgreSQL major upgrade), recreate it before starting romm-db:
     #     sudo install -d -o 2215 -g 2215 storage/romm-db
     user: "2215:2215"
@@ -201,7 +204,7 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       PUID: "2215"  # Same ID as romm; LinuxServer's non-root (user:) mode isn't supported for this image
-      PGID: "2215"
+      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Streaming config
       SUBFOLDER: "/streaming/"  # Must match the Traefik PathPrefix and this container's entry in config.yml
       BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm-webstation] Streaming broker secret missing}"
@@ -297,7 +300,7 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       PUID: "2215"  # Same ID as romm; LinuxServer's non-root (user:) mode isn't supported for this image
-      PGID: "2215"
+      PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Streaming config
       SUBFOLDER: "/streaming-retro/"  # Must match the Traefik PathPrefix and this container's entry in config.yml
       BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm-webstation-retro] Streaming broker secret missing}"

@@ -71,12 +71,18 @@ Rules:
 - **One ID per stack**: an app and its own DB/cache share it (they're one trust unit; the app holds the DB
   credentials anyway). Postgres (`999` today) and Valkey accept any UID, so they follow their app.
 - **Image-fixed IDs win** where the image genuinely requires one — document why above `user:`.
-- **Shared data** (media libraries, downloads, documents) is reached through one shared **media group, GID
-  `3000`**, via `group_add`, with group-writable, setgid directories — never by sharing a UID. **Not in use
-  (2026-12-24):** all of that data is on the NAS, whose NFS export maps every user to the NAS admin (`1024:100`,
-  mode `777`), so whatever the UID, a container can read and write all of it, and root on Main can't `chown` there.
-  The group only becomes useful if the export moves to "No mapping" (SECURITY_TODO #27). Until then, a service
-  touching NAS data needs no `group_add` and no host setup for it.
+- **Shared data** (media libraries, downloads, documents, ROMs) is all on the NAS, and reached only through the DSM
+  group **`media`** — never by sharing a UID. DSM assigns its GID, so it's `MEDIA_GID` in
+  `env/shared/media-paths.env`, with the DSM setup and NFS rule beside it in the template. Every container with a NAS
+  mount runs with it: `group_add` alongside `user:`, `PGID` for linuxserver images (their init drops supplementary
+  groups), `GIDLIST` for Emby. Over NFS `sec=sys` the NAS checks the numeric IDs Main sends against the share's ACL, so
+  the apps' UIDs need no DSM account, and a UID outside `media` gets nothing (checked 2026-12-25, as was root on Main
+  mapping to the DSM admin). `media` has Read/Write only on the folders mounted read-write and Read on the read-only
+  ones, so `Backups` and the rest of the share stay admin-only. Inside those folders every NAS app can still change
+  what the others can: the bind mounts (and `:ro`) remain the boundary between apps. New files created over NFS
+  inherit the ACL. An entry in Synology's "Linux mode" (`synoacltool -get` says so, e.g. after a `chmod`) follows its
+  mode bits instead: turn it back with File Station's "Apply to this folder, sub-folders and files". Only Main's NFS
+  rule is this repo's concern; other clients' rules on the share are managed outside it.
 - **Host commands live above the service's `user:` line** (or above the `env/*.env.template` variable they relate
   to, for host-wide setup like the media group) — never in a separate doc. Each block says which host, that it
   runs from the repo root, and when it must be re-run.
@@ -115,7 +121,7 @@ Rules:
 | `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done                                         |
 | `2109`        | `whisper`                                                                         | done                                         |
 | `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
-| **2200–2299** | **Media** (`group_add: 3000` once the NAS export allows it, #27)                |                                              |
+| **2200–2299** | **Media** (plus the DSM group `media` for the NAS, `MEDIA_GID`)                   |                                              |
 | `2200`        | `qbittorrent`                                                                     | needs research (linuxserver)                 |
 | `2201`–`2206` | `radarr`, `sonarr`, `lidarr`, `readarr`, `bazarr`                                 | needs research (linuxserver / PUID env)      |
 | `2207`        | `prowlarr`                                                                        | needs research (linuxserver)                 |
@@ -129,7 +135,7 @@ Rules:
 | `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                         |
 | `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache` (`jellystat` stays on the old ID)     | done                                         |
 | `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                         |
-| `3000`        | Shared **media group** (GID only)                                                 | unused while NAS maps all users (#27)        |
+| `MEDIA_GID`   | DSM group **`media`** (GID assigned by DSM, in `env/shared/media-paths.env`)      | done                                         |
 
 ## Networking
 

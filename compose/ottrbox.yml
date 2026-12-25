@@ -25,6 +25,8 @@ services:
       TRUST_PROXY: true
       # Frontend config
       API_URL: "https://ftp.${DOMAIN_NAME}"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     labels:
       # Reverse proxy config
       traefik.enable: "true"
@@ -50,8 +52,8 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # Dedicated ID 2107 (same on every host, no host account). NAS paths need no setup: the NAS maps every NFS user
-    # to its admin account, so the UID makes no difference there (SECURITY_TODO #27).
+    # Dedicated ID 2107 (same on every host, no host account). NAS paths need no setup here: the NAS grants only the DSM
+    # group 'media' (group_add above), never this UID
     # No PUID/PGID env: the entrypoint (create-user.sh) only reads them, and chowns, when it starts as root.
     # Host setup, from the repo root on Main:
     #   One-off, with ottrbox stopped:

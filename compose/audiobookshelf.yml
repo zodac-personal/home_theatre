@@ -21,6 +21,8 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3
@@ -60,8 +62,8 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    # Dedicated ID 2213 (same on every host, no host account). NAS paths need no setup: the NAS maps every NFS user
-    # to its admin account, so the UID makes no difference there (SECURITY_TODO #27).
+    # Dedicated ID 2213 (same on every host, no host account). NAS paths need no setup here: the NAS grants only the DSM
+    # group 'media' (group_add above), never this UID
     # Host setup, from the repo root on Main:
     #   One-off, with audiobookshelf stopped:
     #     docker compose stop audiobookshelf

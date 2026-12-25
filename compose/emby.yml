@@ -38,9 +38,10 @@ services:
       TZ: "${TIMEZONE:?Timezone missing}"
       UID: "${PUID_NON_ROOT:?User ID missing}"
       GID: "${PGID_NON_ROOT:?Group ID missing}"
-      # Extra groups Emby runs with (the image's own `group_add`), for the GPU's render node: `getent group video` and
-      # `getent group render` on Main, as for Tunarr
-      GIDLIST: "44,105"
+      # Extra groups Emby runs with (the image's own `group_add`): the GPU's render node (`getent group video` and
+      # `getent group render` on Main, as for Tunarr), and the DSM group 'media', the NAS's only grant
+      # (env/shared/media-paths.env.template)
+      GIDLIST: "44,105,${MEDIA_GID:?Media group ID missing}"
     healthcheck:
       interval: 30s
       retries: 3
@@ -420,6 +421,7 @@ services:
     group_add:
       - "44"   # `getent group video`
       - "105"  # `getent group render`
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
       interval: 30s
       retries: 3

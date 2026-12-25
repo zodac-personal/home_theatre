@@ -3,8 +3,8 @@
 Load this when: editing `README.md`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
 scan failed.
 
-Three workflows in `.github/workflows/`. Two are path-triggered (only run when relevant files change) on pushes to
-`master`; the CVE scan also runs daily:
+Four workflows in `.github/workflows/`. All are path-triggered (only run when relevant files change) on pushes to
+`master`; the CVE scan also runs daily, and the Cloudflare check weekly:
 
 - **`doc.yml`** — triggers on changes to `README.md`, `doc/.markdownlint.json`, or itself. Runs
   `markdownlint-cli2` against `README.md` with `doc/.markdownlint.json`.
@@ -43,6 +43,19 @@ afterward — the line-length and heading-style rules in particular are easy to 
   for that reason: don't suggest them again. GitHub disables scheduled workflows after 60 days without repository
   activity; re-enable it in the Actions tab if that happens. To run it locally, in a scratch copy (with Syft, Grype
   and PyYAML): `grype db update`, then `python3 .github/scripts/scan_image_cves.py --sbom-dir <dir>`.
+
+- **`cloudflare-ips.yml`**: runs weekly (Mondays, 04:41 UTC), by hand, and on pushes that change either Traefik static
+  config, the script or itself. `.github/scripts/check_cloudflare_ips.py` (standard library only) fails if any
+  `trustedIPs` list in `docker/traefik/config/traefik.yml` or `traefik-oracle.yml` differs from Cloudflare's published
+  [IPv4](https://www.cloudflare.com/ips-v4) and [IPv6](https://www.cloudflare.com/ips-v6) lists. Traefik's static config
+  can't include a file, so each host keeps its own copy; this catches them drifting apart, or Cloudflare changing its
+  ranges. Fix a failure by copying Cloudflare's lists into both files, then recreate `traefik` on SER and Oracle. Run it
+  locally from the repo root: `python3 .github/scripts/check_cloudflare_ips.py`.
+
+Every action is pinned by full commit SHA with its release tag as a comment (`uses: actions/checkout@<sha>  # v4.4.0`),
+as GitHub's security hardening guide recommends: a tag can be moved to other code, a commit can't. Keep that form when
+adding or bumping one, and take the SHA from the release's tag (`git ls-remote https://github.com/<owner>/<repo>
+refs/tags/<tag>`, the peeled `^{}` line if there is one). Bumped by hand, like the images.
 
 The `docker.yml` workflow (Hadolint and a SonarQube scan of `docker/`) was removed on 2026-12-17, as the stack has no
 custom Dockerfiles left. If one is added, restore the lint from git history.

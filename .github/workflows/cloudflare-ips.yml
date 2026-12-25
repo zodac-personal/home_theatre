@@ -1,0 +1,31 @@
+name: Cloudflare IP Ranges
+
+# Checks the Cloudflare ranges copied into both Traefik static configs against Cloudflare's published lists
+# (.github/scripts/check_cloudflare_ips.py). Weekly, as Cloudflare can change its ranges without a push here; a failed
+# scheduled run is emailed to whoever last edited the `schedule` below.
+on:
+  schedule:
+    - cron: '41 4 * * 1'  # Weekly, Monday 04:41 UTC
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+    paths:
+      - '.github/scripts/check_cloudflare_ips.py'
+      - '.github/workflows/cloudflare-ips.yml'
+      - 'docker/traefik/config/traefik.yml'
+      - 'docker/traefik/config/traefik-oracle.yml'
+
+jobs:
+  check:
+    name: Check Trusted IPs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Compare with Cloudflare's published ranges
+        run: python3 .github/scripts/check_cloudflare_ips.py

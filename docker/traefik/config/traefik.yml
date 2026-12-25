@@ -128,6 +128,8 @@ entryPoints:
     forwardedHeaders:
       # Cloudflare only: nothing else can connect, as config_tls.yml requires Cloudflare's client certificate. If Traefik
       # ever sees Docker's gateway (172.x) as the peer instead of Cloudflare's IP, apps lose the visitor's IP
+      # Also in the other host's Traefik config: keep both the same. .github/workflows/cloudflare-ips.yml checks both
+      # against Cloudflare's lists every week
       trustedIPs:
         # Cloudflare (https://www.cloudflare.com/ips-v4)
         - "173.245.48.0/20"

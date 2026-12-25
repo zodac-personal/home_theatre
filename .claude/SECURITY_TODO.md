@@ -73,9 +73,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
 
 Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
 
-- [ ] **22. No CVE or new-version scanning of the images.** `compose.yml` CI (2026-12-24) validates the compose files and
-  checks the hardening baseline, but nothing watches the ~70 hand-bumped images. Optional: a scheduled Trivy scan and/or
-  Renovate (both run on GitHub, nothing on the hosts).
 - [ ] **23. Backups: check the encryption key and secrets are covered.** Without Authelia's storage encryption key
   every user has to set up TOTP and WebAuthn again; `env/secrets/` and the gitignored `env/**/*.env` hold the rest. No
   restore has been tested. Fold into the README TODO about bringing the host backup script into this repo.

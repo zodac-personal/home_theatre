@@ -1,8 +1,10 @@
 # CI & linting
 
-Load this when: editing `README.md`, adding a custom Dockerfile, or touching the CI workflows themselves.
+Load this when: editing `README.md`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
+scan failed.
 
-Two workflows in `.github/workflows/`, both path-triggered (only run when relevant files change) on pushes to `master`:
+Three workflows in `.github/workflows/`. Two are path-triggered (only run when relevant files change) on pushes to
+`master`; the CVE scan also runs daily:
 
 - **`doc.yml`** — triggers on changes to `README.md`, `doc/.markdownlint.json`, or itself. Runs
   `markdownlint-cli2` against `README.md` with `doc/.markdownlint.json`.
@@ -21,6 +23,26 @@ afterward — the line-length and heading-style rules in particular are easy to 
   healthcheck). A service that misses a check needs an entry in the script's `EXCEPTIONS`, with its reason; an
   exception that's no longer needed fails too. Run it locally the same way, in a scratch copy of the repo
   (`git archive HEAD | tar -x -C <dir>`), so the copied templates don't overwrite the real env files.
+
+- **`cve-scan.yml`**: runs daily (05:23 UTC), by hand, and on pushes that change `compose/**`, the root
+  `docker-compose*.yml`, `.github/cve-ignore.yml`, the script or itself. `.github/scripts/scan_image_cves.py` resolves
+  the three root compose files the same way as the baseline check, then scans each deployed image (linux/amd64) with
+  Grype, from an SBOM built by Syft (both release binaries pinned by version and SHA-256 in the workflow's `env:`). An
+  image is downloaded only to build its SBOM, once per pin: the SBOMs live in the Actions cache (`.sboms/`, gitignored),
+  so a daily run only matches them against the day's vulnerability database. The run fails on any CVE in CISA's Known
+  Exploited Vulnerabilities catalogue (KEV), fixed or not and whatever its severity; on an image it can't scan; and on
+  a stale suppression. Severity decides nothing, by the owner's choice (2026-12-25), after measuring the first run:
+  NVD CVSS 9.0 or more gave 1,928 findings, Grype's `Critical` (the distro's or GitHub advisory's rating, which
+  mostly tracks CVSS) 759 image/CVE pairs, KEV 19; nearly all the rest were OS packages. Don't widen it without asking.
+  **The failure is the notification**: GitHub emails whoever last edited the workflow's `schedule` when a scheduled run
+  fails, so no mail secrets are needed, and the run's job summary has the table (image, CVE, severity, CVSS, packages,
+  fixed version). Once the owner has seen a finding and won't upgrade yet, it
+  goes in `.github/cve-ignore.yml` with a reason, keyed by the image exactly as pinned: bumping the image ends
+  its suppressions, so a CVE still in the new version is reported again. It only reports; images are still bumped by
+  hand ([`upgrades.md`](upgrades.md)). Version-bump PRs (Renovate, Dependabot) were declined by the owner (2026-12-25)
+  for that reason: don't suggest them again. GitHub disables scheduled workflows after 60 days without repository
+  activity; re-enable it in the Actions tab if that happens. To run it locally, in a scratch copy (with Syft, Grype
+  and PyYAML): `grype db update`, then `python3 .github/scripts/scan_image_cves.py --sbom-dir <dir>`.
 
 The `docker.yml` workflow (Hadolint and a SonarQube scan of `docker/`) was removed on 2026-12-17, as the stack has no
 custom Dockerfiles left. If one is added, restore the lint from git history.

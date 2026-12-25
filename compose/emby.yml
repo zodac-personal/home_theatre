@@ -14,8 +14,9 @@ services:
     image: emby/embyserver:4.11.0.27  # https://hub.docker.com/r/emby/embyserver/tags
     container_name: emby
     hostname: emby
+    # No CHOWN: the image's run script chowns /config only when its owner doesn't match UID/GID, which the host setup
+    # below makes true. SETGID/SETUID stay: see the comment above `volumes:`
     cap_add:
-      - CHOWN
       - SETGID
       - SETUID
     cap_drop:
@@ -36,8 +37,8 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      UID: "${PUID_NON_ROOT:?User ID missing}"
-      GID: "${PGID_NON_ROOT:?Group ID missing}"
+      UID: "2211"  # Own ID: see the comment above `volumes:`
+      GID: "2211"
       # Extra groups Emby runs with (the image's own `group_add`): the GPU's render node (`getent group video` and
       # `getent group render` on Main, as for Tunarr), and the DSM group 'media', the NAS's only grant
       # (env/shared/media-paths.env.template)
@@ -80,7 +81,18 @@ services:
     # No tmpfs for transcoding: the transcoding temp path (Settings > Transcoding) is unset, so Emby uses
     # /config/transcoding-temp (storage/emby/config/transcoding-temp on Main's disk). A tmpfs would count against the
     # 4GB memory limit
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+    # Dedicated ID 2211 (same on every host, no host account), taken as the image's UID/GID env rather than `user:`. The
+    # image starts as root under s6-overlay, and its run script (/etc/s6-overlay/s6-rc.d/emby-server/run) always drops to
+    # UID/GID/GIDLIST with s6-applyuidgid, which needs SETGID/SETUID even when the container already runs as 2211: a
+    # plain `user:` fails there (checked on 4.11.0.27). EmbyServer itself then runs as 2211 with no effective caps. The
+    # NAS needs no setup for this ID: it grants only the DSM group 'media' (GIDLIST above), never this UID.
+    # Host setup, from the repo root on Main:
+    #   One-off, with emby stopped (it ran as PUID_NON_ROOT); keep a full copy of storage/emby until Emby is confirmed fine:
+    #     docker compose stop emby
+    #     sudo chown -R 2211:2211 storage/emby
+    #     docker compose up -d emby
+    #   Before a first start (and whenever a directory is deleted), as without CHOWN the image can't fix their owner:
+    #     sudo install -d -o 2211 -g 2211 storage/emby storage/emby/config storage/emby/backup
     volumes:
       # Volume mounts from host system. NAS paths use the long syntax with create_host_path: false, so when the NAS
       # isn't mounted (Main booting before it after a power cut) the container refuses to start ("bind source path does

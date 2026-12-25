@@ -136,7 +136,7 @@ Rules:
 | `2208`        | `unpackerr`                                                                       | done                                         |
 | `2209`        | `recyclarr`                                                                       | done                                         |
 | `2210`        | `doplarr`                                                                         | done                                         |
-| `2211`        | `emby`                                                                            | needs research (UID/GID env + chown caps)    |
+| `2211`        | `emby` (as `UID`/`GID`)                                                           | done                                         |
 | `2212`        | `navidrome`                                                                       | done                                         |
 | `2213`        | `audiobookshelf`                                                                  | done                                         |
 | `2214`        | `tunarr`                                                                          | done                                         |

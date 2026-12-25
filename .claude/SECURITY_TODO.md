@@ -44,11 +44,8 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   data. Migrate each service to its own ID per "Container user IDs" in `.claude/reference/compose-hardening.md`
   (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
-  commands written above its `user:` line. Remaining phases, lowest risk first:
-  - [ ] Phase 4 — images that start as root or take `PUID`/`PGID` env. Only `emby` is left (its own `UID`/`GIDLIST`
-    env plus chown caps; public with only its own login), and it may legitimately need a documented reason to stay as
-    it is. Every other phase 4 service was done and rolled out on 2026-12-25 (see the allocation table); Linkwarden is
-    deferred, below.
+  commands written above its `user:` line. Phases 1–4 are done and rolled out (Emby last, on 2026-12-25; Linkwarden
+  is deferred, below). Remaining:
   - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses
     them (Jellystat still does, by an earlier decision).
 

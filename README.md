@@ -402,10 +402,10 @@ docker compose down linkwarden linkwarden-db
 
 Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `linkwarden-db`.
 Next, delete the storage for `linkwarden-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
-the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+the container's user (`2103`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
 
 ```bash
-sudo install -d -o 999 -g 999 ./storage/linkwarden-db/
+sudo install -d -o 2103 -g 2103 ./storage/linkwarden-db/
 ```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Linkwarden containers:
@@ -590,7 +590,8 @@ docker compose down diurnal diurnal-db homebox homebox-db jellystat jellystat-db
 
 # Update for new PostgreSQL version
 sudo rm -rf ./storage/diurnal-db/ ./storage/homebox-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
-sudo install -d -o 999 -g 999 ./storage/jellystat-db/ ./storage/linkwarden-db/
+sudo install -d -o 999 -g 999 ./storage/jellystat-db/
+sudo install -d -o 2103 -g 2103 ./storage/linkwarden-db/
 sudo install -d -o 2105 -g 2105 ./storage/diurnal-db/
 sudo install -d -o 2108 -g 2108 ./storage/sonarqube-db/
 sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/

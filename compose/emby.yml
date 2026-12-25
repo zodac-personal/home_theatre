@@ -393,8 +393,6 @@ services:
     image: chrisbenincasa/tunarr:2026.11.3  # https://github.com/chrisbenincasa/tunarr/releases
     container_name: tunarr
     hostname: tunarr
-    cap_add:
-      - DAC_OVERRIDE
     cap_drop:
       - ALL
     depends_on:
@@ -415,6 +413,11 @@ services:
       # The bundled MeiliSearch stages its 4-hourly snapshot (a copy of its 1.5GB+ index) in the temp dir, which
       # outgrows the /tmp tmpfs ("No space left on device" on every snapshot), so use disk
       TMPDIR: "/var/tmp/tunarr"
+      # Not root (user: below), so neither default is writable: Tunarr's binary unpacks its native add-ons into
+      # $HOME/.cache/pkg (HOME is /root), and it starts MeiliSearch in /tunarr without --dump-dir, so MeiliSearch's
+      # relative default dumps/ fails at startup (checked on 2026.11.3)
+      PKG_NATIVE_CACHE_PATH: "/var/tmp/tunarr/pkg"
+      MEILI_DUMP_DIR: "/config/tunarr/ms-dumps"
       # Hardware Acceleration
       LIBVA_DRIVER_NAME: "radeonsi"
       LIBVA_DRIVERS_PATH: "/usr/lib/x86_64-linux-gnu/dri"
@@ -442,7 +445,15 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev  # Unused by MeiliSearch snapshots: TMPDIR above points them at disk
-    user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"  # root needed for MeiliSearch DB
+    # Dedicated ID 2214 (same on every host, no host account). Two env vars above make it work without root. The GPU is
+    # reached through the video/render groups in group_add, and NAS paths need no setup here: the NAS grants only the
+    # DSM group 'media' (group_add above), never this UID.
+    # Host setup, from the repo root on Main:
+    #   One-off, with tunarr stopped (it ran as root):
+    #     docker compose stop tunarr
+    #     sudo chown -R 2214:2214 storage/tunarr
+    #     docker compose up -d tunarr
+    user: "2214:2214"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)

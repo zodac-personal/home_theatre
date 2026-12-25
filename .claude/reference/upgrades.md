@@ -38,7 +38,7 @@ The shared shape across all of them:
    Then recreate it empty, owned by the UID in the `-db` service's `user:` line
    (`sudo install -d -o <uid> -g <gid> ./storage/<service>-db/`): Docker creates a missing bind-mount directory as
    `root`, and a non-root Postgres then fails with `mkdir: can't create directory ... Permission denied`.
-   `reitti-db` runs as root, so it doesn't need this. If a `-db` service's `user:` changes, update its README
+   If a `-db` service's `user:` changes, update its README
    runbook (its own section and "Combined") in the same change.
 6. Bring up only the new `-db` container with `--wait`, restore the dump into it, then bring up the
    application container(s).

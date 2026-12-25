@@ -25,7 +25,8 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another
   ephemeral/writable path (e.g. Postgres containers also tmpfs `/var/run/postgresql`). Known exception: the
   two RomM webstations (`compose/romm.yml`) mount it with an explicit `exec` (leaving `noexec` out isn't
-  enough: Docker's tmpfs default is `noexec`), because their AppImage emulators unpack and run from `/tmp`;
+  enough: Docker's tmpfs default is `noexec`), because their AppImage emulators unpack and run from `/tmp`, and so does
+  `reitti`, whose zstd-jni loads a native library it unpacks there;
   they also take `PUID`/`PGID` instead of `user:` (LinuxServer's non-root mode isn't supported for the image).
   Images built on s6-overlay and run with `user:` under `no-new-privileges` need a `/run` they can write, or they
   refuse to start with "/run belongs to uid 0". RomM 5.5.1+ ships one (world-writable, so s6 runs in single-uid
@@ -39,10 +40,12 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
 - **Explicit non-root `user:`, one ID per app** — see "Container user IDs" below for the convention and the
   ID list. Docker API access never needs root, and never means mounting the socket into the app: see "Docker socket
   access" below. Only use
-  `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`tunarr` in
-  `emby.yml`: `# root needed for MeiliSearch DB`).
-  Several still run as root with **no** comment (`dash`, `dash-ser`, `reitti-db`, `reitti-tile-cache`) — don't
-  treat "this existing service runs as root" as proof it's necessary.
+  `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`linkwarden`:
+  `# root needed for Playwright`).
+  Don't treat "this existing service runs as root" as proof it's necessary: Tunarr's "root needed for MeiliSearch DB"
+  turned out to be two unwritable default paths, each fixed with an env var, and `reitti-db`/`reitti-tile-cache` ran
+  as root with no reason given at all. Run the image with `user:` and read the failure: a path under `/root` (`HOME`)
+  or the image's working directory usually has an env var or flag to move it.
   If a `user:` override causes startup failures, check whether the image expects `PUID`/`PGID` env vars instead
   (`homarr` has its `user:` commented out for this reason), and check for a `-rootless` image variant, which
   usually removes the problem entirely (`lldap`, `uptime-kuma`: no chown step, so a plain `user:` works and the
@@ -116,7 +119,7 @@ Rules:
 | `2101`        | `homebox`, `homebox-db`                                                           | done                                         |
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
 | `2103`        | `linkwarden`, `linkwarden-db`                                                     | DB done; app needs research (root)           |
-| `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | needs research (root)                        |
+| `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | done                                         |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
 | `2106`        | `filebrowser`                                                                     | done                                         |
 | `2107`        | `ottrbox`                                                                         | done                                         |
@@ -135,7 +138,7 @@ Rules:
 | `2211`        | `emby`                                                                            | needs research (UID/GID env + chown caps)    |
 | `2212`        | `navidrome`                                                                       | done                                         |
 | `2213`        | `audiobookshelf`                                                                  | done                                         |
-| `2214`        | `tunarr`                                                                          | needs research (root for MeiliSearch)        |
+| `2214`        | `tunarr`                                                                          | done                                         |
 | `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                         |
 | `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache` (`jellystat` stays on the old ID)     | done                                         |
 | `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                         |
@@ -210,18 +213,18 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 ## Read-only root filesystem
 
 `read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), every socket proxy, Speedtest
-Watcher, Apprise, Whisper, `traefik-provider`, the whole Tracearr stack (`tracearr` only writes its backup and
-poster-cache volumes), the whole Authelia stack, and every `*-db`/`*-cache` service apart from Jellystat's (PostgreSQL
-and Valkey only write their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on
-`/var/run/postgresql` for its socket and lock file: with `uid=`/`gid=` set to its `user:` when it runs non-root (as
-`romm-db`), or plain when its entrypoint starts as root and re-owns it (`reitti-db`). A `read_only` service takes its
-secrets as `file:` sources only (`secrets-and-env.md`).
+Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
+its backup and poster-cache volumes), the whole Authelia stack, and every `*-db`/`*-cache` service apart from
+Jellystat's (PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service
+needs a tmpfs on `/var/run/postgresql` for its socket and lock file, with `uid=`/`gid=` set to its `user:` (as
+`romm-db`). A `read_only` service takes its secrets as `file:` sources only (`secrets-and-env.md`).
 
 It works well for any stateless service: if you're adding one, set it there rather than waiting for a follow-up pass.
 Test it first: run the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real
 workload (for a database: a fresh init, a write, a restart), and check `docker diff` shows nothing outside its mounts.
 Not every image can take it, and those keep a comment with the reason beside their config: FlareSolverr patches its
-bundled chromedriver in place at every start, and `reitti-tile-cache` writes its nginx config at every start. A
+bundled chromedriver in place at every start. A single file the entrypoint rewrites can be mounted on its own instead:
+`reitti-tile-cache` renders `/etc/nginx/nginx.conf` at every start, so that file is a host bind mount owned by its UID. A
 failed startup may not name the path: Authelia only logged "Errors occurred performing startup checks" when it couldn't
 write `/app/.healthcheck.env` (fixed with its documented `server.disable_healthcheck` and a compose healthcheck), so
 run the image writable once and read `docker diff`.

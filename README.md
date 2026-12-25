@@ -351,7 +351,12 @@ docker compose down reitti reitti-db reitti-cache reitti-tile-cache
 ```
 
 Upgrade the version of [PostGIS](https://hub.docker.com/r/postgis/) for `reitti-db`.
-Next, delete the storage for `reitti-db` (make sure to copy this directory/volume first).
+Next, delete the storage for `reitti-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
+the container's user (`2104`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 2104 -g 2104 ./storage/reitti-db/data/  # Reitti mounts the data/ subdirectory
+```
 
 Finally, start up the new DB container, restore the backup, then start the remaining Reitti containers:
 
@@ -597,6 +602,7 @@ sudo install -d -o 2108 -g 2108 ./storage/sonarqube-db/
 sudo install -d -o 2100 -g 2100 ./storage/tandoor-db/
 sudo install -d -o 2101 -g 2101 ./storage/homebox-db/
 sudo install -d -o 2215 -g 2215 ./storage/romm-db/
+sudo install -d -o 2104 -g 2104 ./storage/reitti-db/data/  # Reitti mounts the data/ subdirectory
 docker compose pull
 
 # Start DB containers

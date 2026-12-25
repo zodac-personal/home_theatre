@@ -39,19 +39,9 @@ EXCEPTIONS = {
         "healthcheck": "uses the image's own HEALTHCHECK",
         "user": "root, needed for Playwright",
     },
-    "reitti": {
-        "tmpfs": "Spring Boot unpacks into /tmp at startup",
-        "user": "runs as the image's default user (SECURITY_TODO per-app UIDs, phase 4)",
-    },
     # Root. Not every one has its reason beside its `user:` line yet (compose-hardening.md, "Explicit non-root user")
     "dash": {"user": "root, to read host metrics"},
     "dash-ser": {"user": "root, to read host metrics"},
-    "reitti-db": {"user": "root, needs research (SECURITY_TODO per-app UIDs, phase 4)"},
-    "reitti-tile-cache": {
-        "healthcheck": "uses the image's own HEALTHCHECK",
-        "user": "root, needs research (SECURITY_TODO per-app UIDs, phase 4)",
-    },
-    "tunarr": {"user": "root, needed for its MeiliSearch DB"},
     "homarr": {"user": "PUID/PGID 0: `user:` breaks its startup (SECURITY_TODO per-app UIDs, phase 4)"},
 }
 

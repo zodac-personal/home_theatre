@@ -15,10 +15,6 @@ services:
     image: dedicatedcode/reitti:5.13.4  # https://github.com/dedicatedcode/reitti/releases
     container_name: reitti
     hostname: reitti
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     depends_on:
@@ -35,9 +31,6 @@ services:
           memory: "4G"
           pids: 512
     environment:
-      # Base config
-      APP_UID: "${PUID_NON_ROOT:?User ID missing}"
-      APP_GID: "${PGID_NON_ROOT:?Group ID missing}"
       # Application config
       ADVERTISE_URI: "reitti.${DOMAIN_NAME}"
       # Authentication config
@@ -90,11 +83,22 @@ services:
       - reitti-internal
     ports:
       - "${MAIN_HOST_IP}:4010:8080"
+    read_only: true  # Only writes are /data (volume) and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    # tmpfs:  # tmpfs used by Spring Boot for start-up
-    # user: "${PUID_NON_ROOT:?User ID missing}:${PGID_NON_ROOT:?Group ID missing}"  # Doesn't work, must use environment variables
+    tmpfs:
+      # exec, unlike the baseline: zstd-jni unpacks its native library into /tmp and loads it from there (5.13.4)
+      - /tmp:size=128m,exec,nosuid,nodev
+    # Dedicated ID 2104 for the whole stack (same on every host, no host account). Not root, the image's entrypoint skips
+    # its APP_UID/APP_GID switch and runs Java directly, so no env or CHOWN/SETGID/SETUID caps; /data must be 2104's.
+    # Host setup, from the repo root on Main:
+    #   One-off, with the stack stopped (it ran as root, and reitti-cache as 999):
+    #     docker compose stop reitti reitti-tile-cache reitti-cache reitti-db
+    #     sudo chown -R 2104:2104 storage/reitti storage/reitti-cache storage/reitti-db storage/reitti-tile-cache
+    #     sudo install -o 2104 -g 2104 -m 644 /dev/null storage/reitti-tile-cache/nginx.conf  # see reitti-tile-cache
+    #     docker compose up -d reitti
+    user: "2104:2104"
     volumes:
       # Persistent volumes
       - ../storage/reitti/data/:/data/
@@ -132,7 +136,7 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "999:1000"  # valkey user
+    user: "2104:2104"  # Reitti's stack ID (host setup above reitti's user:)
     volumes:
       # Persistent volumes
       - ../storage/reitti-cache/data/:/data/
@@ -141,12 +145,6 @@ services:
     image: postgis/postgis:19-3.7-alpine  # https://hub.docker.com/r/postgis/postgis
     container_name: reitti-db
     hostname: reitti-db
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - FOWNER
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     deploy:
@@ -185,8 +183,8 @@ services:
     shm_size: 1G
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-      - /var/run/postgresql:size=1m,noexec,nosuid,nodev  # Socket and lock file; the entrypoint (root) re-owns it
-    user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"
+      - /var/run/postgresql:size=1m,noexec,nosuid,nodev,uid=2104,gid=2104  # Socket and lock file
+    user: "2104:2104"  # Reitti's stack ID (host setup above reitti's user:)
     volumes:
       # Persistent volumes
       - ../storage/reitti-db/data/:/var/lib/postgresql/
@@ -195,10 +193,6 @@ services:
     image: dedicatedcode/reitti-tile-cache:5.13.4  # https://github.com/dedicatedcode/reitti/releases
     container_name: reitti-tile-cache
     hostname: reitti-tile-cache
-    cap_add:
-      - CHOWN
-      - SETGID
-      - SETUID
     cap_drop:
       - ALL
     deploy:
@@ -214,13 +208,24 @@ services:
         max-file: "3"
     networks:
       - reitti
-    # No read_only: its entrypoint writes /etc/nginx/nginx.conf from a template at every start (checked on 5.13.4)
+    read_only: true  # Only writes are nginx.conf (file mount below), its cache volume, /var/run and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
-    user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"
+      - /var/run:size=1m,noexec,nosuid,nodev,uid=2104,gid=2104,mode=0700  # nginx.pid
+    # Reitti's stack ID (host setup above reitti's user:). Its entrypoint renders /etc/nginx/nginx.conf from a template at
+    # every start (checked on 5.13.4), and has no `set -e`: if it can't write the file, nginx silently starts on the
+    # image's stock config. So that one file is mounted from the host, owned by 2104. Port 80 needs no capability, as
+    # Docker lets containers bind low ports unprivileged.
+    user: "2104:2104"
     volumes:
+      # Rendered config, written at every start (see above). create_host_path: false, else Docker makes a directory
+      - type: bind
+        source: ../storage/reitti-tile-cache/nginx.conf
+        target: /etc/nginx/nginx.conf
+        bind:
+          create_host_path: false
       # Persistent volumes
       - ../storage/reitti-tile-cache/nginx/:/var/cache/nginx/

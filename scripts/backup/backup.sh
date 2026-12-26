@@ -226,7 +226,12 @@ run_isolated() {
 
 require_root
 load_config
+[[ "${MAINTENANCE}" == true ]] || BACKUP_KUMA_CLI=""
 preflight_main
+if [[ -n "${BACKUP_KUMA_CLI:-}" ]]; then
+  step "Checking Uptime Kuma"
+  preflight_kuma
+fi
 RUN_DIR="$(mktemp -d "${BACKUP_STAGING_DIR}/run.XXXXXX")"
 ACTIVE_WINDOWS=()
 
@@ -289,14 +294,19 @@ for host in "${HOSTS[@]}"; do
   done
 done
 echo "Repository: ${RESTIC_REPOSITORY}" >&2
+if kuma_enabled; then
+  emby_window=""
+  if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" && " ${HOST_GROUPS[main]:-} " == *" ${EMBY_GROUP} "* ]]; then
+    emby_window=", then '${BACKUP_KUMA_MAINTENANCE_EMBY}' for Emby"
+  fi
+  echo "Uptime Kuma: '${BACKUP_KUMA_MAINTENANCE}' on for the run${emby_window}" >&2
+elif [[ "${MAINTENANCE}" == false ]]; then
+  echo "Uptime Kuma: no maintenance window (--no-maintenance)" >&2
+else
+  echo "Uptime Kuma: no maintenance window (BACKUP_KUMA_CLI is empty in env/backup.env)" >&2
+fi
 
 if [[ "${DRY_RUN}" == true ]]; then
-  if [[ "${MAINTENANCE}" == true ]] && kuma_enabled; then
-    kuma_find "${BACKUP_KUMA_MAINTENANCE}" >/dev/null && log "Uptime Kuma maintenance '${BACKUP_KUMA_MAINTENANCE}' found"
-    if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]]; then
-      kuma_find "${BACKUP_KUMA_MAINTENANCE_EMBY}" >/dev/null && log "Uptime Kuma maintenance '${BACKUP_KUMA_MAINTENANCE_EMBY}' found"
-    fi
-  fi
   success "Dry run: nothing was changed"
   exit 0
 fi
@@ -304,7 +314,6 @@ fi
 confirm "Back up the groups above? Each is stopped only while it is copied."
 START="$(date +%s)"
 
-[[ "${MAINTENANCE}" == true ]] || BACKUP_KUMA_MAINTENANCE=""
 if kuma_enabled; then
   kuma_maintenance "${BACKUP_KUMA_MAINTENANCE}" resume
   ACTIVE_WINDOWS=("${BACKUP_KUMA_MAINTENANCE}")

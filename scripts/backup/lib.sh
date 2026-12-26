@@ -418,8 +418,13 @@ write_rsync_filter() {
 
 # --- Uptime Kuma maintenance windows ---------------------------------------------------------------------------------
 # With AutoKuma's 'kuma' CLI (https://github.com/BigBoot/AutoKuma, release binary 'kuma-linux'), which logs in to Uptime
-# Kuma with the same account as AutoKuma. The windows are made once in Uptime Kuma (Maintenance> Add, strategy
-# 'Active/Inactive Manually') and found by title. Any failure here is only a warning: the backup goes on without it.
+# Kuma with the same account as AutoKuma. The windows are made once in Uptime Kuma (strategy 'Active/Inactive Manually')
+# and found by title. preflight_kuma checks all of that before anything is stopped, and stops the run with what to fix;
+# once the backup has started, a window that can't be started or ended is only a warning.
+
+declare -A KUMA_IDS=()  # Maintenance title -> ID, filled in by preflight_kuma
+readonly KUMA_RELEASES="https://github.com/BigBoot/AutoKuma/releases"
+readonly KUMA_SKIP_HINT='To back up without maintenance windows: pass --no-maintenance, or set BACKUP_KUMA_CLI="" in env/backup.env.'
 
 kuma_enabled() { [[ -n "${BACKUP_KUMA_CLI:-}" && -n "${BACKUP_KUMA_MAINTENANCE:-}" ]]; }
 
@@ -432,20 +437,112 @@ kuma() {
   )
 }
 
-# 'kuma_find <title>' -> the maintenance's ID. Uptime Kuma allows 20 logins a minute, and each call is one.
-kuma_find() {
-  local id
-  id="$(kuma maintenance list | jq -r --arg t "$1" '[.[] | select(.title == $t) | .id] | if length == 1 then .[0] else empty end')" || return 1
-  [[ -n "${id}" ]] || { warn "Uptime Kuma has no single maintenance titled '$1'"; return 1; }
-  echo "${id}"
+# 'kuma_die <problem> <fix...>': one error, then each fix line, then how to skip the windows instead.
+kuma_die() {
+  local line
+  error "Uptime Kuma maintenance: $1"
+  shift
+  for line in "$@"; do printf '  %s\n' "${line}" >&2; done
+  printf '  %s\n' "${KUMA_SKIP_HINT}" >&2
+  exit 1
 }
 
-# 'kuma_maintenance <title> <resume|pause>': starts or ends a manual maintenance window.
+# Called only when BACKUP_KUMA_CLI is set (and --no-maintenance wasn't given). One login: Uptime Kuma allows 20 a minute.
+preflight_kuma() {
+  local cli="${BACKUP_KUMA_CLI}" resolved url missing list err_file title covers count strategy titles
+  local -a windows=("${BACKUP_KUMA_MAINTENANCE:-}" "every monitor") err
+
+  [[ -n "${BACKUP_KUMA_MAINTENANCE:-}" ]] || kuma_die "BACKUP_KUMA_CLI is set, but BACKUP_KUMA_MAINTENANCE is empty" \
+    "Set BACKUP_KUMA_MAINTENANCE in env/backup.env to the title of the window that covers every monitor."
+  if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]]; then
+    [[ "${BACKUP_KUMA_MAINTENANCE_EMBY}" != "${BACKUP_KUMA_MAINTENANCE}" ]] \
+      || kuma_die "BACKUP_KUMA_MAINTENANCE and BACKUP_KUMA_MAINTENANCE_EMBY are the same window" \
+        "The Emby window must be a second one covering only Emby's monitors, or set BACKUP_KUMA_MAINTENANCE_EMBY=\"\"."
+    windows+=("${BACKUP_KUMA_MAINTENANCE_EMBY}" "only Emby's, Dispatcharr's and Tunarr's monitors")
+  fi
+
+  # The CLI itself
+  if [[ "${cli}" == */* ]]; then
+    resolved="${cli}"
+    [[ -f "${resolved}" ]] || resolved=""
+  else
+    resolved="$(type -P -- "${cli}")" || resolved=""  # PATH only: the kuma() function below has the same name
+  fi
+  if [[ -z "${resolved}" || -d "${resolved}" ]]; then
+    kuma_die "BACKUP_KUMA_CLI is '${cli}', but there is no such program on this host" \
+      "Install AutoKuma's kuma CLI: download 'kuma-linux' from a release at ${KUMA_RELEASES}," \
+      "check it against the release's checksum, then:  sudo install -m 755 kuma-linux /usr/local/bin/kuma" \
+      "and set BACKUP_KUMA_CLI=\"/usr/local/bin/kuma\" in env/backup.env."
+  fi
+  [[ -x "${resolved}" ]] || kuma_die "'${resolved}' isn't executable" "Make it so:  sudo chmod 755 '${resolved}'"
+  "${resolved}" --help >/dev/null 2>&1 || kuma_die "'${resolved}' doesn't run on this host" \
+    "It should be the 'kuma-linux' file of an AutoKuma release (${KUMA_RELEASES}), for this CPU ($(uname -m))." \
+    "Run '${resolved} --help' to see the error; download it again if the file is damaged."
+  BACKUP_KUMA_CLI="${resolved}"
+
+  # The login (AutoKuma's account)
+  [[ -f "${KUMA_LOGIN_FILE}" ]] || kuma_die "there is no env/shared/uptime-kuma-login.env, the login the CLI uses" \
+    "Copy env/shared/uptime-kuma-login.env.template to it and fill in UPTIME_KUMA_URL, UPTIME_KUMA_USERNAME and" \
+    "UPTIME_KUMA_PASSWORD with AutoKuma's account (the account must not have 2FA: the CLI can't enter a code)."
+  missing="$(
+    # shellcheck source=../../env/shared/uptime-kuma-login.env.template
+    source "${KUMA_LOGIN_FILE}" >/dev/null 2>&1 || echo "(the file has an error)"
+    for var in UPTIME_KUMA_URL UPTIME_KUMA_USERNAME UPTIME_KUMA_PASSWORD; do [[ -n "${!var:-}" ]] || printf ' %s' "${var}"; done
+  )"
+  missing="${missing# }"
+  [[ -z "${missing}" ]] || kuma_die "env/shared/uptime-kuma-login.env is missing: ${missing}" \
+    "Fill them in (see env/shared/uptime-kuma-login.env.template), with AutoKuma's Uptime Kuma account."
+  # shellcheck source=../../env/shared/uptime-kuma-login.env.template
+  url="$(source "${KUMA_LOGIN_FILE}" && echo "${UPTIME_KUMA_URL}")"
+  [[ "${url}" =~ ^https?:// ]] || kuma_die "UPTIME_KUMA_URL in env/shared/uptime-kuma-login.env isn't a URL" \
+    "It should be Uptime Kuma's address, starting with https:// (or http://)."
+
+  # Logging in and finding the windows
+  err_file="$(mktemp -p "${BACKUP_STAGING_DIR}")"
+  if ! list="$(kuma maintenance list 2>"${err_file}")"; then
+    mapfile -t err < <(tail -n 5 "${err_file}")
+    rm -f "${err_file:?}"
+    [[ ${#err[@]} -gt 0 ]] || err=("(no error message)")
+    kuma_die "the CLI couldn't list the maintenance windows at ${url}:" "${err[@]/#/  }" \
+      "Check that the URL opens from this host (curl -sI ${url}), that the username and password in" \
+      "env/shared/uptime-kuma-login.env are right and the account has no 2FA. Uptime Kuma allows 20 logins a minute:" \
+      "after several tries, wait a minute."
+  fi
+  rm -f "${err_file:?}"
+  jq -e 'type == "array"' >/dev/null 2>&1 <<<"${list}" \
+    || kuma_die "unexpected answer from '${BACKUP_KUMA_CLI} maintenance list'" "Is it AutoKuma's kuma CLI (v2)?"
+  titles="$(jq -r '[.[].title | "'"'"'\(.)'"'"'"] | if length == 0 then "(none)" else join(", ") end' <<<"${list}")"
+
+  set -- "${windows[@]}"
+  while [[ $# -gt 0 ]]; do
+    title="$1" covers="$2"
+    shift 2
+    count="$(jq --arg t "${title}" '[.[] | select(.title == $t)] | length' <<<"${list}")"
+    if [[ "${count}" -eq 0 ]]; then
+      kuma_die "Uptime Kuma has no maintenance window titled '${title}' (it has: ${titles})" \
+        "Create it once in Uptime Kuma: Maintenance > Schedule Maintenance, title '${title}', strategy" \
+        "'Active/Inactive Manually', covering ${covers}. If it's active once saved, pause it." \
+        "Or set the title in env/backup.env to an existing window's (exact match, case included)."
+    fi
+    [[ "${count}" -eq 1 ]] || kuma_die "Uptime Kuma has ${count} maintenance windows titled '${title}'" \
+      "Rename or delete the extra ones, so the script knows which to start."
+    strategy="$(jq -r --arg t "${title}" '.[] | select(.title == $t) | .strategy // "manual"' <<<"${list}")"
+    [[ "${strategy}" == manual ]] || kuma_die "the window '${title}' uses the '${strategy}' strategy" \
+      "Edit it in Uptime Kuma and set the strategy to 'Active/Inactive Manually': the script starts and ends it."
+    KUMA_IDS["${title}"]="$(jq -r --arg t "${title}" '.[] | select(.title == $t) | .id' <<<"${list}")"
+    if [[ "$(jq -r --arg t "${title}" '.[] | select(.title == $t) | .active // false' <<<"${list}")" == true ]]; then
+      warn "The Uptime Kuma window '${title}' is already on; the backup will end it when it's done with it"
+    fi
+    log "Uptime Kuma window '${title}' found"
+  done
+}
+
+# 'kuma_maintenance <title> <resume|pause>': starts or ends a window that preflight_kuma found.
 kuma_maintenance() {
   local title="$1" action="$2" id
   kuma_enabled || return 0
-  [[ -f "${KUMA_LOGIN_FILE}" ]] || { warn "No env/shared/uptime-kuma-login.env, so no Uptime Kuma maintenance"; return 0; }
-  if id="$(kuma_find "${title}")" && kuma maintenance "${action}" "${id}" >/dev/null; then
+  id="${KUMA_IDS[${title}]:-}"
+  if [[ -n "${id}" ]] && kuma maintenance "${action}" "${id}" >/dev/null; then
     log "Uptime Kuma maintenance '${title}': $([[ "${action}" == resume ]] && echo started || echo ended)"
   else
     warn "Couldn't ${action} the Uptime Kuma maintenance '${title}'; carrying on"

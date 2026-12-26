@@ -57,13 +57,9 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
 
 Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
 
-- [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** Once the containers on all three
-  hosts have been running for a few days, go through each container's logs in Dozzle (every container on all three
-  hosts; Loki in Grafana only has Traefik's access log and Authelia's logs) for warnings, errors and anything odd, and
-  fix or explain each one. Failures can hide behind a healthy container: Tunarr played its static error screen for
-  weeks, and its bundled MeiliSearch failed every snapshot, with only warnings in its own log files to show for it. Also
-  check app log files written outside `docker logs` (e.g. Tunarr's under `storage/tunarr/config/logs/`). Tunarr's DVB
-  subtitle burn-in failure is known and on hold; skip it.
+- [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** First pass done 2026-12-27 with the
+  `log-review` skill, but most containers had been recreated a day or two before, so their logs were short. Repeat it once they
+  have run for a week.
 
 ----
 

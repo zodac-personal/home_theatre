@@ -115,6 +115,8 @@ TODO: Add description of how we use bind mounts rather than volumes (except for 
 TODO: Add an off-site copy of the restic repository (Backblaze B2, S3 or S3 Glacier): restic can
 [copy](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#copying-snapshots-between-repositories) snapshots
 to a second repository
+TODO: Extend `scripts/backup/backup.sh` to take or trigger each app's own backup or export through its API, where one
+exists (e.g. Diurnal's API export, the *arr apps' **Backup Now**), and include it in the group's snapshot
 
 ### Full Backups
 

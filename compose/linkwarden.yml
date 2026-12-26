@@ -57,6 +57,15 @@ services:
       traefik.http.routers.linkwarden.tls: "true"
       traefik.http.routers.linkwarden.middlewares: "no-forward-auth@file"
       traefik.http.services.linkwarden.loadbalancer.server.port: "4017"
+      # Saved files (screenshots, PDFs, saved webpages). A saved webpage is another site's HTML on this origin, so
+      # Linkwarden sends 'Content-Security-Policy: sandbox' with it to stop it acting as Linkwarden (stored XSS);
+      # secure-headers@file would replace that header with the proxy-wide one, so this path keeps the app's own. The
+      # longer rule gives this router priority over 'linkwarden'.
+      traefik.http.routers.linkwarden-archives.rule: "Host(`bookmark.${DOMAIN_NAME}`) && PathPrefix(`/api/v1/archives/`)"
+      traefik.http.routers.linkwarden-archives.entrypoints: "websecure"
+      traefik.http.routers.linkwarden-archives.tls: "true"
+      traefik.http.routers.linkwarden-archives.middlewares: "no-forward-auth-app-policy@file"
+      traefik.http.routers.linkwarden-archives.service: "linkwarden"
       # Redirect from 'bookmarks' subdomain to 'bookmark' subdomain
       traefik.http.routers.linkwarden-redirect.rule: "Host(`bookmarks.${DOMAIN_NAME}`)"
       traefik.http.routers.linkwarden-redirect.entryPoints: "websecure"

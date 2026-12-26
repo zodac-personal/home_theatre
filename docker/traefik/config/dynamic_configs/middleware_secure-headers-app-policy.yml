@@ -13,9 +13,12 @@
 #
 # SCOPE. Attach this only to routers whose application ships its own CSP. Currently that is the production
 # 'diurnal' router (compose/diurnal.yml), reached via the no-forward-auth-app-policy@file chain, and the 'authelia'
-# router (compose/authelia.yml), which uses it directly. Every other router keeps secure-headers@file untouched, which
-# is why this is a sibling middleware rather than an edit to that one. Before adding a router here, confirm the application actually sends a CSP covering
-# script-src and object-src - dropping the proxy CSP for an app that sends none is a downgrade, not a fix.
+# router (compose/authelia.yml), which uses it directly. Also the 'linkwarden-archives' router (compose/linkwarden.yml),
+# for saved files only: Linkwarden sends 'sandbox' with saved webpages, which blocks scripts more strictly than any
+# script-src (the rest of Linkwarden keeps secure-headers@file). Every other router keeps secure-headers@file
+# untouched, which is why this is a sibling middleware rather than an edit to that one. Before adding a router here,
+# confirm the application actually sends a CSP covering script-src and object-src - dropping the proxy CSP for an app
+# that sends none is a downgrade, not a fix.
 http:
   middlewares:
     secure-headers-app-policy:

@@ -57,6 +57,16 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   comparison with Karakeep, ArchiveBox, Readeck and others it matched or beat Karakeep once given the resources
   (rationale above its service).
 
+- [ ] **Linkwarden's saved webpages lost their `sandbox` policy: fixed in the repo, rollout on Main pending
+  (2026-12-26).** A saved webpage is another site's HTML served on `bookmark.<domain>`, where the login cookie lives.
+  Linkwarden sends `Content-Security-Policy: sandbox` with it, but `secure-headers@file` replaced that header, so a
+  saved page opened outside Linkwarden's viewer (a new tab, a direct link) could run as Linkwarden (stored XSS).
+  Linkwarden's viewer frame is sandboxed anyway, and saved pages have their scripts removed, so the gap was mainly
+  uploaded HTML files. The new `linkwarden-archives` router serves `/api/v1/archives/` through
+  `no-forward-auth-app-policy@file`, which keeps the app's header (tested on Traefik v3.8.2). Close this once
+  `docker compose up -d linkwarden` has run on Main and a saved webpage, opened in a new tab, shows
+  `Content-Security-Policy: sandbox` in DevTools → Network.
+
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over

@@ -39,7 +39,7 @@ EOF
   exit "${1:-1}"
 }
 
-ASSUME_YES=false
+ASSUME_YES=false  # -y; read by confirm() in lib.sh
 LIST=false
 SNAPSHOT=""
 FILES=true

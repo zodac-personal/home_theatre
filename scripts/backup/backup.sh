@@ -33,7 +33,7 @@ EOF
   exit "${1:-1}"
 }
 
-ASSUME_YES=false
+ASSUME_YES=false  # -y; read by confirm() in lib.sh
 DRY_RUN=false
 MAINTENANCE=true
 FORGET=true

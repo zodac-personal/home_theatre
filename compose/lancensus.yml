@@ -79,7 +79,7 @@ services:
       # Only read on the first start of a new database (and after a restore of none). After that, change these in the UI:
       # scanning and notifications under Settings, device types, owners and rooms under Labels
       SCAN_INTERVAL: "5m"
-      DEVICE_TYPES: "Phone:smartphone,Laptop:laptop,Desktop:monitor,Server:server,Network:network,TV:tv,Printer:printer,Smart home:house"  # name:icon, https://lucide.dev/icons
+      DEVICE_TYPES: "Desktop:monitor-pc,Laptop:laptop,Phone:smartphone,Router:router,Smart Hub:house-wifi,TV:tv"  # name:icon, https://lucide.dev/icons
       OWNERS: "${LANCENSUS_OWNERS:-}"  # People's names, so in env/lancensus.env
       ROOMS: "${LANCENSUS_ROOMS:-}"
       # Apprise's public URL (as for Speedtest Watcher, so Apprise can move to another host), with a random key that holds

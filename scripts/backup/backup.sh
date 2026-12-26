@@ -110,6 +110,9 @@ backup_group() {
   mkdir -p "${work}"
   chmod 700 "${root}/${WORK_DIR_NAME}"
 
+  # The app's own export, while it's still running
+  run_export "${host}" "${group}" "${work}"
+
   # Stop the apps first, keeping their databases up for the dumps
   local apps=() service
   for service in "${running[@]}"; do
@@ -180,6 +183,18 @@ backup_group() {
       { error "Backed up, but not healthy again within 10 minutes: ${started[*]}"; exit 2; }
   fi
   success "$(host_name "${host}")/${group} backed up in $(elapsed "${start}")"
+}
+
+# 'run_export <host> <group> <work dir>': the group's export script (EXPORTS_DIR in lib.sh), if it has one. A failure is
+# a warning, kept in RUN_DIR for the end of the run.
+run_export() {
+  local host="$1" group="$2" work="$3" script="${EXPORTS_DIR}/$2.sh"
+  [[ -f "${script}" ]] || return 0
+  log "Exporting through the app's API (scripts/backup/exports/${group}.sh)"
+  if ! timeout "${EXPORT_TIMEOUT}" bash "${script}" "${host}" "${work}"; then
+    warn "The export of $(host_name "${host}")/${group} failed: backing it up without it (its dumps and files still are)"
+    echo "$(host_name "${host}")/${group}" >>"${RUN_DIR}/exports_failed"
+  fi
 }
 
 # The host's env files, secrets and certificates, without stopping anything.
@@ -294,6 +309,14 @@ done
 for group in "${SELECTED_GROUPS[@]}"; do
   [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No container group '${group}' on: $(for host in "${HOSTS[@]}"; do host_name "${host}"; done | paste -sd' ')"
 done
+# With --container-group, only the hosts that have one of them: the others have nothing to back up, plan or report
+if [[ ${#SELECTED_GROUPS[@]} -gt 0 ]]; then
+  hosts=()
+  for host in "${HOSTS[@]}"; do
+    if [[ -n "${HOST_GROUPS[${host}]}" ]]; then hosts+=("${host}"); fi
+  done
+  HOSTS=("${hosts[@]}")
+fi
 
 step "Plan"
 for host in "${HOSTS[@]}"; do
@@ -307,6 +330,7 @@ for host in "${HOSTS[@]}"; do
       *)
         echo "  ${group}: $(plan_services "${plan}" "${group}" | paste -sd' ')" >&2
         if [[ "${DRY_RUN}" == true ]]; then
+          if [[ -f "${EXPORTS_DIR}/${group}.sh" ]]; then echo "      export: scripts/backup/exports/${group}.sh" >&2; fi
           plan_db_services "${plan}" "${group}" | sed 's/^/      dump: /' >&2
           plan_paths "${plan}" "${group}" | sed 's/^/      copy: /' >&2
           while read -r path; do
@@ -335,6 +359,10 @@ if [[ ${#SELECTED_GROUPS[@]} -eq 0 ]]; then
   for host in "${HOSTS[@]}"; do
     mapfile -t -O "${#REVIEW[@]}" REVIEW < <(check_drift "${host}" "${RUN_DIR}/${host}.json")
   done
+  # Across every host only: with some hosts, another host's container group would look missing
+  if [[ ${#SELECTED_HOSTS[@]} -eq 0 ]]; then
+    mapfile -t -O "${#REVIEW[@]}" REVIEW < <(check_exports "${RUN_DIR}"/*.json)
+  fi
   if [[ ${#REVIEW[@]} -eq 0 ]]; then log "Nothing to review"; else show_review; fi
 fi
 
@@ -426,6 +454,10 @@ for ((i = 0; i < ${#summary[@]}; i += 2)); do printf '  %-*s  %s\n' "${width}" "
 if [[ ${#REVIEW[@]} -gt 0 ]]; then
   step "To review (from the start of the run)"
   show_review
+fi
+if [[ -s "${RUN_DIR}/exports_failed" ]]; then
+  step "Exports that failed (backed up without them: see the log)"
+  sed 's/^/  /' "${RUN_DIR}/exports_failed" >&2
 fi
 if [[ ${#FAILED[@]} -gt 0 ]]; then
   die "Failed: ${FAILED[*]} (the rest were backed up)"

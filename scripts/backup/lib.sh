@@ -32,6 +32,16 @@ readonly RESTIC_TAG="home-theatre"
 # Emby's storage dwarfs everything else, so its group is backed up last, on its own, once the rest of Main is back up.
 readonly EMBY_GROUP="emby"
 
+# Exports: an app's own backup, made through its API while it's still running. A container group with one has a script
+# at exports/<container-group>.sh, which backup.sh runs before it stops anything, as
+#   bash exports/<container-group>.sh <host> <output dir>
+# It writes its files into the output dir (the group's work dir, so they go into its snapshot beside the dumps), logs to
+# stderr, and exits non-zero on failure. It can source this file and call load_config for env/backup.env. A failure is only
+# a warning: the group is backed up without it, and the run lists it at the end. restore.sh doesn't use exports: they
+# are in the snapshot, under backup_work/<container-group>/, for the app's own import.
+readonly EXPORTS_DIR="${REPO_ROOT}/scripts/backup/exports"
+readonly EXPORT_TIMEOUT=300  # Seconds an export may take
+
 # Excluded everywhere, below each backed-up path (anchored to it, so a data root under e.g. /tmp is never excluded).
 # Content that is regenerated or disposable. A directory pattern drops the directory's contents but keeps the
 # directory itself, so a restore recreates it with its owner (Docker would otherwise create a missing bind mount
@@ -502,8 +512,9 @@ plan_paths() {
 # --- Drift: what the scripts know by name, against the compose files -------------------------------------------------
 # A plan comes from the compose files, so an added or removed service needs no change to these scripts, except for what
 # they know by name: the groups the repository has snapshots of (a group no longer in a compose file keeps all its
-# snapshots, as backup.sh applies BACKUP_RETENTION only to current groups), and EMBY_GROUP/EMBY_EXCLUDES above. check_drift
-# flags any of those that a host's compose file no longer has. Only that way round: the hosts run other containers
+# snapshots, as backup.sh applies BACKUP_RETENTION only to current groups), EMBY_GROUP/EMBY_EXCLUDES above, and the
+# export scripts' names. check_drift (per host) and check_exports (across all hosts) flag any of those that the compose
+# files no longer have. Only that way round: the hosts run other containers
 # outside the compose files, which are none of the backup's business.
 
 # 'snapshot_groups <host>': the groups the repository has snapshots of, for the host
@@ -537,6 +548,20 @@ check_drift() {
     echo "  restore one:"
     echo "  scripts/backup/restore.sh --list --host ${host} --container-group ${group}"
   done <<<"${groups}"
+}
+
+# 'check_exports <plan...>': each export script whose container group is in none of the plans (a removed or renamed
+# service), so it would never run again. Pass every host's plan: with only some, another host's group looks missing.
+check_exports() {
+  local script group plan
+  for script in "${EXPORTS_DIR}"/*.sh; do
+    [[ -f "${script}" ]] || continue
+    group="$(basename "${script}" .sh)"
+    for plan in "$@"; do
+      if jq -e --arg g "${group}" '.groups | has($g)' "${plan}" >/dev/null; then continue 2; fi
+    done
+    echo "scripts/backup/exports/${group}.sh is for a container group that no compose file has (removed or renamed?)"
+  done
 }
 
 # 'running_services <host>': services currently running on the host.

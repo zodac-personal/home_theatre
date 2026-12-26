@@ -124,8 +124,8 @@ TODO: Add description of how we use bind mounts rather than volumes (except for 
 TODO: Add an off-site copy of the restic repository (Backblaze B2, S3 or S3 Glacier): restic can
 [copy](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#copying-snapshots-between-repositories) snapshots
 to a second repository
-TODO: Extend `scripts/backup/backup.sh` to take or trigger each app's own backup or export through its API, where one
-exists (e.g. Diurnal's API export, the *arr apps' **Backup Now**), and include it in the group's snapshot
+TODO: Add an [export script](#full-backups) for each other app with a backup or export in its API (e.g. Diurnal's API
+export, the *arr apps' **Backup Now**). LANCensus has one
 
 ### Full Backups
 
@@ -142,6 +142,11 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Each container group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the
   snapshot taken, then everything that was running is started again before the next one. Emby goes last, on its own. One
   that fails is started again and reported at the end; the rest carry on.
+- **Exports:** a container group can also have the app's own export, taken through its API before anything is stopped,
+  by a script at `scripts/backup/exports/<name>.sh` (how to write one is in `scripts/backup/lib.sh`, "Exports"). The file
+  goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh` restores
+  from the dumps and files, not from it. A failed export is only a warning, listed again at the end of the run; the
+  container group is still backed up. Today only `lancensus` has one ([LANCensus](#lancensus)).
 - **Not backed up:** the raw PostgreSQL directories (the dumps restore on any version), Valkey caches, logs, caches,
   `tmp`/`temp` folders, and Emby's live TV artwork, sync and dated database snapshots. These directories are kept,
   empty, so a restore recreates them with their owner.
@@ -156,7 +161,8 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   their database is a `*-db` service. A run of whole hosts (a full run, or `--host`, but not `--container-group`) flags,
   at the start and again at the end, what the scripts know by name that a compose file no longer has: a container group
   with snapshots but no `compose/<name>.yml` on that host (a removed, renamed or moved service, whose snapshots are all
-  kept), and `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`. Containers outside the compose files are never flagged.
+  kept), `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`, and an export script whose container group no compose file has (in a
+  run of every host). Containers outside the compose files are never flagged.
   A new service's monitor also has to be added to the Uptime Kuma maintenance windows by hand.
 
 Setup, once, on Main (`sudo apt install restic jq rsync`):
@@ -884,9 +890,13 @@ through Apprise (new devices, devices offline for 24 hours and back, scan failur
   Its database is on the internal `lancensus-internal` network at a fixed address (`172.16.82.10`), with no published port.
 - **Settings in the UI win**: the scan interval, notifications, device types, owners and rooms in `compose/lancensus.yml`
   and `env/lancensus.env` are only read when the database is first created. Change them in the UI after that.
-- **Backups**: `scripts/backup/backup.sh` dumps `lancensus-db` with the rest of the `lancensus` container group. The app itself
-  stores nothing else. **Settings**> **Backup** also exports the devices and labels as a file, which **Import** loads on
-  another instance.
+- **Backups**: `scripts/backup/backup.sh` dumps `lancensus-db` with the rest of the `lancensus` container group, which
+  holds everything (the app itself stores nothing else). It also saves LANCensus's own export (devices and labels, as
+  **Settings**> **Backup** downloads) in the snapshot as `backup_work/lancensus/lancensus-export_v<version>_<time>.json`
+  (e.g. `lancensus-export_v1.0.0_2026-12-27T01:05.json`, in Main's time zone), through the API from Main with
+  `BACKUP_LANCENSUS_API_KEY` in `env/backup.env`: an admin's key from **Settings**> **API Key**. Load it with **Import**
+  (also on a new instance). If the key is empty or revoked, the export fails with a warning and the rest is still backed
+  up.
 
 #### Initial Setup
 

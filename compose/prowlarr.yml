@@ -32,6 +32,9 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+      # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
+      # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
+      SQLITE_TMPDIR: "/config"
     healthcheck:
       interval: 30s
       retries: 3

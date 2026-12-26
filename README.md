@@ -112,8 +112,8 @@ stores the avatar as JPEG bytes in `jpegPhoto` and serves it at no URL (requeste
 over LDAP and serves each user's avatar at a URL. Authelia then needs that URL as a user attribute: check whether 4.39's
 derived attributes (built from the username) can feed the standard `picture` claim, or else store it in a custom LLDAP
 attribute mapped with `attributes.picture`. Then add `picture` to the clients' claims policies. It's bespoke, so drop it
-once lldap#1557 ships; the avatars would be readable without a login. Linkwarden ignores `picture`, so its users still
-upload a photo there.
+once lldap#1557 ships; the avatars would be readable without a login. Linkwarden ignores `picture` (raised upstream in
+[linkwarden#1972](https://github.com/linkwarden/linkwarden/issues/1972)), so its users still upload a photo there.
 
 ----
 

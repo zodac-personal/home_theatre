@@ -14,6 +14,8 @@ services:
   # and ArchiveBox also take screenshots and PDFs, and with enough memory and CPU Linkwarden matched or beat Karakeep
   # on speed and footprint. Known limit: one admin (NEXT_PUBLIC_ADMIN, a user ID, default the first user), and OIDC
   # groups can't map to roles (Karakeep can't either). Authelia's 'linkwarden' policy still decides who can log in.
+  # Its Authelia login ignores the OIDC 'picture' claim, so users upload their own avatar (raised upstream:
+  # https://github.com/linkwarden/linkwarden/issues/1972)
   linkwarden:
     image: ghcr.io/linkwarden/linkwarden:v2.18.0  # https://github.com/linkwarden/linkwarden/releases
     container_name: linkwarden

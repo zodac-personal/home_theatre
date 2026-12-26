@@ -168,23 +168,33 @@ preflight_main() {
 
 valid_host() { [[ " ${ALL_HOSTS[*]} " == *" $1 "* ]]; }
 
-# 'host_name <host>': the name shown for a host, BACKUP_<HOST>_NAME (what it's called at home), or main/ser/oracle.
+# 'host_title <host>': how the docs write each host: Main, SER (an acronym), Oracle
+host_title() {
+  case "$1" in
+    main) echo Main ;;
+    ser) echo SER ;;
+    oracle) echo Oracle ;;
+    *) echo "$1" ;;
+  esac
+}
+# 'host_name <host>': the name shown for a host, BACKUP_<HOST>_NAME (what it's called at home), or its title.
 # Snapshots and the compose files always use main/ser/oracle, so a name can change at any time.
 host_name() {
   local var="BACKUP_${1^^}_NAME"
-  echo "${!var:-$1}"
+  if [[ -n "${!var:-}" ]]; then echo "${!var}"; else host_title "$1"; fi
 }
-# 'host_label <host>': the name and, when it differs, main/ser/oracle, e.g. 'myserver (ser)'
+# 'host_label <host>': the name and, when it differs, the title, e.g. 'myserver (SER)'
 host_label() {
-  local name
+  local name title
   name="$(host_name "$1")"
-  if [[ "${name}" == "$1" ]]; then echo "$1"; else echo "${name} ($1)"; fi
+  title="$(host_title "$1")"
+  if [[ "${name,,}" == "${title,,}" ]]; then echo "${name}"; else echo "${name} (${title})"; fi
 }
-# 'resolve_host <main|ser|oracle, or a host's name>': main/ser/oracle (a name's case is ignored), or an error
+# 'resolve_host <main|ser|oracle, or a host's name>': main/ser/oracle (case ignored), or an error
 resolve_host() {
   local host labels=()
   for host in "${ALL_HOSTS[@]}"; do
-    if [[ "$1" == "${host}" || "${1,,}" == "$(host_name "${host}" | tr '[:upper:]' '[:lower:]')" ]]; then
+    if [[ "${1,,}" == "${host}" || "${1,,}" == "$(host_name "${host}" | tr '[:upper:]' '[:lower:]')" ]]; then
       echo "${host}"
       return 0
     fi

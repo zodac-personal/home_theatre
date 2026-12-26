@@ -323,7 +323,7 @@ sudo scripts/backup/restore.sh ser config                          # All of SER'
 sudo scripts/backup/restore.sh main extras                         # To a directory on Main, to copy from by hand
 ```
 
-A host is `main`, `ser` or `oracle`, or the name set for it in `env/backup.env` (`BACKUP_<HOST>_NAME`).
+A host is `main`, `ser` or `oracle`, or the name set for it in `env/backup.env` (`BACKUP_<HOST>_NAME`), in any case.
 
 Env files that other groups use too (`env/base.env`, `env/shared/*`) are only restored with `--with-shared-env`. On a
 new host, restore `config` first, then each group: missing directories are created with the right owner, and a

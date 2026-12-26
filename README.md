@@ -1037,9 +1037,13 @@ Then comment it out and run step 5 once more. The app is open to the internet wh
 
 ### Tracearr
 
-Emby statistics and stream monitoring on Main (`tracearr.<domain>`, `compose/tracearr.yml`). Login is
-OIDC through Authelia, limited to the `tracearr_admins` LLDAP group. The owner account is matched to Authelia by email; anyone
-else must also be linked to an Emby user in Tracearr. Until the owner exists, only the claim code guards the set-up page.
+Emby statistics and stream monitoring on Main (`tracearr.<domain>`, `compose/tracearr.yml`). Login is OIDC through
+Authelia, limited to the `tracearr_admins` LLDAP group. The owner account is matched to Authelia by email; anyone else must
+also be linked to an Emby user in Tracearr. Until the owner exists, only the claim code guards the set-up page.
+
+Tracearr replaced Jellystat, which was removed from the repo and every host on 2026-12-26, once its history was imported.
+Jellystat's snapshots are kept in the restic repository (host `main`, group `jellystat`), which is why each backup flags
+that group.
 
 The LLDAP group only decides who can reach Tracearr: Tracearr doesn't read groups, and never creates people from OIDC. To let
 someone else in, find their Emby user in Tracearr (matched by LLDAP username = Emby username, or set its email to their LLDAP

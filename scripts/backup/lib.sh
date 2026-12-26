@@ -109,10 +109,9 @@ confirm() {
 }
 
 # 'elapsed <start epoch seconds>' -> '1h02m03s'
-elapsed() {
-  local s=$(($(date +%s) - $1))
-  printf '%dh%02dm%02ds' $((s / 3600)) $((s % 3600 / 60)) $((s % 60))
-}
+elapsed() { duration $(($(date +%s) - $1)); }
+# 'duration <seconds>': e.g. 0h04m09s
+duration() { printf '%dh%02dm%02ds' $(($1 / 3600)) $(($1 % 3600 / 60)) $(($1 % 60)); }
 
 # --- Config ------------------------------------------------------------------------------------------------------
 

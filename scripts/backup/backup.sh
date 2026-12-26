@@ -175,7 +175,8 @@ backup_group() {
 
 # The host's env files, secrets and certificates, without stopping anything.
 backup_config() {
-  local host="$1" root
+  local host="$1" root start
+  start="$(date +%s)"
   root="$(host_data_root "${host}")"
   step "$(host_name "${host}"): ${CONFIG_GROUP} (env files, secrets, certificates)"
   if is_remote "${host}"; then
@@ -194,7 +195,7 @@ backup_config() {
   shopt -u nullglob
   restic_backup "${host}" "${CONFIG_GROUP}" "${root}" "${excludes}" "${paths[@]}"
   rm -f "${excludes}"
-  success "$(host_name "${host}")/${CONFIG_GROUP} backed up"
+  success "$(host_name "${host}")/${CONFIG_GROUP} backed up in $(elapsed "${start}")"
 }
 
 # BACKUP_EXTRA_PATHS: files on Main outside this repo, stored relative to '/'.
@@ -335,7 +336,9 @@ if kuma_enabled; then
 fi
 
 FAILED=()
+declare -A HOST_SECONDS=()
 for host in "${HOSTS[@]}"; do
+  host_start="$(date +%s)"
   for group in ${HOST_GROUPS[${host}]}; do
     if [[ "${host}" == main && "${group}" == "${EMBY_GROUP}" ]] && kuma_enabled && [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]]; then
       # Everything else is back up: only Emby's monitors stay under maintenance
@@ -354,18 +357,33 @@ for host in "${HOSTS[@]}"; do
       FAILED+=("${host}/${group}")
     fi
   done
+  HOST_SECONDS["${host}"]=$(($(date +%s) - host_start))
+  success "$(host_name "${host}") done in $(duration "${HOST_SECONDS[${host}]}")"
 done
 
 for title in "${ACTIVE_WINDOWS[@]}"; do kuma_maintenance "${title}" pause; done
 ACTIVE_WINDOWS=()
 
+RETENTION_SECONDS=""
 if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; then
+  retention_start="$(date +%s)"
   step "Retention: ${BACKUP_RETENTION[*]}"
   restic forget --tag "${RESTIC_TAG}" --group-by host,tags --prune "${BACKUP_RETENTION[@]}"
   restic check
+  RETENTION_SECONDS=$(($(date +%s) - retention_start))
 fi
 
 step "Done in $(elapsed "${START}")"
+summary=()
+for host in "${HOSTS[@]}"; do
+  failed_here=()
+  for entry in "${FAILED[@]}"; do [[ "${entry}" != "${host}/"* ]] || failed_here+=("${entry#*/}"); done
+  summary+=("$(host_label "${host}")" "$(duration "${HOST_SECONDS[${host}]:-0}")${failed_here[*]:+  (failed: ${failed_here[*]})}")
+done
+if [[ -n "${RETENTION_SECONDS}" ]]; then summary+=("Retention and check" "$(duration "${RETENTION_SECONDS}")"); fi
+width=0
+for ((i = 0; i < ${#summary[@]}; i += 2)); do ((${#summary[i]} <= width)) || width=${#summary[i]}; done
+for ((i = 0; i < ${#summary[@]}; i += 2)); do printf '  %-*s  %s\n' "${width}" "${summary[i]}" "${summary[i + 1]}" >&2; done
 if [[ ${#FAILED[@]} -gt 0 ]]; then
   die "Failed: ${FAILED[*]} (the rest were backed up)"
 fi

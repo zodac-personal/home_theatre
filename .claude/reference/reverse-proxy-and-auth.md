@@ -22,6 +22,10 @@ labels:
   traefik.http.services.<service>.loadbalancer.server.port: "<container-port>"
 ```
 
+A container on the host's network has no address for the Docker provider to use: give
+`traefik.http.services.<service>.loadbalancer.server.url` instead of `.port`, as `compose/lancensus.yml` does
+("Networking" in `compose-hardening.md`).
+
 ## Choosing the auth middleware
 
 This only applies on the Main/SER hosts. Oracle's Traefik (`traefik-oracle`) has no Authelia or LLDAP
@@ -107,7 +111,9 @@ Notes from past review findings, worth checking against when writing a new rule:
   and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`
   stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Also (2026-12-24, SECURITY_TODO #17) the
   forward-auth `qbittorrent`, `torrent`, `lidarr`, `readarr`, `prowlarr`, `bazarr` and `dispatcharr` hosts;
-  and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only).
+  and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only);
+  and (2026-12-26, when it was added) `lancensus_admins`, who can port-scan the LAN, whose `lancensus_users` stay on
+  `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off).
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
   matches): on the whole host for both qBittorrents, on `/api` only for the three *arrs. Kept by `user:`, not by an

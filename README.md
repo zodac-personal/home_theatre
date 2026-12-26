@@ -22,7 +22,7 @@ to the Traefik on the SER Max 5.
 ### SER Max 5
 
 The reverse proxy and identity host (`docker-compose-ser.yml`): Traefik and its Valkey provider, Authelia and LLDAP. It
-also runs Grafana, Dozzle, Homarr, Speedtest Watcher, Apprise, Dash (SER), AutoKuma and a Dozzle agent.
+also runs Grafana, Dozzle, Homarr, LANCensus, Speedtest Watcher, Apprise, Dash (SER), AutoKuma and a Dozzle agent.
 
 ### Oracle VPS
 
@@ -67,7 +67,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both), Readarr. nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([qBittorrent](#qbittorrent))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, Ottrbox, Reitti
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti
 - **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
@@ -87,6 +87,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Grafana                    | SER        | OIDC                     | 2FA                   |                                                                                                         |
 | Homarr                     | SER        | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
 | Homebox                    | Main       | OIDC                     | 2FA                   |                                                                                                         |
+| LANCensus                  | SER        | OIDC                     | Admins 2FA, users 1FA | Its password login is off; see [LANCensus](#lancensus)                                                  |
 | Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | `/api` also takes the `nzb360` account's basic auth; see [nzb360](#nzb360-and-homarr-with-the-arr-apps) |
 | Linkwarden                 | Main       | OIDC                     | 1FA                   |                                                                                                         |
 | LLDAP                      | SER        | None                     | -                     | Its own login only: Authelia needs LLDAP to sign anyone in                                              |
@@ -509,6 +510,31 @@ cat backup_lldap.sql | docker compose -f docker-compose-ser.yml exec -T lldap-db
 docker compose -f docker-compose-ser.yml up --build -d lldap
 ```
 
+### LANCensus DB
+
+Take backup of the current database, then shut the LANCensus containers down:
+
+```bash
+docker compose -f docker-compose-ser.yml exec lancensus-db pg_dump -U lancensus -d lancensus -cC > backup_lancensus.sql
+docker compose -f docker-compose-ser.yml down lancensus lancensus-db
+```
+
+Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `lancensus-db`.
+Next, delete the storage for `lancensus-db` (make sure to copy this directory first), and recreate it empty and owned by
+the container's user (`2008`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
+
+```bash
+sudo install -d -o 2008 -g 2008 -m 700 ./storage/lancensus-db/
+```
+
+Finally, start up the new DB container, restore the backup, then start LANCensus:
+
+```bash
+docker compose -f docker-compose-ser.yml up -d lancensus-db --wait
+cat backup_lancensus.sql | docker compose -f docker-compose-ser.yml exec -T lancensus-db psql -U lancensus -d postgres
+docker compose -f docker-compose-ser.yml up -d lancensus
+```
+
 ### RomM DB
 
 Take backup of the current database, then shut the RomM containers down:
@@ -688,25 +714,28 @@ docker compose up --build -d diurnal homebox linkwarden reitti reitti-cache reit
 # Take backups
 docker compose -f docker-compose-ser.yml exec authelia-db pg_dump -U ${AUTHELIA_DB_USER} -d ${AUTHELIA_DB_NAME} -cC > backup_authelia.sql
 docker compose -f docker-compose-ser.yml exec lldap-db pg_dump -U ${LLDAP_DB_USER} -d ${LLDAP_DB_NAME} -cC > backup_lldap.sql
+docker compose -f docker-compose-ser.yml exec lancensus-db pg_dump -U lancensus -d lancensus -cC > backup_lancensus.sql
 
 # Shut down all containers
-docker compose -f docker-compose-ser.yml down authelia authelia-cache authelia-db lldap lldap-db
+docker compose -f docker-compose-ser.yml down authelia authelia-cache authelia-db lldap lldap-db lancensus lancensus-db
 
 # Update for new PostgreSQL version
-sudo rm -rf ./storage/authelia-db/ ./storage/lldap-db/
+sudo rm -rf ./storage/authelia-db/ ./storage/lldap-db/ ./storage/lancensus-db/
 sudo install -d -o 2001 -g 2001 ./storage/authelia-db/
 sudo install -d -o 2002 -g 2002 ./storage/lldap-db/
+sudo install -d -o 2008 -g 2008 -m 700 ./storage/lancensus-db/
 docker compose -f docker-compose-ser.yml pull
 
 # Start DB containers
-docker compose -f docker-compose-ser.yml up --build -d authelia-db lldap-db --wait
+docker compose -f docker-compose-ser.yml up --build -d authelia-db lldap-db lancensus-db --wait
 
 # Restore backups
 cat backup_authelia.sql | docker compose -f docker-compose-ser.yml exec -T authelia-db psql -U ${AUTHELIA_DB_USER} -d postgres
 cat backup_lldap.sql | docker compose -f docker-compose-ser.yml exec -T lldap-db psql -U ${LLDAP_DB_USER} -d postgres
+cat backup_lancensus.sql | docker compose -f docker-compose-ser.yml exec -T lancensus-db psql -U lancensus -d postgres
 
 # Start services
-docker compose -f docker-compose-ser.yml up --build -d authelia authelia-cache lldap
+docker compose -f docker-compose-ser.yml up --build -d authelia authelia-cache lldap lancensus
 
 ```
 
@@ -838,6 +867,68 @@ AUTH_PROVIDERS: "credentials,oidc"
 You will be asked to define a group used by your IdP (like Authelia or Authentik). You can use **homarr_admins** (or
 another value if wanted), and you
 will need to ensure your user has the same role in the IdP.
+
+### LANCensus
+
+[LANCensus](https://github.com/zodac/LANCensus#readme) scans the home LAN with ARP every 5 minutes from SER
+(`lancensus.<domain>`, `compose/lancensus.yml`), keeps one entry per device with its uptime, and sends notifications
+through Apprise (new devices, devices offline for 24 hours and back, scan failures). It replaced NetAlertX.
+
+- **Sign-in** is OIDC through Authelia only (its password login is off): `lancensus_admins` may do everything, port scans
+  and Wake-on-LAN included, with 2FA; `lancensus_users` may only look, with 1FA. If Authelia is down, nobody can sign in,
+  but the scans and notifications carry on.
+- **Networking**: it runs on the host's network, as ARP needs the LAN interface. Its UI listens only on the gateway of the
+  internal `lancensus` Docker network (`172.16.82.1:8282`), which Traefik joins, so it isn't on SER's LAN address. That
+  hides it rather than closes it: any container on SER can reach it, as with any port on the host, and so could a LAN
+  device that adds a route to `172.16.82.0/29` through SER. The sign-in protects it: every request except `/healthz`
+  needs one.
+  Its database is on the internal `lancensus-internal` network at a fixed address (`172.16.82.10`), with no published port.
+- **Settings in the UI win**: the scan interval, notifications, device types, owners and rooms in `compose/lancensus.yml`
+  and `env/lancensus.env` are only read when the database is first created. Change them in the UI after that.
+- **Backups**: `scripts/backup/backup.sh` dumps `lancensus-db` with the rest of the `lancensus` container group. The app itself
+  stores nothing else. **Settings**> **Backup** also exports the devices and labels as a file, which **Import** loads on
+  another instance.
+
+#### Initial Setup
+
+On SER, from the repo root, after pulling this repo's changes (Authelia's new client included):
+
+1. In LLDAP, create the groups `lancensus_admins` and `lancensus_users`, and add yourself to `lancensus_admins`.
+2. Copy the OIDC client secret to SER. Its digest is already in the `LANCensus OIDC` client in
+   `docker/authelia/config/configuration.yml`; the secret itself is the gitignored `env/secrets/lancensus_oidc_client_secret`
+   on Main. From Main, with `<ser>` your SSH alias for SER and `<ser-repo>` its checkout:
+
+    ```bash
+    ssh <ser> "cd <ser-repo> && umask 077 && cat > env/secrets/lancensus_oidc_client_secret" < env/secrets/lancensus_oidc_client_secret
+    ```
+
+   To make a new one instead, run Authelia's `crypto hash generate` as in [Speedtest Watcher](#speedtest-watcher), put the
+   **Digest** in the client and the **Random Password** in that file.
+3. Create the env file, the database password and the storage, and give the secrets to the container's user (the commands
+   are also above `lancensus`'s `user:` line):
+
+    ```bash
+    cp env/lancensus.env.template env/lancensus.env  # Then set the owners and rooms (or empty them), and see step 4
+    (umask 077 && openssl rand -hex 32 > env/secrets/lancensus_db_password)
+    sudo install -d -o 2008 -g 2008 -m 700 storage/lancensus-db
+    for s in db_password oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
+    ```
+
+4. In Apprise, save a configuration under a random key (`openssl rand -hex 16`) that holds
+   `discord://<webhook_id>/<webhook_token>?format=markdown` (a new Discord webhook for the channel you want).
+   `?format=markdown` gives the coloured cards. Set `LANCENSUS_APPRISE_URL` in `env/lancensus.env` to
+   `https://apprise.<domain>/notify/<key>`.
+5. Restart Authelia for its new client, recreate Traefik for its new network, then start LANCensus:
+
+    ```bash
+    docker compose -f docker-compose-ser.yml up -d --force-recreate authelia --wait
+    docker compose -f docker-compose-ser.yml up -d traefik --wait
+    docker compose -f docker-compose-ser.yml up -d lancensus --wait
+    docker compose -f docker-compose-ser.yml logs lancensus
+    ```
+
+    The log should show `oidc=true`, `The OIDC provider is ready`, `Listening address=172.16.82.1:8282`, the scan targets
+    (SER's LAN interface and subnet) and `Finished a scan`.
 
 ### qBittorrent
 

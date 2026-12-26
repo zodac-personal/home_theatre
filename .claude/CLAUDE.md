@@ -79,11 +79,6 @@ can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBitt
 Main in place of the ports published for Traefik on SER. Load it before touching those ports, traefik-kop's backend URLs
 or the apps' trusted-proxy IPs.
 
-## Network scanner idea
-
-[`network-scanner.md`](network-scanner.md) records why NetAlertX was removed and the (not started) idea of forking
-WatchYourLAN to replace it. Load it before adding any network or new-device scanner.
-
 ## Current priorities
 
 In this order, per the owner (2026-09-17) — if asked what to work on, or whether something is worth doing

@@ -94,6 +94,7 @@ services:
       - dozzle
       - grafana
       - homarr
+      - lancensus  # The app is on the host's network and listens on this bridge's gateway (compose/lancensus.yml)
       - lldap
       - speedtest
       - traefik

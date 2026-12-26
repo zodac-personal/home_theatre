@@ -17,7 +17,8 @@ Values come from small env files under `env/`, one set per included compose file
 - `env/secrets/<name>`: one secret value per file, for a Compose `file:` secret (see "Keeping secrets out of
   `docker inspect`" below). For `read_only` services, which can't take an `environment:` secret: today LLDAP's admin
   password, JWT secret and key seed, Authelia's own secrets (`authelia_*`, its LDAP bind account's password included), and the Traefik
-  provider password (read by `traefik` and `traefik-provider` on SER). Each real file is gitignored beside its
+  provider password (read by `traefik` and `traefik-provider` on SER), and LANCensus's DB password and OIDC client
+  secret (`lancensus_*`, read by `lancensus` and `lancensus-db` on SER). Each real file is gitignored beside its
   `<name>.template`; create it owner-only (`umask 077`), then give it to the container's user with the commands above
   that service's `user:` line, and a trailing newline is fine (Authelia, LLDAP, Postgres's `_FILE` and the Valkey
   `$(cat ...)` wrappers all drop it).

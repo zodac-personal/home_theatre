@@ -1,0 +1,204 @@
+networks:
+  # LANCensus is on the host's network (it scans with ARP), so it joins neither network: it reaches both through the
+  # host's address on each bridge, which needs the fixed subnets below. Both are internal (no egress). The subnets sit
+  # outside Docker's default pools (172.17-31.x, 192.168.x), so no other network is given them. If SER's LAN or a VPN
+  # ever uses 172.16.82.x, change both subnets here and the addresses below: lancensus's HOST and DB_HOST, its Traefik
+  # server URL, and lancensus-db's ipv4_address.
+  lancensus:
+    name: lancensus
+    driver: bridge
+    internal: true  # Traefik only. Traefik reaches the app at this bridge's gateway, 172.16.82.1, where it listens
+    ipam:
+      config:
+        - subnet: "172.16.82.0/29"
+          gateway: "172.16.82.1"
+  lancensus-internal:
+    name: lancensus-internal
+    driver: bridge
+    internal: true  # No egress: the database talks only to LANCensus, which reaches it at its fixed address
+    ipam:
+      config:
+        - subnet: "172.16.82.8/29"
+          gateway: "172.16.82.9"
+
+# 'file' sources, bind-mounted from env/secrets/, because Compose refuses 'environment' sources on a read_only service. A
+# bind mount ignores uid/gid/mode, so the host files' owner and mode decide who can read them: host setup is above
+# lancensus's user: line. https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  lancensus_db_password:
+    file: ../env/secrets/lancensus_db_password
+  lancensus_oidc_client_secret:
+    file: ../env/secrets/lancensus_oidc_client_secret  # Its digest is in the 'LANCensus OIDC' client in Authelia
+
+services:
+
+  # Network scanner and device inventory (https://github.com/zodac/LANCensus#readme). Based on the upstream example,
+  # doc/docker-compose-example.yml, with these changes: the UI listens on a Docker bridge's gateway rather than every
+  # interface, the database is on an internal network rather than a port published on 127.0.0.1, secrets come from files,
+  # and sign-in is OIDC through Authelia only.
+  lancensus:
+    image: zodac/lancensus:1.0.0  # https://github.com/zodac/LANCensus/releases
+    container_name: lancensus
+    hostname: lancensus
+    cap_add:
+      - NET_RAW  # ARP scans. The binary has the file capability, which works for any UID and with no-new-privileges
+    cap_drop:
+      - ALL
+    depends_on:
+      lancensus-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"  # About 40 MB with 250 devices; more to import a large backup
+          pids: 128
+    environment:
+      GOMEMLIMIT: "200MiB"  # About 80% of the memory limit above, so it frees memory before reaching it
+      TZ: "${TIMEZONE:?Timezone missing}"
+      LOG_LEVEL: "INFO"
+      # Database. The fixed address of lancensus-db on lancensus-internal: on the host's network, container names don't resolve
+      DB_HOST: "172.16.82.10"
+      DB_NAME: "lancensus"
+      DB_PASSWORD_FILE: "/run/secrets/lancensus_db_password"
+      DB_PORT: "5432"
+      DB_USER: "lancensus"
+      # Application. HOST is the 'lancensus' bridge's gateway, not 0.0.0.0, so the UI isn't on SER's LAN address. Not
+      # unreachable, though: containers on SER can reach it (as any port on the host), and so could a LAN device that
+      # adds a route to 172.16.82.0/29 via SER, as Linux accepts packets for the host's addresses on any interface. So
+      # the sign-in below is what protects it: every request but /healthz needs one
+      APP_UPDATE_CHECK_ENABLED: "false"  # No call to GitHub at each start: versions are bumped here, in image: above
+      APP_URL: "https://lancensus.${DOMAIN_NAME:?[lancensus] Domain name missing}"
+      HOST: "172.16.82.1"
+      PORT: "8282"
+      # Scanning. Empty scans the network SER uses to reach the internet: the home LAN
+      ADDITIONAL_SUBNETS_TO_SCAN: "${LANCENSUS_ADDITIONAL_SUBNETS_TO_SCAN:-}"
+      DEVICE_UPTIME_RETENTION_DAYS: "365"
+      NETWORK_INTERFACES_TO_SCAN: "${LANCENSUS_NETWORK_INTERFACES_TO_SCAN:-}"
+      OFFLINE_AFTER_MISSED_SCANS: "3"
+      # Only read on the first start of a new database (and after a restore of none). After that, change these in the UI:
+      # scanning and notifications under Settings, device types, owners and rooms under Labels
+      SCAN_INTERVAL: "5m"
+      DEVICE_TYPES: "Phone:smartphone,Laptop:laptop,Desktop:monitor,Server:server,Network:network,TV:tv,Printer:printer,Smart home:house"  # name:icon, https://lucide.dev/icons
+      OWNERS: "${LANCENSUS_OWNERS:-}"  # People's names, so in env/lancensus.env
+      ROOMS: "${LANCENSUS_ROOMS:-}"
+      # Apprise's public URL (as for Speedtest Watcher, so Apprise can move to another host), with a random key that holds
+      # the Discord URL (README "LANCensus"). Authelia leaves POST /notify/* open, so the key is in env/lancensus.env
+      APPRISE_TAG: ""
+      APPRISE_URL: "${LANCENSUS_APPRISE_URL:?[lancensus] Apprise URL missing}"
+      NOTIFY_EVENTS: "new,deleted,offline,returned,scanning"
+      NOTIFY_OFFLINE_HOURS: "24"
+      # Sign-in: OIDC only. The password login stays off, so Authelia's second factor can't be skipped. If Authelia is
+      # down there's no way in, but the scans and notifications carry on
+      PASSWORD_AUTH_ENABLED: "false"
+      SESSION_LENGTH: "7d"
+      OIDC_ENABLED: "true"
+      OIDC_ADMIN_GROUP: "lancensus_admins"  # May do everything, port scans and Wake-on-LAN included
+      OIDC_USER_GROUP: "lancensus_users"  # May only look
+      OIDC_CLIENT_ID: "4ND7hPBzi6FP7j5JFFhWn1vJ1mqLCjbziMKt6idw"  # Must match the 'LANCensus OIDC' client in Authelia
+      OIDC_CLIENT_SECRET_FILE: "/run/secrets/lancensus_oidc_client_secret"
+      OIDC_GROUPS_CLAIM: "groups"  # Read from Authelia's userinfo, so the client needs no claims policy
+      OIDC_ISSUER_URL: "https://auth.${DOMAIN_NAME:?[lancensus] Domain name missing}"
+      OIDC_LOGOUT_URL: "https://auth.${DOMAIN_NAME:?[lancensus] Domain name missing}/logout"
+      OIDC_PROVIDER_NAME: "Authelia"
+      OIDC_SCOPES: "email,groups,profile"
+    # Healthcheck: the image's own (/lancensus healthcheck, which asks HOST:PORT for /healthz)
+    labels:
+      # Reverse proxy config. On the host's network, so the Docker provider has no container address: the server URL
+      # names the address the app listens on (HOST above), which Traefik reaches over the 'lancensus' network.
+      # The app sends its own strict Content-Security-Policy, which the app-policy chain keeps
+      traefik.enable: "true"
+      traefik.http.routers.lancensus.rule: "Host(`lancensus.${DOMAIN_NAME}`)"
+      traefik.http.routers.lancensus.entrypoints: "websecure"
+      traefik.http.routers.lancensus.tls: "true"
+      traefik.http.routers.lancensus.middlewares: "no-forward-auth-app-policy@file"
+      traefik.http.services.lancensus.loadbalancer.server.url: "http://172.16.82.1:8282"
+      # Monitor config
+      kuma.lancensus.http.name: "LANCensus (Network Scanner)"
+      kuma.lancensus.http.url: "https://lancensus.${DOMAIN_NAME}/healthz"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    network_mode: host  # ARP scans need the LAN interface itself; see the networks at the top for how it's reached
+    read_only: true  # The app writes no files
+    restart: unless-stopped
+    secrets:  # Bind mounts: the host files' owner and mode apply (host setup above user:)
+      - lancensus_db_password
+      - lancensus_oidc_client_secret
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2008, shared by lancensus and lancensus-db (one trust unit: the app holds the DB password anyway), so
+    # both read the same secret files. No host account. The image's own user is 10001; any UID works (checked on 1.0.0).
+    # Host setup, from the repo root on SER:
+    #   One-off, before the first start:
+    #     sudo install -d -o 2008 -g 2008 -m 700 storage/lancensus-db
+    #     (umask 077 && openssl rand -hex 32 > env/secrets/lancensus_db_password)
+    #   Secrets, whenever one is created or changed (the OIDC secret's digest is in docker/authelia/config/configuration.yml):
+    #     for s in db_password oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
+    #   The DB password only counts when the database is created: to change it later, ALTER USER in lancensus-db first
+    user: "2008:2008"
+
+  lancensus-db:
+    image: postgres:19.0-alpine  # https://hub.docker.com/_/postgres
+    container_name: lancensus-db
+    hostname: lancensus-db
+    cap_drop:
+      - ALL
+    # Upstream's tuning for a small database written to at every scan (README "Performance Tuning"). SER's disk is an SSD
+    command:
+      - -ccheckpoint_timeout=15min
+      - -ceffective_cache_size=192MB  # What the memory limit below leaves for caching
+      - -cjit=off
+      - -cmaintenance_work_mem=32MB
+      - -cmax_connections=25  # LANCensus uses at most 10
+      - -cmax_wal_size=512MB
+      - -crandom_page_cost=1.1  # SSD/NVMe; 4 on a spinning disk
+      - -cshared_buffers=64MB
+      - -cwal_compression=lz4
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"
+          pids: 128
+    environment:
+      TZ: "${TIMEZONE:?Timezone missing}"
+      PGTZ: "${TIMEZONE:?Timezone missing}"
+      POSTGRES_DB: "lancensus"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/lancensus_db_password"  # https://hub.docker.com/_/postgres (Docker Secrets)
+      POSTGRES_USER: "lancensus"
+    expose:
+      - "5432"
+    healthcheck:
+      interval: 30s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+      # Over TCP, as upstream's: the temporary server of the first start listens on the socket alone
+      test: [ "CMD", "pg_isready", "--host", "127.0.0.1", "-U", "lancensus", "-d", "lancensus" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      lancensus-internal:
+        ipv4_address: "172.16.82.10"  # DB_HOST of lancensus
+    read_only: true  # Only writes are its data (volume), its socket in /var/run/postgresql and /tmp
+    restart: unless-stopped
+    secrets:
+      - lancensus_db_password
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /var/run/postgresql:uid=2008,gid=2008,mode=775
+    user: "2008:2008"  # Same ID as lancensus; host setup is above lancensus's user: line
+    volumes:
+      # Persistent volumes
+      - ../storage/lancensus-db/:/var/lib/postgresql/

@@ -57,8 +57,8 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   check in Compose; override it only when it doesn't fit the service as deployed here (a changed port, no egress,
   a missing tool). Check a new image with `docker image inspect --format '{{json .Config.Healthcheck}}' <image>`,
   and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
-  2026-12-24 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
-  `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `linkwarden`, `lldap`, `ottrbox`,
+  2026-12-26 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
+  `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `lancensus`, `linkwarden`, `lldap`, `ottrbox`,
   `reitti-tile-cache`, `uptime-kuma`. `lldap`'s
   matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
   becomes "healthy", so its dependants never start).
@@ -111,7 +111,7 @@ Rules:
 | `2005`        | `dozzle` (SER) + `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle)          | done                                         |
 | `2006`        | `homarr` (as `PUID`/`PGID`)                                                       | done                                         |
 | `2007`        | `apprise`                                                                         | done                                         |
-| `2008`        | *(free: was `netalert`, removed)*                                                 | -                                            |
+| `2008`        | `lancensus`, `lancensus-db` (was `netalert`, removed)                             | done                                         |
 | `2009`        | `speedtest`                                                                       | done                                         |
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                         |
 | `2011`        | Every `*-socket-proxy` (all hosts)                                                | done                                         |
@@ -158,6 +158,15 @@ Rules:
   Dozzle agent is the one exception, relying on the cloud security list and the agent's mutual TLS instead
   (accepted risk 8 in `.claude/SECURITY_TODO.md`).
 - Services that don't need to be reached from outside their own network use `expose:` instead of `ports:`.
+- **Host networking is for `lancensus` only** (`compose/lancensus.yml`): its ARP scans need SER's LAN interface. Its
+  networks are the only ones with fixed subnets (`172.16.82.0/29` and `172.16.82.8/29`, outside Docker's default
+  pools), so it can reach them by address. It listens on the `lancensus` bridge's gateway, which Traefik joins, so the
+  UI isn't on SER's LAN address, and its database has a fixed address on `lancensus-internal`, so it needs no published port.
+  Traefik routes to it with a `loadbalancer.server.url` label, as the Docker provider has no container address for a
+  host-network container (checked on Traefik v3.8.2). Any container on SER can still reach the UI (as any host port),
+  and so can a LAN device that routes `172.16.82.0/29` through SER (Linux accepts packets for any of the host's
+  addresses on any interface; seen from another bridge by the LANCensus session, 2026-12-27), so this only suits an app
+  with a login of its own. Copy the pattern if another app ever needs the host's network.
 
 ## Docker socket access
 
@@ -216,8 +225,8 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 `read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), every socket proxy, Speedtest
 Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
-its backup and poster-cache volumes), the whole Authelia stack, the whole Linkwarden stack (`linkwarden` only writes its
-data volume and `/tmp`), and every `*-db`/`*-cache` service (PostgreSQL and Valkey only write
+its backup and poster-cache volumes), the whole Authelia stack, the whole LANCensus stack (`lancensus` writes no files
+at all), the whole Linkwarden stack (`linkwarden` only writes its data volume and `/tmp`), and every `*-db`/`*-cache` service (PostgreSQL and Valkey only write
 their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on `/var/run/postgresql` for its
 socket and lock file, with `uid=`/`gid=` set to its `user:` (as `romm-db`). A `read_only` service takes its secrets as `file:` sources only (`secrets-and-env.md`).
 

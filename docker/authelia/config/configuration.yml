@@ -461,6 +461,16 @@ identity_providers:
           - policy: 'one_factor'
             subject:
               - [ "group:speedtest_admins" ]
+      # 'lancensus_admins' matches first: admins can port-scan the LAN and send Wake-on-LAN, users only see the inventory
+      lancensus:
+        default_policy: 'deny'
+        rules:
+          - policy: 'two_factor'
+            subject:
+              - [ "group:lancensus_admins" ]
+          - policy: 'one_factor'
+            subject:
+              - [ "group:lancensus_users" ]
       tracearr:
         default_policy: 'deny'
         rules:
@@ -943,3 +953,27 @@ identity_providers:
         access_token_signed_response_alg: 'none'
         userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_post'
+      # https://github.com/zodac/LANCensus#openid-connect - LANCensus (Go's oauth2) sends the secret with basic auth and
+      # always uses PKCE (S256). It reads the groups from userinfo, so it needs no claims policy. Its client ID is in
+      # compose/lancensus.yml, and the secret is env/secrets/lancensus_oidc_client_secret on SER
+      - client_name: 'LANCensus OIDC'
+        client_id: '4ND7hPBzi6FP7j5JFFhWn1vJ1mqLCjbziMKt6idw'
+        client_secret: '$pbkdf2-sha512$310000$sm/HJt4WjLa3yuLawhCGmg$uBVzMwezEUq8osFj5tiURDXpp0cChi8FJgeM3UfjDRsh/ZRvVyCy9MaYJtXxWfgxt0gYI/5hOrOOtZS0zq.S4Q'
+        authorization_policy: 'lancensus'
+        public: 'false'
+        require_pkce: 'true'
+        pkce_challenge_method: 'S256'
+        grant_types:
+          - 'authorization_code'
+        redirect_uris:
+          - 'https://lancensus.{{ env "DOMAIN_NAME" }}/auth/callback'
+        response_types:
+          - 'code'
+        scopes:
+          - 'email'
+          - 'groups'
+          - 'openid'
+          - 'profile'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'

@@ -41,7 +41,10 @@ SELECTED_HOSTS=()
 SELECTED_GROUPS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -y | --yes) ASSUME_YES=true ;;
+    -y | --yes)
+      # shellcheck disable=SC2034  # Read by confirm() in lib.sh, which shellcheck sees only with -x
+      ASSUME_YES=true
+      ;;
     -n | --dry-run) DRY_RUN=true ;;
     --host) [[ $# -ge 2 ]] || usage; SELECTED_HOSTS+=("$2"); shift ;;  # Checked once the names are loaded
     --group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;

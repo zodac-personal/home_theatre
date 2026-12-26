@@ -61,7 +61,10 @@ while [[ $# -gt 0 ]]; do
     --no-env) ENV=false ;;
     --with-shared-env) SHARED_ENV=true ;;
     --no-start) START_AFTER=false ;;
-    -y | --yes) ASSUME_YES=true ;;
+    -y | --yes)
+      # shellcheck disable=SC2034  # Read by confirm() in lib.sh, which shellcheck sees only with -x
+      ASSUME_YES=true
+      ;;
     -h | --help) usage 0 ;;
     -*) error "Unknown option '$1'"; usage ;;
     *) ARGS+=("$1") ;;

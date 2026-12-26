@@ -66,13 +66,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   app's header (tested on Traefik v3.8.2). Checked on Main: a saved webpage opened in a new tab has its scripts blocked
   as sandboxed.
 
-- [ ] **15. LLDAP is reachable from the LAN for Emby's logins (reopened 2026-12-26).** Emby's LDAP plugin (Main) logs
-  its users in against LLDAP on `6360`, so don't remove that port while Emby uses LDAP (removing `3890` on 2026-12-18
-  locked them all out). Since 2026-12-26 it uses LDAPS, pinned to the certificate's thumbprint, and binds as `emby`, a
-  dedicated account in `lldap_strict_readonly`; plaintext `3890` is no longer published. Still to do:
-  - [ ] Change LLDAP's `admin` password, as Emby stored it and it crossed the LAN in plaintext.
-  - [ ] Owner to accept what's left: LLDAP has no lockout, so the LAN can guess passwords on `6360` (as on `17170`).
-
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over
@@ -114,6 +107,14 @@ Decided by the owner; revisit only if the stated condition changes.
   router and using the LAN address `${REVERSE_PROXY_HOST_IP}:17170`. Its login is limited only by the shared
   `rate-limit` (100 requests a second per IP); a stricter limit on its login and reset endpoints was offered and declined
   (2026-12-18).
+- **15. LLDAP's LDAPS port is published on the LAN (2026-12-18; accepted 2026-12-26).** Emby's LDAP plugin (Main) logs
+  its users in against LLDAP on `${REVERSE_PROXY_HOST_IP}:6360`. LLDAP has no lockout and Authelia's `regulation` doesn't
+  apply, so anyone on the LAN can guess passwords against it; the owner accepts it as the same risk as `17170` (#2).
+  Don't remove the port while Emby uses LDAP: removing `3890` on 2026-12-18 locked out every Emby user but the local
+  admin. Already limited: LDAPS only, pinned in Emby to the certificate's thumbprint, and Emby binds as `emby`, a
+  read-only account (`lldap_strict_readonly`), no longer as LLDAP's `admin`, whose password was changed. An Emby backup
+  from before 2026-12-26 brings back the old plugin settings (`3890`, `admin`), so re-enter them after restoring one.
+  Revisit if LLDAP gains a lockout, or Emby stops using LDAP.
 - **11. LLDAP's DB password stays an environment variable (2026-12-19).** It's inside `LLDAP_DATABASE_URL` and in
   `lldap-db`'s `POSTGRES_PASSWORD`, so `docker inspect` shows it. The rest of the identity stack's secrets arrive as files
   (`.claude/reference/secrets-and-env.md`), but this one can't without a cost. LLDAP only takes the database as one

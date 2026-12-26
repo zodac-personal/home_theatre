@@ -79,10 +79,9 @@ services:
       - lldap
       - lldap-internal
     # 6360 (LDAPS) is for Emby on Main: its LDAP plugin logs users in against LLDAP directly, so without it only Emby's
-    # local-password users can log in. It uses SER's LAN IP, so it doesn't depend on Traefik. Password guessing from the LAN
-    # is still possible (.claude/SECURITY_TODO.md, item 15). Authelia uses 3890 (plaintext, so
-    # deliberately not published) over the lldap network instead.
-    # 17170 is the web UI's LAN fallback (.claude/SECURITY_TODO.md, accepted risk 2)
+    # local-password users can log in. It uses SER's LAN IP, so it doesn't depend on Traefik. Authelia uses 3890 over the
+    # lldap network instead: it's plaintext, so deliberately not published. 17170 is the web UI's LAN fallback. The LAN can
+    # guess passwords on both published ports (.claude/SECURITY_TODO.md, accepted risks 2 and 15)
     ports:
       - "${REVERSE_PROXY_HOST_IP}:6360:6360"
       - "${REVERSE_PROXY_HOST_IP}:17170:17170"

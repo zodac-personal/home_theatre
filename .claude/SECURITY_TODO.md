@@ -67,12 +67,10 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   as sandboxed.
 
 - [ ] **15. LLDAP is reachable from the LAN for Emby's logins (reopened 2026-12-26).** Emby's LDAP plugin (Main) logs
-  its users in against LLDAP. Removing the port on 2026-12-18 locked them all out, so don't remove it while Emby uses
-  LDAP. Still to do, in this order:
-  - [ ] Deploy LDAPS (`6360`) and switch the plugin to it, pinned to the certificate's thumbprint and bound as `emby`, a
-    dedicated account in `lldap_strict_readonly` (it was LLDAP's `admin`: a compromised Emby could take every identity).
+  its users in against LLDAP on `6360`, so don't remove that port while Emby uses LDAP (removing `3890` on 2026-12-18
+  locked them all out). Since 2026-12-26 it uses LDAPS, pinned to the certificate's thumbprint, and binds as `emby`, a
+  dedicated account in `lldap_strict_readonly`; plaintext `3890` is no longer published. Still to do:
   - [ ] Change LLDAP's `admin` password, as Emby stored it and it crossed the LAN in plaintext.
-  - [ ] Remove the plaintext `3890` from `compose/lldap.yml`.
   - [ ] Owner to accept what's left: LLDAP has no lockout, so the LAN can guess passwords on `6360` (as on `17170`).
 
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no

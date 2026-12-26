@@ -80,10 +80,10 @@ services:
       - lldap-internal
     # 6360 (LDAPS) is for Emby on Main: its LDAP plugin logs users in against LLDAP directly, so without it only Emby's
     # local-password users can log in. It uses SER's LAN IP, so it doesn't depend on Traefik. Password guessing from the LAN
-    # is still possible (.claude/SECURITY_TODO.md, item 15). Authelia uses 3890 over the lldap network instead.
+    # is still possible (.claude/SECURITY_TODO.md, item 15). Authelia uses 3890 (plaintext, so
+    # deliberately not published) over the lldap network instead.
     # 17170 is the web UI's LAN fallback (.claude/SECURITY_TODO.md, accepted risk 2)
     ports:
-      - "${REVERSE_PROXY_HOST_IP}:3890:3890"  # Temporary (plaintext): remove once Emby is confirmed working on 6360
       - "${REVERSE_PROXY_HOST_IP}:6360:6360"
       - "${REVERSE_PROXY_HOST_IP}:17170:17170"
     read_only: true  # State lives in lldap-db; only writes are /data (config copy on first boot) and /tmp
@@ -104,8 +104,9 @@ services:
     #   Secrets, one value per file (the .template beside each shows the format), whenever one is created or changed:
     #     for s in admin_password jwt_secret key_seed; do sudo chown 2002:2002 "env/secrets/lldap_${s}"; sudo chmod 400 "env/secrets/lldap_${s}"; done
     #   LDAPS certificate, before the first start (valid 10 years). After replacing it, recreate lldap and put the new
-    #   thumbprint in Emby's LDAP plugin, or every LDAP user is locked out of Emby:
-    #     sudo openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 3650 -subj "/CN=lldap" -addext "subjectAltName=DNS:lldap" -keyout env/secrets/lldap_ldaps.key -out env/secrets/lldap_ldaps.crt
+    #   thumbprint in Emby's LDAP plugin, or every LDAP user is locked out of Emby. It must include SER's LAN IP, which
+    #   Emby connects to: on a name mismatch as well as a self-signed certificate, the plugin never checks the thumbprint:
+    #     sudo openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 3650 -subj "/CN=lldap" -addext "subjectAltName=DNS:lldap,IP:<ser-ip>" -keyout env/secrets/lldap_ldaps.key -out env/secrets/lldap_ldaps.crt
     #     sudo chown 2002:2002 env/secrets/lldap_ldaps.key env/secrets/lldap_ldaps.crt
     #     sudo chmod 400 env/secrets/lldap_ldaps.key env/secrets/lldap_ldaps.crt
     #     sudo openssl x509 -in env/secrets/lldap_ldaps.crt -noout -fingerprint -sha1 | cut -d= -f2 | tr -d :

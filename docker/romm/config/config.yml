@@ -107,8 +107,9 @@ scan:
     - "title_screen"
     - "marquee"
   # Auto-export gamelist.xml (ES-DE/Batocera/RetroBat) after each scan
+  # Off: it can only write into the ROM library, which is mounted read-only (compose/romm.yml)
   gamelist:
-    export: true
+    export: false
 
 # Emulator streaming: https://docs.romm.app/latest/using/emulator-streaming/
 # Each entry is one webstation container (compose/romm.yml); a container streams one session at a time.

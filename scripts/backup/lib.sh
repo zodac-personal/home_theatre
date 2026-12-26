@@ -176,19 +176,22 @@ require_root() {
   exec sudo -- "$(readlink -f -- "$0")" "$@"
 }
 
-readonly LOG_KEEP=30  # Newest logs kept in BACKUP_STAGING_DIR/logs
+readonly LOG_KEEP=30  # Newest logs kept in the log directory
 LOG_FILE=""
 LOG_PID=""
 
-# 'start_log <name>': from here on, everything the script prints also goes to BACKUP_STAGING_DIR/logs/<name>_<time>.log
-# (without colours), and the console shows it as before. tee and sed ignore Ctrl-C, and the script and both of them
-# ignore the terminal closing, so whatever happens next (starting what was stopped) is still done and logged.
+# 'start_log <name>': from here on, everything the script prints also goes to <log dir>/<name>_<time>.log (without
+# colours), and the console shows it as before. The log directory is BACKUP_LOG_DIR, or backup_logs/ in this checkout
+# (gitignored), and belongs to the user who ran sudo: the logs hold paths, names and timings, never a secret's value.
+# tee and sed ignore Ctrl-C, and the script and both of them ignore the terminal closing, so whatever happens next
+# (starting what was stopped) is still done and logged.
 start_log() {
-  local dir="${BACKUP_STAGING_DIR}/logs"
+  local dir="${BACKUP_LOG_DIR:-${REPO_ROOT}/backup_logs}"
   mkdir -p "${dir}"
   chmod 700 "${dir}"
   LOG_FILE="${dir}/$1_$(date +%Y%m%d_%H%M%S).log"
   (umask 077 && : >"${LOG_FILE}")
+  if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != root ]]; then chown "${SUDO_USER}:" "${dir}" "${LOG_FILE}"; fi
   trap '' HUP
   exec > >(
     trap '' INT HUP

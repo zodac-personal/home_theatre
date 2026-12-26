@@ -150,7 +150,8 @@ Setup, once, on Main (`sudo apt install restic jq rsync`):
 3. Check it with a dry run, which stops nothing: `scripts/backup/backup.sh --dry-run`.
 
 Both scripts run themselves with `sudo` (root is needed to read every container's files), and keep a log of each run in
-`BACKUP_STAGING_DIR/logs/` (the newest 30, readable by root only). The console shows the same output as it happens.
+`backup_logs/` in the checkout (gitignored; the newest 30, readable only by you). The console shows the same output as it
+happens.
 Closing the terminal doesn't stop a run: it carries on to the end, and the log has the rest.
 
 ```bash

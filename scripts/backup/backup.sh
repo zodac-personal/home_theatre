@@ -4,7 +4,7 @@
 #
 #   scripts/backup/backup.sh [options]
 #
-# It runs itself with sudo, and keeps a log of each run in BACKUP_STAGING_DIR/logs/ (root only). Closing the terminal
+# It runs itself with sudo, and keeps a log of each run in backup_logs/. Closing the terminal
 # doesn't stop it.
 #
 # Each group (one compose/<group>.yml: its services, storage, databases and env files) is stopped only while it is

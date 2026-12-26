@@ -5,7 +5,7 @@
 #   scripts/backup/restore.sh --list [--host <host>] [--group <group>]
 #   scripts/backup/restore.sh [options] <host> <group> [<service>...]
 #
-# It runs itself with sudo, and keeps a log of each restore in BACKUP_STAGING_DIR/logs/ (root only).
+# It runs itself with sudo, and keeps a log of each restore in backup_logs/.
 #
 # e.g. 'restore.sh main tandoor' (Tandoor's files and database), 'restore.sh main servarr sonarr' (only Sonarr's
 # storage), 'restore.sh ser config' (all of SER's env files, secrets and certificates). Nothing is deleted: files it

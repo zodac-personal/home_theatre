@@ -28,6 +28,13 @@ Keep the first line short (aim for 72 characters or fewer), with the usual `[Are
 `[Authelia] Requiring 2FA on admin dashboards`. The full description (what changed, how it was tested, host setup)
 goes in the body, after a blank line. Older commits put everything in one long first line: don't copy that style.
 
+## Upstream issue and PR drafts
+
+Write every draft of an issue, pull request or comment for another project as a Markdown file in `drafts/` (gitignored),
+named `<project>-<topic>.md`, for the owner to post: never post it yourself, and don't leave it only in the chat. Start
+with the link to post it at, follow the project's own issue template, check its policy on AI-written contributions, and
+search for an existing report first. It will be public, so the no-personal-information rule applies here too.
+
 ## Adding, removing or substantially changing a service
 
 Review the backup and restore scripts (`scripts/backup/`) in the same piece of work, and tell the owner what it means

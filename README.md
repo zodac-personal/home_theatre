@@ -121,9 +121,19 @@ once lldap#1557 ships; the avatars would be readable without a login. Linkwarden
 
 TODO: Move all this info into the service-level documentation instead of making it common
 TODO: Add description of how we use bind mounts rather than volumes (except for where required), and why
-TODO: Add an off-site copy of the restic repository (Backblaze B2, S3 or S3 Glacier): restic can
-[copy](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#copying-snapshots-between-repositories) snapshots
-to a second repository
+TODO: Add an off-site copy of the restic repository, plus some other files (1-2 TB at most). On hold (2026-12-27), after comparing
+providers for an emergency copy, where cost matters more than speed. Check the prices again before starting:
+
+- **Leading option: AWS S3 Glacier Deep Archive, US West (Oregon)**: about US$1 per TB a month, but a full restore costs about
+  US$85 per TB (mostly download fees) and takes up to 48 hours to start, and files are billed for at least 180 days, so
+  prune rarely. restic's [cold storage support](https://restic.readthedocs.io/en/stable/faq.html) is early alpha; the
+  fallback is to thaw and download the whole repository, then use restic normally
+- **Simpler option: Hetzner Storage Box**: €3.20 a month for 1 TB or €10.90 for 5 TB, over SFTP, with free restores
+- Dearer: Backblaze B2 (US$6.95 per TB a month), IDrive e2 (US$6) and Wasabi (US$7.99), the last two with a 1 TB minimum
+- Either way: [copy](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#copying-snapshots-between-repositories)
+  the snapshots to a second repository created with `--copy-chunker-params`, back the other files up straight to it (so they
+  take no NAS space), and test a restore before relying on it
+
 TODO: Add an [export script](#full-backups) for each other app with a backup or export in its API (e.g. the *arr apps'
 **Backup Now**). LANCensus has one
 TODO: Add `scripts/backup/exports/diurnal.sh` once a Diurnal release has per-user API keys (requested upstream, as

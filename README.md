@@ -153,12 +153,11 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   `compose/<name>.yml` on its host any more (a removed, renamed or moved service) keeps all its snapshots, so it can
   still be restored. Nothing in the scripts deletes them; that is only ever done by hand.
 - **Added, removed or changed services** need no change to the scripts, as long as their storage is in `storage/` and
-  their database is a `*-db` service. Each run starts by flagging (at the start and again at the end) what the
-  scripts know by name that a compose file no longer has: a container group with snapshots but no `compose/<name>.yml`
-  on that host (a removed, renamed or moved service, whose snapshots are all kept), and `EMBY_GROUP`/`EMBY_EXCLUDES` in
-  `lib.sh`. Containers
-  outside the compose files are never flagged. A new service's monitor also has to be added to the Uptime Kuma
-  maintenance windows by hand.
+  their database is a `*-db` service. A run of whole hosts (a full run, or `--host`, but not `--container-group`) flags,
+  at the start and again at the end, what the scripts know by name that a compose file no longer has: a container group
+  with snapshots but no `compose/<name>.yml` on that host (a removed, renamed or moved service, whose snapshots are all
+  kept), and `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`. Containers outside the compose files are never flagged.
+  A new service's monitor also has to be added to the Uptime Kuma maintenance windows by hand.
 
 Setup, once, on Main (`sudo apt install restic jq rsync`):
 

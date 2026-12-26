@@ -320,19 +320,23 @@ for host in "${HOSTS[@]}"; do
 done
 echo "Repository: ${RESTIC_REPOSITORY}" >&2
 
-# What the scripts know by name that a compose file no longer has (see check_drift): flagged, never a reason to stop
+# What the scripts know by name that a compose file no longer has (see check_drift): flagged, never a reason to stop.
+# Only in a run of whole hosts (a full run, or --host): a --container-group run backs up only what it names, so
+# another container group's leftovers are noise there.
 REVIEW=()
-step "Checking the scripts and snapshots against the compose files"
-for host in "${HOSTS[@]}"; do
-  mapfile -t -O "${#REVIEW[@]}" REVIEW < <(check_drift "${host}" "${RUN_DIR}/${host}.json")
-done
 show_review() {
   local line
   for line in "${REVIEW[@]}"; do
     if [[ "${line}" == "  "* ]]; then echo "${line}" >&2; else warn "${line}"; fi
   done
 }
-if [[ ${#REVIEW[@]} -eq 0 ]]; then log "Nothing to review"; else show_review; fi
+if [[ ${#SELECTED_GROUPS[@]} -eq 0 ]]; then
+  step "Checking the scripts and snapshots against the compose files"
+  for host in "${HOSTS[@]}"; do
+    mapfile -t -O "${#REVIEW[@]}" REVIEW < <(check_drift "${host}" "${RUN_DIR}/${host}.json")
+  done
+  if [[ ${#REVIEW[@]} -eq 0 ]]; then log "Nothing to review"; else show_review; fi
+fi
 
 if kuma_enabled; then
   emby_window=""

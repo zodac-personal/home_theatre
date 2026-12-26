@@ -35,7 +35,8 @@ for their backups, even when no script changes. The scripts build each group's p
 config, so most changes need no edit, but check:
 
 - **Removed, renamed or moved between hosts:** all its snapshots stay in the restic repository, as `backup.sh` applies
-  retention only to groups still in a compose file, and `backup.sh` flags the group at the start and end of each run.
+  retention only to groups still in a compose file, and `backup.sh` flags the group at the start and end of each run of
+  whole hosts (not with `--container-group`).
   The owner keeps them on purpose, to be able to roll back: never forget, prune away or otherwise delete an obsolete
   group's snapshots, and don't suggest it.
 - **Names the scripts hard-code:** `EMBY_GROUP` and `EMBY_EXCLUDES` in `scripts/backup/lib.sh` (also flagged by

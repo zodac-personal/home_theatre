@@ -110,8 +110,14 @@ confirm() {
 
 # 'elapsed <start epoch seconds>' -> '1h02m03s'
 elapsed() { duration $(($(date +%s) - $1)); }
-# 'duration <seconds>': e.g. 0h04m09s
-duration() { printf '%dh%02dm%02ds' $(($1 / 3600)) $(($1 % 3600 / 60)) $(($1 % 60)); }
+# 'duration <seconds>': e.g. 4m09s, or 1h04m09s from an hour
+duration() {
+  if (($1 >= 3600)); then
+    printf '%dh%02dm%02ds' $(($1 / 3600)) $(($1 % 3600 / 60)) $(($1 % 60))
+  else
+    printf '%dm%02ds' $(($1 / 60)) $(($1 % 60))
+  fi
+}
 
 # --- Config ------------------------------------------------------------------------------------------------------
 

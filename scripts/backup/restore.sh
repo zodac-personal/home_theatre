@@ -82,7 +82,7 @@ if [[ "${LIST}" == true ]]; then
     LIST_HOST="$(resolve_host "${LIST_HOST}")" || exit 1
     filter+=(--host "${LIST_HOST}")
   fi
-  restic snapshots --compact "${filter[@]}" --group-by host,tags
+  restic snapshots --json "${filter[@]}" | print_snapshots
   exit 0
 fi
 

@@ -581,6 +581,43 @@ latest_snapshot() {
   restic snapshots --json --host "$1" --tag "${RESTIC_TAG},group=$2" --latest 1 | jq -r 'max_by(.time) | .id // empty'
 }
 
+# 'print_snapshots': 'restic snapshots --json' (on stdin) as a table per group, under each host by display name. Restic's
+# own table repeats the host and tags for every group. The size is restic's: everything in the snapshot, before
+# compression and deduplication ('-' if it was taken by a restic too old to record it).
+print_snapshots() {
+  local json host first=true bold="" reset=""
+  if [[ -t 1 ]]; then bold="${C_BOLD}" reset="${C_RESET}"; fi
+  json="$(cat)"
+  if [[ "$(jq 'length' <<<"${json}")" -eq 0 ]]; then
+    echo "No snapshots"
+    return 0
+  fi
+  while IFS=$'\t' read -r _ host; do
+    if [[ "${first}" == true ]]; then first=false; else printf '\n\n'; fi
+    printf '%s== %s%s\n' "${bold}" "$(host_label "${host}")" "${reset}"
+    jq -r --arg host "${host}" --arg bold "${bold}" --arg reset "${reset}" '
+      def pad($n): . + (" " * ([$n - length, 0] | max));
+      def lpad($n): (" " * ([$n - length, 0] | max)) + .;
+      def fixed: (. * 100 | round | tostring | lpad(3) | gsub(" "; "0")) | .[:-2] + "." + .[-2:];
+      def size:
+        if . == null then "-" elif . < 1024 then "\(.) B" elif . < 1048576 then "\(. / 1024 | fixed) KiB"
+        elif . < 1073741824 then "\(. / 1048576 | fixed) MiB" else "\(. / 1073741824 | fixed) GiB" end;
+      ("-" * 43) as $line
+      | map(select(.hostname == $host)
+          | . + {group: ([(.tags // [])[] | select(startswith("group="))][0] // "group=(no group)" | .[6:])})
+      | group_by(.group)[]
+      | sort_by(.time)
+      | "\n\($bold)\(.[0].group) snapshots\($reset)",
+        ("ID" | pad(10)) + ("Time" | pad(21)) + ("Size" | lpad(12)),
+        $line,
+        (.[] | (.short_id | pad(10)) + (.time[:19] | sub("T"; " ") | pad(21)) + (.summary.total_bytes_processed | size | lpad(12))),
+        $line,
+        "\(length) snapshot\(if length == 1 then "" else "s" end)"
+    ' <<<"${json}"
+  done < <(jq -r '[.[].hostname] | unique[]' <<<"${json}" |
+    while read -r host; do printf '%s\t%s\n' "$(host_name "${host}")" "${host}"; done | sort -f)
+}
+
 # --- rsync between a host's checkout and a local copy --------------------------------------------------------------
 
 # 'write_rsync_filter <file> <group> <dirs-only file> <paths...>': rules that copy only the given paths (and the

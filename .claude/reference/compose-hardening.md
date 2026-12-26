@@ -66,10 +66,9 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
 ## Container user IDs
 
 Owner decision (2026-11-20): every app gets its **own** UID, the **same on every host**, hard-coded in its
-compose file (not an env file), with no host account behind it. This replaces the shared `PUID_NON_ROOT`, which is
-the host login user on Main/SER — so any container escape landed as an account with sudo/docker access, and
-every app could read every other app's files. Migration is tracked in `.claude/SECURITY_TODO.md`
-("Per-app container UIDs").
+compose file (not an env file), with no host account behind it. Never share the host login
+user's ID (`1000` on Main/SER) between apps, as they once did: any container escape landed as an account with
+sudo/docker access, and every app could read every other app's files.
 
 Rules:
 

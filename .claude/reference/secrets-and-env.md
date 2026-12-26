@@ -114,14 +114,12 @@ in this repo address that for the cases that matter most:
 
 ## User/group IDs
 
-Container IDs are moving to one hard-coded UID per app (same on every host) — see "Container user IDs" in
-`compose-hardening.md` for the convention and ID list. Until each service migrates:
+Each app has its own hard-coded UID (same on every host), not an env variable — see "Container user IDs" in
+`compose-hardening.md` for the convention and ID list. The exceptions:
 
 - `PUID_ROOT` / `PGID_ROOT` (`0:0`) — only for containers that genuinely need root (document why in a
   comment next to the `user:` line). Docker API access is not a reason: use a socket proxy ("Docker socket access" in
   `compose-hardening.md`).
-- `PUID_NON_ROOT` / `PGID_NON_ROOT` (`1000:1000`) — legacy shared ID (the host login user on Main/SER); removed
-  from `env/base.env.template` once no service uses it. Don't use it for new services.
 - Oracle has no ID variables; its services already use hard-coded IDs.
 
 ## Directory mount variables

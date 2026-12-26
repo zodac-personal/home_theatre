@@ -39,33 +39,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
 
 ## Medium / best practice
 
-- [ ] **Per-app container UIDs (owner decision 2026-11-20).** Most services share `PUID_NON_ROOT` — the host login
-  user on Main/SER — so an escape lands as a sudo/docker-capable account and every app can read every other app's
-  data. Migrate each service to its own ID per "Container user IDs" in `.claude/reference/compose-hardening.md`
-  (convention + allocation table). Per service: stop it, re-own its `storage/` dirs, set the hard-coded `user:`,
-  drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
-  commands written above its `user:` line. Phases 1–4 are done and rolled out (Emby last, on 2026-12-25; Linkwarden's
-  rollout done 2026-12-26). Remaining:
-  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs now that nothing
-    uses them (Jellystat, the last user, was removed on 2026-12-26).
-
-- [x] **Linkwarden runs as root: done, rolled out on Main (2026-12-26).** `compose/linkwarden.yml` now runs v2.18.0
-  as `2103` (non-root is supported upstream since v2.16.1; "root needed for Playwright" was never tested, and its
-  Chromium archives fine as `2103` with all capabilities dropped), with 2 GB / 1.5 CPUs instead of 1 GB / 0.75.
-  Running as root with `cap_drop: ALL` had in fact broken archiving: root without `CAP_DAC_OVERRIDE` couldn't write to
-  the UID-1000 storage folders, and Linkwarden still marked each link's files as saved. Linkwarden stays: in a
-  comparison with Karakeep, ArchiveBox, Readeck and others it matched or beat Karakeep once given the resources
-  (rationale above its service).
-
-- [x] **Linkwarden's saved webpages lost their `sandbox` policy: done, rolled out on Main (2026-12-26).** A saved
-  webpage is another site's HTML served on `bookmark.<domain>`, where the login cookie lives. Linkwarden sends
-  `Content-Security-Policy: sandbox` with it, but `secure-headers@file` replaced that header, so a saved page opened
-  outside Linkwarden's viewer (a new tab, a direct link) could run as Linkwarden (stored XSS). Linkwarden's viewer frame
-  is sandboxed anyway, and saved pages have their scripts removed, so the gap was mainly uploaded HTML files. The
-  `linkwarden-archives` router serves `/api/v1/archives/` through `no-forward-auth-app-policy@file`, which keeps the
-  app's header (tested on Traefik v3.8.2). Checked on Main: a saved webpage opened in a new tab has its scripts blocked
-  as sandboxed.
-
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over

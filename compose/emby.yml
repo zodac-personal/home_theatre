@@ -87,7 +87,7 @@ services:
     # plain `user:` fails there (checked on 4.11.0.27). EmbyServer itself then runs as 2211 with no effective caps. The
     # NAS needs no setup for this ID: it grants only the DSM group 'media' (GIDLIST above), never this UID.
     # Host setup, from the repo root on Main:
-    #   One-off, with emby stopped (it ran as PUID_NON_ROOT); keep a full copy of storage/emby until Emby is confirmed fine:
+    #   One-off, with emby stopped (it ran as 1000); keep a full copy of storage/emby until Emby is confirmed fine:
     #     docker compose stop emby
     #     sudo chown -R 2211:2211 storage/emby
     #     docker compose up -d emby

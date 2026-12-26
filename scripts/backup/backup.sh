@@ -27,7 +27,8 @@ Usage: $(basename "$0") [options]
   --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
   --group <group>      Only this group: a compose/<group>.yml name, '${CONFIG_GROUP}' or '${EXTRAS_GROUP}' (repeatable)
   --no-maintenance     Don't start an Uptime Kuma maintenance window
-  --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and group)
+  --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and group, and
+                       never to a group no longer in a compose file)
   -h, --help           Show this help
 EOF
   exit "${1:-1}"
@@ -386,7 +387,17 @@ RETENTION_SECONDS=""
 if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; then
   retention_start="$(date +%s)"
   step "Retention: ${BACKUP_RETENTION[*]}"
-  restic forget --tag "${RESTIC_TAG}" --group-by host,tags --prune "${BACKUP_RETENTION[@]}"
+  # Only the groups this run backed up (each host's compose groups, config, extras): a group no longer in a compose file
+  # (a removed, renamed or moved service) is never passed to forget, so all its snapshots are kept, whatever
+  # BACKUP_RETENTION says. One forget per host, as a group name may be current on one host and obsolete on another.
+  for host in "${HOSTS[@]}"; do
+    tags=()
+    for group in ${HOST_GROUPS[${host}]}; do tags+=(--tag "${RESTIC_TAG},group=${group}"); done
+    [[ ${#tags[@]} -gt 0 ]] || continue
+    log "$(host_name "${host}"): ${HOST_GROUPS[${host}]}"
+    restic forget --host "${host}" "${tags[@]}" --group-by host,tags "${BACKUP_RETENTION[@]}"
+  done
+  restic prune
   restic check
   RETENTION_SECONDS=$(($(date +%s) - retention_start))
 fi

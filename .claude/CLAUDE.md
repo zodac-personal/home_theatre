@@ -34,9 +34,10 @@ Review the backup and restore scripts (`scripts/backup/`) in the same piece of w
 for their backups, even when no script changes. The scripts build each group's plan from the host's resolved compose
 config, so most changes need no edit, but check:
 
-- **Removed, renamed or moved between hosts:** its old snapshots stay in the restic repository, and retention keeps the
-  last ones of every group for ever. `backup.sh` flags such a group at the start and end of each run (with the
-  `restic forget` command to run once the owner no longer needs them): say so, don't forget them yourself.
+- **Removed, renamed or moved between hosts:** all its snapshots stay in the restic repository, as `backup.sh` applies
+  retention only to groups still in a compose file, and `backup.sh` flags the group at the start and end of each run.
+  The owner keeps them on purpose, to be able to roll back: never forget, prune away or otherwise delete an obsolete
+  group's snapshots, and don't suggest it.
 - **Names the scripts hard-code:** `EMBY_GROUP` and `EMBY_EXCLUDES` in `scripts/backup/lib.sh` (also flagged by
   `backup.sh`), the README "No Backups" list, and the Uptime Kuma maintenance windows (`env/backup.env.template`): those
   list monitors by hand in Uptime Kuma, so a new service's monitor must be added to them by the owner.

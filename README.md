@@ -146,13 +146,15 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Uptime Kuma:** a maintenance window covering every monitor is on while it runs. With a second, Emby-only window,
   the first one ends once everything else is back up. Both are made once in Uptime Kuma (strategy *Active/Inactive
   Manually*) and found by title, through AutoKuma's [`kuma` CLI](https://github.com/BigBoot/AutoKuma).
-- **Retention:** after a full run (every host and group), `restic forget --prune` applies `BACKUP_RETENTION` to each
-  host and group, then `restic check` runs.
+- **Retention:** after a full run (every host and group), `restic forget` applies `BACKUP_RETENTION` to each host and
+  group, then `restic prune` and `restic check` run. Only to the groups in the compose files: a group with no
+  `compose/<group>.yml` on its host any more (a removed, renamed or moved service) keeps all its snapshots, so it can
+  still be restored. Nothing in the scripts deletes them; that is only ever done by hand.
 - **Added, removed or changed services** need no change to the scripts, as long as their storage is in `storage/` and
   their database is a `*-db` service. Each run starts by flagging (at the start and again at the end) what the
   scripts know by name that a compose file no longer has: a group with snapshots but no `compose/<group>.yml` on that
-  host (a removed, renamed or moved service, whose last snapshots retention keeps for ever: it prints the
-  `restic forget` command for when they're no longer needed), and `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`. Containers
+  host (a removed, renamed or moved service, whose snapshots are all kept), and `EMBY_GROUP`/`EMBY_EXCLUDES` in
+  `lib.sh`. Containers
   outside the compose files are never flagged. A new service's monitor also has to be added to the Uptime Kuma
   maintenance windows by hand.
 

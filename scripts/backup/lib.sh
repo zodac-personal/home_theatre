@@ -500,8 +500,8 @@ plan_paths() {
 
 # --- Drift: what the scripts know by name, against the compose files -------------------------------------------------
 # A plan comes from the compose files, so an added or removed service needs no change to these scripts, except for what
-# they know by name: the groups the repository has snapshots of (BACKUP_RETENTION keeps the last snapshots of each
-# group for ever, so a removed group's stay until forgotten by hand), and EMBY_GROUP/EMBY_EXCLUDES above. check_drift
+# they know by name: the groups the repository has snapshots of (a group no longer in a compose file keeps all its
+# snapshots, as backup.sh applies BACKUP_RETENTION only to current groups), and EMBY_GROUP/EMBY_EXCLUDES above. check_drift
 # flags any of those that a host's compose file no longer has. Only that way round: the hosts run other containers
 # outside the compose files, which are none of the backup's business.
 
@@ -532,9 +532,8 @@ check_drift() {
     [[ -n "${group}" && "${group}" != "${CONFIG_GROUP}" && "${group}" != "${EXTRAS_GROUP}" ]] || continue
     if jq -e --arg g "${group}" '.groups | has($g)' "${plan}" >/dev/null; then continue; fi
     echo "The repository has snapshots of ${host}/${group}, which ${file} no longer has (removed, renamed or moved?)"
-    echo "  Retention keeps its last ones for ever. List them: scripts/backup/restore.sh --list --host ${host} --group ${group}"
-    echo "  Once they're not needed: sudo restic -r '${RESTIC_REPOSITORY}' --password-file '${RESTIC_PASSWORD_FILE}' \\"
-    echo "    forget --host ${host} --tag '${RESTIC_TAG},group=${group}' --prune"
+    echo "  They are all kept: retention never touches a group no longer in a compose file. To restore one:"
+    echo "  scripts/backup/restore.sh --list --host ${host} --group ${group}"
   done <<<"${groups}"
 }
 

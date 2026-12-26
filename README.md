@@ -82,7 +82,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Dispatcharr                | Main       | Forward-auth, basic auth | 2FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](#dispatcharr)                                      |
 | Diurnal                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
 | Dozzle                     | SER        | OIDC                     | 2FA                   |                                                                                                         |
-| Emby                       | Main       | None                     | -                     | Its own login only                                                                                      |
+| Emby                       | Main       | None                     | -                     | Its own login only, checked against LLDAP by its LDAP plugin (LDAPS, SER `6360`)                        |
 | FileBrowser                | Main       | OIDC                     | Admins 2FA, users 1FA | Public shares don't go through Authelia                                                                 |
 | Grafana                    | SER        | OIDC                     | 2FA                   |                                                                                                         |
 | Homarr                     | SER        | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |

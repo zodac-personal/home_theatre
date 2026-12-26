@@ -66,6 +66,15 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   app's header (tested on Traefik v3.8.2). Checked on Main: a saved webpage opened in a new tab has its scripts blocked
   as sandboxed.
 
+- [ ] **15. LLDAP is reachable from the LAN for Emby's logins (reopened 2026-12-26).** Emby's LDAP plugin (Main) logs
+  its users in against LLDAP. Removing the port on 2026-12-18 locked them all out, so don't remove it while Emby uses
+  LDAP. Still to do, in this order:
+  - [ ] Deploy LDAPS (`6360`) and switch the plugin to it, pinned to the certificate's thumbprint and bound as `emby`, a
+    dedicated account in `lldap_strict_readonly` (it was LLDAP's `admin`: a compromised Emby could take every identity).
+  - [ ] Change LLDAP's `admin` password, as Emby stored it and it crossed the LAN in plaintext.
+  - [ ] Remove the plaintext `3890` from `compose/lldap.yml`.
+  - [ ] Owner to accept what's left: LLDAP has no lockout, so the LAN can guess passwords on `6360` (as on `17170`).
+
 - [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over

@@ -25,6 +25,8 @@ Values come from small env files under `env/`, one set per included compose file
   bind-mounted rather than used as secrets and have no `.template`: they are
   generated (and re-issued with `--reissue`) by `docker/traefik/scripts/issue-provider-certs.sh` on Main; README
   "Valkey (traefik-provider) authentication" has the steps and the expiry date (2036-12-18).
+  LLDAP's LDAPS certificate and key (`lldap_ldaps.{crt,key}`, on SER, for Emby) have no `.template` either: the
+  commands above `lldap`'s `user:` line generate them.
 
 One file belongs to no compose file: `env/backup.env` (with `env/secrets/restic_password`), read only by
 `scripts/backup/` on Main (README "Full backups"). It is sourced as bash, so it can hold arrays.

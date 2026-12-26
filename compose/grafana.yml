@@ -283,6 +283,10 @@ services:
       CONTAINERS: "1"  # discovery.docker: container list, inspect
       NETWORKS: "1"    # discovery.docker: network labels
       ALLOW_LOGS: "1"  # loki.source.docker: Authelia's container logs
+      # In minutes. The default (10) cuts Alloy's log stream whenever Authelia logs nothing for that long, and Alloy logs
+      # "could not transfer logs" each time
+      TIMEOUT_CLIENT: "1440"
+      TIMEOUT_SERVER: "1440"
     group_add:
       - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
     healthcheck:

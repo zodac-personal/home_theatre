@@ -24,3 +24,6 @@ tmp_backup/
 
 # SBOM cache of the CVE scan (.github/scripts/scan_image_cves.py)
 .sboms/
+
+# Local drafts (upstream issues, notes for later) - never committed
+drafts/

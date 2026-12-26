@@ -9,13 +9,13 @@ networks:
 
 services:
 
-  # TODO: Replace this, having some issues:
-    # 1) It is meant to archive webpages as PDF/images, but that doesn't seem to be working cleanly
-    # 2) No multiple OIDC groups (admin vs users)
-    # 3) Slow to load generally, for a bookmark manager. I expect something more lightweight
   # Bookmark Manager
+  # Kept after a comparison with Karakeep, ArchiveBox, Readeck, linkding, Shiori and LinkAce (2026-12-26): only Karakeep
+  # and ArchiveBox also take screenshots and PDFs, and with enough memory and CPU Linkwarden matched or beat Karakeep
+  # on speed and footprint. Known limit: one admin (NEXT_PUBLIC_ADMIN, a user ID, default the first user), and OIDC
+  # groups can't map to roles (Karakeep can't either). Authelia's 'linkwarden' policy still decides who can log in.
   linkwarden:
-    image: ghcr.io/linkwarden/linkwarden:v2.17.0  # https://github.com/linkwarden/linkwarden/releases
+    image: ghcr.io/linkwarden/linkwarden:v2.18.0  # https://github.com/linkwarden/linkwarden/releases
     container_name: linkwarden
     hostname: linkwarden
     depends_on:
@@ -23,11 +23,14 @@ services:
         condition: service_healthy
     cap_drop:
       - ALL
+    # Archiving runs Chromium in this container. At 1 GB / 0.75 CPU it sat at the memory limit and a page could fail
+    # every format (screenshot, PDF, archive, readable all "unavailable"); with more it archived 4 pages at once in 32 s,
+    # peaking at 1.6 GB (sandbox test, v2.18.0, 2026-12-26). Upstream warns a low limit kills it mid-preservation.
     deploy:
       resources:
         limits:
-          cpus: "0.75"
-          memory: "1024M"
+          cpus: "1.5"
+          memory: "2048M"
           pids: 512
     environment:
       # Base config
@@ -75,11 +78,25 @@ services:
       - linkwarden-internal
     ports:
       - "${MAIN_HOST_IP}:4017:3000"
+    # Only writes its data volume and /tmp (sandbox test, v2.18.0, 2026-12-26: archiving 8 pages, a PDF upload, startup
+    # migrations and a restart, with nothing else in 'docker diff')
+    read_only: true
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    # tmpfs: '/tmp' used by container for dotenv
-    user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"  # root needed for Playwright
+    # Chromium profiles, monolith runs, uploads and the worker's tsx cache. Under 1 MB while archiving 4 pages at once;
+    # 512m leaves room for heavy pages, and only what is used counts against the memory limit
+    tmpfs:
+      - /tmp:size=512m,noexec,nosuid,nodev
+    # Dedicated ID 2103, shared with linkwarden-db. No host account. Non-root is supported upstream since v2.16.1
+    # (https://docs.linkwarden.app/self-hosting/non-root); the old "root needed for Playwright" was never true here:
+    # v2.18.0 archives with Chromium as 2103 with all capabilities dropped (checked 2026-12-26).
+    # Host setup, from the repo root on Main:
+    #   One-off, moving off root (existing archives are root-owned):
+    #     docker compose stop linkwarden
+    #     sudo chown -R 2103:2103 storage/linkwarden
+    #     docker compose up -d linkwarden --wait
+    user: "2103:2103"
     volumes:
       # Persistent volumes
       - ../storage/linkwarden/data/:/data/data
@@ -130,8 +147,8 @@ services:
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
       - /var/run/postgresql:uid=2103,gid=2103,mode=775  # Socket and lock file, owned by the non-root user
-    # Dedicated ID 2103, linkwarden's (one trust unit: LinkWarden holds the DB password anyway), though linkwarden
-    # itself still runs as root (per-app UIDs phase 4). No host account. The image accepts any ID that owns PGDATA.
+    # Dedicated ID 2103, linkwarden's (one trust unit: LinkWarden holds the DB password anyway). No host account. The
+    # image accepts any ID that owns PGDATA.
     # Host setup, from the repo root on Main:
     #   One-off, with linkwarden and linkwarden-db stopped (linkwarden-db was 999:999):
     #     docker compose stop linkwarden linkwarden-db

@@ -28,17 +28,12 @@ EXCEPTIONS = {
     **{
         name: {"healthcheck": "uses the image's own HEALTHCHECK"}
         for name in [
-            "diurnal", "filebrowser", "grafana-geoip", "homebox", "jellystat", "lldap", "ottrbox", "reitti-tile-cache",
-            "uptime-kuma",
+            "diurnal", "filebrowser", "grafana-geoip", "homebox", "jellystat", "linkwarden", "lldap", "ottrbox",
+            "reitti-tile-cache", "uptime-kuma",
         ]
     },
     # tmpfs /tmp
     "emby": {"tmpfs": "/tmp may be its transcode dir (SECURITY_TODO #25), and a tmpfs counts against its memory limit"},
-    "linkwarden": {
-        "tmpfs": "writes its dotenv to /tmp",
-        "healthcheck": "uses the image's own HEALTHCHECK",
-        "user": "root, needed for Playwright",
-    },
     # Root. Not every one has its reason beside its `user:` line yet (compose-hardening.md, "Explicit non-root user")
     "dash": {"user": "root, to read host metrics"},
     "dash-ser": {"user": "root, to read host metrics"},

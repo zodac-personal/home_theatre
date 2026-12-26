@@ -40,10 +40,10 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
 - **Explicit non-root `user:`, one ID per app** — see "Container user IDs" below for the convention and the
   ID list. Docker API access never needs root, and never means mounting the socket into the app: see "Docker socket
   access" below. Only use
-  `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`linkwarden`:
-  `# root needed for Playwright`).
+  `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`dash`: host metrics).
   Don't treat "this existing service runs as root" as proof it's necessary: Tunarr's "root needed for MeiliSearch DB"
-  turned out to be two unwritable default paths, each fixed with an env var, and `reitti-db`/`reitti-tile-cache` ran
+  turned out to be two unwritable default paths, each fixed with an env var, Linkwarden's "root needed for
+  Playwright" was never true (its Chromium archives fine as `2103`), and `reitti-db`/`reitti-tile-cache` ran
   as root with no reason given at all. Run the image with `user:` and read the failure: a path under `/root` (`HOME`)
   or the image's working directory usually has an env var or flag to move it.
   If a `user:` override causes startup failures, check whether the image expects `PUID`/`PGID` env vars instead
@@ -119,7 +119,7 @@ Rules:
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                         |
 | `2101`        | `homebox`, `homebox-db`                                                           | done                                         |
 | `2102`        | *(free: was `dailytxt`, removed)*                                                 | -                                            |
-| `2103`        | `linkwarden`, `linkwarden-db`                                                     | DB done; app deferred (SECURITY_TODO)        |
+| `2103`        | `linkwarden`, `linkwarden-db`                                                     | done                                         |
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | done                                         |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
 | `2106`        | `filebrowser`                                                                     | done                                         |
@@ -216,10 +216,10 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 `read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), every socket proxy, Speedtest
 Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
-its backup and poster-cache volumes), the whole Authelia stack, and every `*-db`/`*-cache` service apart from
-Jellystat's (PostgreSQL and Valkey only write their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service
-needs a tmpfs on `/var/run/postgresql` for its socket and lock file, with `uid=`/`gid=` set to its `user:` (as
-`romm-db`). A `read_only` service takes its secrets as `file:` sources only (`secrets-and-env.md`).
+its backup and poster-cache volumes), the whole Authelia stack, the whole Linkwarden stack (`linkwarden` only writes its
+data volume and `/tmp`), and every `*-db`/`*-cache` service apart from Jellystat's (PostgreSQL and Valkey only write
+their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on `/var/run/postgresql` for its
+socket and lock file, with `uid=`/`gid=` set to its `user:` (as `romm-db`). A `read_only` service takes its secrets as `file:` sources only (`secrets-and-env.md`).
 
 It works well for any stateless service: if you're adding one, set it there rather than waiting for a follow-up pass.
 Test it first: run the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real

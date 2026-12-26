@@ -110,12 +110,27 @@ confirm() {
 
 # 'elapsed <start epoch seconds>' -> '1h02m03s'
 elapsed() { duration $(($(date +%s) - $1)); }
-# 'duration <seconds>': e.g. 4m09s, or 1h04m09s from an hour
+# 'duration <seconds>': only the units needed, e.g. 9s, 4m 9s, 1h 4m 9s
 duration() {
-  if (($1 >= 3600)); then
-    printf '%dh%02dm%02ds' $(($1 / 3600)) $(($1 % 3600 / 60)) $(($1 % 60))
+  local h=$(($1 / 3600)) m=$(($1 % 3600 / 60)) s=$(($1 % 60))
+  if ((h > 0)); then
+    printf '%dh %dm %ds' "${h}" "${m}" "${s}"
+  elif ((m > 0)); then
+    printf '%dm %ds' "${m}" "${s}"
   else
-    printf '%dm%02ds' $(($1 / 60)) $(($1 % 60))
+    printf '%ds' "${s}"
+  fi
+}
+# 'duration_column <seconds>': the same in fixed columns for a table, blank where a unit isn't needed, e.g.
+# ' 1h 20m 45s', '     1m  2s', '         9s'
+duration_column() {
+  local h=$(($1 / 3600)) m=$(($1 % 3600 / 60)) s=$(($1 % 60))
+  if ((h > 0)); then
+    printf '%2dh %2dm %2ds' "${h}" "${m}" "${s}"
+  elif ((m > 0)); then
+    printf '    %2dm %2ds' "${m}" "${s}"
+  else
+    printf '        %2ds' "${s}"
   fi
 }
 

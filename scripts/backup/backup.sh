@@ -373,14 +373,15 @@ if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; th
   RETENTION_SECONDS=$(($(date +%s) - retention_start))
 fi
 
-step "Done in $(elapsed "${START}")"
+step "Done"
 summary=()
 for host in "${HOSTS[@]}"; do
   failed_here=()
   for entry in "${FAILED[@]}"; do [[ "${entry}" != "${host}/"* ]] || failed_here+=("${entry#*/}"); done
-  summary+=("$(host_label "${host}")" "$(duration "${HOST_SECONDS[${host}]:-0}")${failed_here[*]:+  (failed: ${failed_here[*]})}")
+  summary+=("$(host_label "${host}")" "$(duration_column "${HOST_SECONDS[${host}]:-0}")${failed_here[*]:+  (failed: ${failed_here[*]})}")
 done
-if [[ -n "${RETENTION_SECONDS}" ]]; then summary+=("Retention and check" "$(duration "${RETENTION_SECONDS}")"); fi
+if [[ -n "${RETENTION_SECONDS}" ]]; then summary+=("Retention and check" "$(duration_column "${RETENTION_SECONDS}")"); fi
+summary+=("Total" "$(duration_column $(($(date +%s) - START)))")
 width=0
 for ((i = 0; i < ${#summary[@]}; i += 2)); do ((${#summary[i]} <= width)) || width=${#summary[i]}; done
 for ((i = 0; i < ${#summary[@]}; i += 2)); do printf '  %-*s  %s\n' "${width}" "${summary[i]}" "${summary[i + 1]}" >&2; done

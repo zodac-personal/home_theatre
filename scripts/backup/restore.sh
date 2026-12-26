@@ -186,7 +186,7 @@ for path in "${DIRS_ONLY[@]}"; do
 done >&2
 [[ ${#DBS[@]} -eq 0 ]] || echo "  Databases:     ${DBS[*]}" >&2
 echo "  Replaced files go to ${SAFETY_HOST_DIR} on ${NAME}" >&2
-[[ ${#DBS[@]} -eq 0 ]] || echo "  Replaced databases are dumped to ${SAFETY_DB_DIR} on Main" >&2
+[[ ${#DBS[@]} -eq 0 ]] || echo "  Replaced databases are dumped to ${SAFETY_DB_DIR} on $(host_name main)" >&2
 [[ ${#PATHS[@]} -gt 0 || ${#DIRS_ONLY[@]} -gt 0 || ${#DBS[@]} -gt 0 ]] || die "Nothing to restore"
 confirm "Go ahead?"
 START="$(date +%s)"
@@ -255,6 +255,17 @@ fi
 trap - ERR
 rm -rf "${TMP:?}"  # The snapshot's files, secrets included
 step "Restored ${NAME}/${GROUP} in $(elapsed "${START}")"
-echo "Once it's working, delete the safety copies:" >&2
-echo "  on ${NAME}: sudo rm -rf '${SAFETY_HOST_DIR}'" >&2
-[[ ${#DBS[@]} -eq 0 ]] || echo "  on Main:  sudo rm -rf '${SAFETY_DB_DIR}'" >&2
+# Only the safety copies that exist: rsync makes SAFETY_HOST_DIR only when it replaced or deleted something
+SAFETY_LINES=()
+if host_run "${HOST}" test -d "${SAFETY_HOST_DIR}"; then
+  SAFETY_LINES+=("on ${NAME}: sudo rm -rf '${SAFETY_HOST_DIR}'  (the files it replaced or deleted)")
+fi
+if [[ -d "${SAFETY_DB_DIR}" ]]; then
+  SAFETY_LINES+=("on $(host_name main): sudo rm -rf '${SAFETY_DB_DIR}'  (the databases as they were)")
+fi
+if [[ ${#SAFETY_LINES[@]} -gt 0 ]]; then
+  echo "Once it's working, delete the safety copies:" >&2
+  printf '  %s\n' "${SAFETY_LINES[@]}" >&2
+else
+  echo "Nothing was replaced, so there are no safety copies to delete" >&2
+fi

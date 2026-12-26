@@ -162,6 +162,58 @@ load_config() {
   if ! declare -p BACKUP_EXTRA_PATHS &>/dev/null; then
     BACKUP_EXTRA_PATHS=()
   fi
+  BACKUP_CLEANUP_DAYS="${BACKUP_CLEANUP_DAYS:-60}"
+  [[ "${BACKUP_CLEANUP_DAYS}" =~ ^[0-9]+$ ]] || die "BACKUP_CLEANUP_DAYS must be a number of days"
+}
+
+# --- Cleaning up after a successful backup ---------------------------------------------------------------------------
+# What a restore keeps (backup_pre-restore_<time>: the files it replaced, in the host's checkout, and the databases it
+# replaced, in BACKUP_STAGING_DIR on Main; restore_<time>: what a failed restore left in BACKUP_STAGING_DIR) and the
+# logs go once they are older than BACKUP_CLEANUP_DAYS, and only after a backup has succeeded: a bad restore can be
+# undone until a newer backup exists. The age is the time in each name, and only names of exactly that form go.
+
+# 'is_expired <name>': true if the <prefix>_YYYYMMDD_HHMMSS time in the name is more than BACKUP_CLEANUP_DAYS ago
+is_expired() {
+  local when
+  [[ "$1" =~ _([0-9]{8})_([0-9]{2})([0-9]{2})([0-9]{2})(\.[a-z.]+)?$ ]] || return 1
+  when="$(date -d "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}:${BASH_REMATCH[3]}:${BASH_REMATCH[4]}" +%s 2>/dev/null)" || return 1
+  (($(date +%s) - when > BACKUP_CLEANUP_DAYS * 86400))
+}
+
+# 'cleanup_after_backup <hosts...>': deletes the expired logs and safety copies (on the given hosts and on Main).
+cleanup_after_backup() {
+  local path name host count=0
+  local -a names
+  local stamp='[0-9]{8}_[0-9]{6}'
+  for path in "${BACKUP_LOG_DIR:-${REPO_ROOT}/backup_logs}"/*.log; do
+    name="${path##*/}"
+    if [[ -f "${path}" && "${name}" =~ ^(backup|backup-dry-run|restore)_${stamp}\.log$ ]] && is_expired "${name}"; then
+      rm -f -- "${path}" && count=$((count + 1))
+    fi
+  done
+  for path in "${BACKUP_STAGING_DIR}"/backup_pre-restore_* "${BACKUP_STAGING_DIR}"/restore_*; do
+    name="${path##*/}"
+    if [[ -e "${path}" && "${name}" =~ ^(backup_pre-restore|restore)_${stamp}(\.filter|\.rsync\.log)?$ ]] && is_expired "${name}"; then
+      rm -rf -- "${path:?}" && count=$((count + 1))
+    fi
+  done
+  for host in "$@"; do
+    if ! mapfile -t names < <(host_run "${host}" find . -maxdepth 1 -type d -name "${SAFETY_DIR_PREFIX}_*" -printf '%f\n'); then
+      warn "Couldn't list the safety copies on $(host_name "${host}")"
+      continue
+    fi
+    for name in "${names[@]}"; do
+      if ! [[ "${name}" =~ ^${SAFETY_DIR_PREFIX}_${stamp}$ ]] || ! is_expired "${name}"; then continue; fi
+      if ! is_remote "${host}"; then
+        rm -rf -- "${REPO_ROOT:?}/${name}" && count=$((count + 1))
+      elif host_run "${host}" sudo -n rm -rf -- "${name}"; then
+        count=$((count + 1))
+      else
+        warn "Couldn't delete ${name} on $(host_name "${host}"): there, run  sudo rm -rf '$(host_repo "${host}")/${name}'"
+      fi
+    done
+  done
+  if ((count > 0)); then log "Deleted ${count} logs and restore safety copies older than ${BACKUP_CLEANUP_DAYS} days"; fi
 }
 
 # Checks the tools Main needs, and that the restic repository can be opened (before anything is stopped).
@@ -176,7 +228,6 @@ require_root() {
   exec sudo -- "$(readlink -f -- "$0")" "$@"
 }
 
-readonly LOG_KEEP=30  # Newest logs kept in the log directory
 LOG_FILE=""
 LOG_PID=""
 
@@ -198,8 +249,6 @@ start_log() {
     exec tee --output-error=warn >(trap '' INT HUP; exec sed -u $'s/\e\\[[0-9;]*m//g' >>"${LOG_FILE}")
   ) 2>&1
   LOG_PID=$!
-  find "${dir}" -maxdepth 1 -name '*.log' -printf '%T@ %p\n' | sort -rn | tail -n +$((LOG_KEEP + 1)) | cut -d' ' -f2- |
-    xargs -r -d '\n' rm -f --
   log "Log: ${LOG_FILE}"
   # restic shows its progress only on a terminal, unless this is set: then a line every 10 seconds
   export RESTIC_PROGRESS_FPS="${RESTIC_PROGRESS_FPS:-0.1}"

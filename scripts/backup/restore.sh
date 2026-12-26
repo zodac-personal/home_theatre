@@ -264,7 +264,7 @@ if [[ -d "${SAFETY_DB_DIR}" ]]; then
   SAFETY_LINES+=("on $(host_name main): sudo rm -rf '${SAFETY_DB_DIR}'  (the databases as they were)")
 fi
 if [[ ${#SAFETY_LINES[@]} -gt 0 ]]; then
-  echo "Once it's working, delete the safety copies:" >&2
+  echo "Safety copies: the first successful backup after ${BACKUP_CLEANUP_DAYS} days deletes them. To delete them sooner:" >&2
   printf '  %s\n' "${SAFETY_LINES[@]}" >&2
 else
   echo "Nothing was replaced, so there are no safety copies to delete" >&2

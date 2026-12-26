@@ -389,3 +389,4 @@ if [[ ${#FAILED[@]} -gt 0 ]]; then
   die "Failed: ${FAILED[*]} (the rest were backed up)"
 fi
 success "Every group was backed up"
+cleanup_after_backup "${HOSTS[@]}"

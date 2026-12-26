@@ -150,8 +150,7 @@ Setup, once, on Main (`sudo apt install restic jq rsync`):
 3. Check it with a dry run, which stops nothing: `scripts/backup/backup.sh --dry-run`.
 
 Both scripts run themselves with `sudo` (root is needed to read every container's files), and keep a log of each run in
-`backup_logs/` in the checkout (gitignored; the newest 30, readable only by you). The console shows the same output as it
-happens.
+`backup_logs/` in the checkout (gitignored, readable only by you). The console shows the same output as it happens.
 Closing the terminal doesn't stop a run: it carries on to the end, and the log has the rest.
 
 ```bash
@@ -316,7 +315,8 @@ docker cp [CONTAINER_ID]:/path/to/backup/file.tar.gz ./host/path/to/backup/file.
 any host, without touching anything else. It stops the group, puts back the files, re-creates each database from its
 dump, and starts the group again. Nothing is lost: the files it replaces or deletes are moved to
 `backup_pre-restore_<time>/` in that host's checkout, and each database is dumped before it is replaced, to
-`BACKUP_STAGING_DIR` on Main. Delete both once the restore has been checked.
+`BACKUP_STAGING_DIR` on Main. Both, and logs, are deleted by the first successful backup once they are older than
+`BACKUP_CLEANUP_DAYS` (60), so a bad restore can be undone until then.
 
 ```bash
 scripts/backup/restore.sh --list --host main --group tandoor  # Snapshots to choose from

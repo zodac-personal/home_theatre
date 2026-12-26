@@ -46,8 +46,8 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
   drop now-unneeded `PUID`/`PGID` env and `CHOWN`/`SETGID`/`SETUID` caps, start, verify — with the exact host
   commands written above its `user:` line. Phases 1–4 are done and rolled out (Emby last, on 2026-12-25; Linkwarden's
   rollout done 2026-12-26). Remaining:
-  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs once nothing uses
-    them (Jellystat still does, by an earlier decision).
+  - [ ] Phase 5 — remove `PUID_NON_ROOT`/`PGID_NON_ROOT` from `env/base.env.template` and the docs now that nothing
+    uses them (Jellystat, the last user, was removed on 2026-12-26).
 
 - [x] **Linkwarden runs as root: done, rolled out on Main (2026-12-26).** `compose/linkwarden.yml` now runs v2.18.0
   as `2103` (non-root is supported upstream since v2.16.1; "root needed for Playwright" was never tested, and its

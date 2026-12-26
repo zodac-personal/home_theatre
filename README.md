@@ -13,7 +13,7 @@
 Runs most of the apps (`docker-compose.yml`). It has no Traefik of its own: `traefik-kop` publishes its containers' routes
 to the Traefik on the SER Max 5.
 
-- Media: Emby (with Dispatcharr), Navidrome, AudioBookShelf, RomM, Jellystat, Tracearr
+- Media: Emby (with Dispatcharr), Navidrome, AudioBookShelf, RomM, Tracearr
 - Downloads: Sonarr, Radarr, Lidarr, Readarr, Prowlarr, Bazarr, qBittorrent (a container, plus one running natively),
   Doplarr
 - Household: Tandoor, Homebox, Diurnal, Linkwarden, Reitti, FileBrowser, Ottrbox
@@ -63,8 +63,8 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 ### Second Factor by App
 
-- **2FA for everyone**: Apprise, Bazarr, Dash, Dispatcharr, Dozzle, Grafana, Homebox, Jellystat, Radarr, Sonarr, Synology
-  DSM, Tracearr, Traefik dashboard (SER)
+- **2FA for everyone**: Apprise, Bazarr, Dash, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr, Synology DSM,
+  Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both), Readarr. nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([qBittorrent](#qbittorrent))
 - **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, Ottrbox, Reitti
@@ -87,7 +87,6 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Grafana                    | SER        | OIDC                     | 2FA                   |                                                                                                         |
 | Homarr                     | SER        | OIDC                     | Admins 2FA, users 1FA |                                                                                                         |
 | Homebox                    | Main       | OIDC                     | 2FA                   |                                                                                                         |
-| Jellystat                  | Main       | Forward-auth             | 2FA                   |                                                                                                         |
 | Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | `/api` also takes the `nzb360` account's basic auth; see [nzb360](#nzb360-and-homarr-with-the-arr-apps) |
 | Linkwarden                 | Main       | OIDC                     | 1FA                   |                                                                                                         |
 | LLDAP                      | SER        | None                     | -                     | Its own login only: Authelia needs LLDAP to sign anyone in                                              |
@@ -449,31 +448,6 @@ docker compose up --build -d reitti reitti-cache reitti-tile-cache
 TODO: No tested runbook yet. `tracearr-db` is TimescaleDB, whose dumps need extra restore steps, so the plain `pg_dump` runbook
 used for the others doesn't apply. Before a PostgreSQL major upgrade, take a backup in **Settings**> **Backup** and download it.
 
-### Jellystat DB
-
-Take backup of the current database, then shut the Jellystat containers down:
-
-```bash
-docker compose exec jellystat-db pg_dump -U ${JELLYSTAT_DB_USER} -d ${JELLYSTAT_DB_NAME} -cC > backup_jellystat.sql
-docker compose down jellystat jellystat-db
-```
-
-Upgrade the version of [PostgreSQL](https://registry.hub.docker.com/_/postgres) for `jellystat-db`.
-Next, delete the storage for `jellystat-db` (make sure to copy this directory/volume first), and recreate it empty and owned by
-the container's user (`999`), otherwise Docker creates it as `root` and PostgreSQL can't initialise it:
-
-```bash
-sudo install -d -o 999 -g 999 ./storage/jellystat-db/
-```
-
-Finally, start up the new DB container, restore the backup, then start the remaining Jellystat containers:
-
-```bash
-docker compose up --build -d jellystat-db --wait
-cat backup_jellystat.sql | docker compose exec -T jellystat-db psql -U ${JELLYSTAT_DB_USER} -d ${JELLYSTAT_DB_NAME}
-docker compose up --build -d jellystat
-```
-
 ### Linkwarden DB
 
 Take backup of the current database, then shut the Linkwarden containers down:
@@ -660,7 +634,6 @@ docker compose up --build -d tandoor
 # Take backups
 docker compose exec -T diurnal-db pg_dump -U ${DIURNAL_DB_USER} -d ${DIURNAL_DB_NAME} -Fc > backup_diurnal.dump
 docker compose exec homebox-db pg_dump -U ${HOMEBOX_DB_USER} -d ${HOMEBOX_DB_NAME} -cC > backup_homebox.sql
-docker compose exec jellystat-db pg_dump -U ${JELLYSTAT_DB_USER} -d ${JELLYSTAT_DB_NAME} -cC > backup_jellystat.sql
 docker compose exec linkwarden-db pg_dump -U ${LINKWARDEN_DB_USER} -d ${LINKWARDEN_DB_NAME} -cC > backup_linkwarden.sql
 docker compose exec reitti-db pg_dump -U ${REITTI_DB_USER} -d ${REITTI_DB_NAME} -cC > backup_reitti.sql
 docker compose exec romm-db pg_dump -U ${ROMM_DB_USER} -d ${ROMM_DB_NAME} -cC > backup_romm.sql
@@ -668,12 +641,11 @@ docker compose exec sonarqube-db pg_dump -U ${SONARQUBE_DB_USER} -d ${SONARQUBE_
 docker compose exec tandoor-db pg_dump -U ${TANDOOR_DB_USER} -d ${TANDOOR_DB_NAME} -cC > backup_tandoor.sql
 
 # Shut down all containers
-docker compose down diurnal diurnal-db homebox homebox-db jellystat jellystat-db linkwarden linkwarden-db \
+docker compose down diurnal diurnal-db homebox homebox-db linkwarden linkwarden-db \
   reitti reitti-db reitti-cache reitti-tile-cache romm romm-cache romm-db sonarqube sonarqube-db tandoor tandoor-db
 
 # Update for new PostgreSQL version
-sudo rm -rf ./storage/diurnal-db/ ./storage/homebox-db/ ./storage/jellystat-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
-sudo install -d -o 999 -g 999 ./storage/jellystat-db/
+sudo rm -rf ./storage/diurnal-db/ ./storage/homebox-db/ ./storage/linkwarden-db/ ./storage/reitti-db/ ./storage/romm-db/ ./storage/sonarqube-db/ ./storage/tandoor-db/
 sudo install -d -o 2103 -g 2103 ./storage/linkwarden-db/
 sudo install -d -o 2105 -g 2105 ./storage/diurnal-db/
 sudo install -d -o 2108 -g 2108 ./storage/sonarqube-db/
@@ -684,12 +656,11 @@ sudo install -d -o 2104 -g 2104 ./storage/reitti-db/data/  # Reitti mounts the d
 docker compose pull
 
 # Start DB containers
-docker compose up --build -d diurnal-db homebox-db jellystat-db linkwarden-db reitti-db romm-db sonarqube-db tandoor-db --wait
+docker compose up --build -d diurnal-db homebox-db linkwarden-db reitti-db romm-db sonarqube-db tandoor-db --wait
 
 # Restore backups
 docker compose exec -T diurnal-db pg_restore -U ${DIURNAL_DB_USER} -d ${DIURNAL_DB_NAME} --clean --if-exists --exit-on-error < backup_diurnal.dump
 cat backup_homebox.sql | docker compose exec -T homebox-db psql -U ${HOMEBOX_DB_USER} -d postgres
-cat backup_jellystat.sql | docker compose exec -T jellystat-db psql -U ${JELLYSTAT_DB_USER} -d postgres
 cat backup_linkwarden.sql | docker compose exec -T linkwarden-db psql -U ${LINKWARDEN_DB_USER} -d postgres
 cat backup_reitti.sql | docker compose exec -T reitti-db psql -U ${REITTI_DB_USER} -d postgres
 cat backup_romm.sql | docker compose exec -T romm-db psql -U ${ROMM_DB_USER} -d postgres
@@ -697,7 +668,7 @@ cat backup_sonarqube.sql | docker compose exec -T sonarqube-db psql -U ${SONARQU
 cat backup_tandoor.sql | docker compose exec -T tandoor-db psql -U ${TANDOOR_DB_USER} -d postgres
 
 # Start services
-docker compose up --build -d diurnal homebox jellystat linkwarden reitti reitti-cache reitti-tile-cache romm romm-cache sonarqube tandoor
+docker compose up --build -d diurnal homebox linkwarden reitti reitti-cache reitti-tile-cache romm romm-cache sonarqube tandoor
 ```
 
 #### SER
@@ -1057,7 +1028,7 @@ Then comment it out and run step 5 once more. The app is open to the internet wh
 
 ### Tracearr
 
-Emby statistics and stream monitoring on Main (`tracearr.<domain>`, `compose/tracearr.yml`), replacing Jellystat. Login is
+Emby statistics and stream monitoring on Main (`tracearr.<domain>`, `compose/tracearr.yml`). Login is
 OIDC through Authelia, limited to the `tracearr_admins` LLDAP group. The owner account is matched to Authelia by email; anyone
 else must also be linked to an Emby user in Tracearr. Until the owner exists, only the claim code guards the set-up page.
 
@@ -1096,65 +1067,14 @@ and drop the per-person steps above.
     - **Owner account**: a username and password, with **your LLDAP email**: OIDC matches the owner by email only.
     - **Connect server**: `http://<MAIN_HOST_IP>:8096` (Emby's published port), with an API key made in Emby's **Dashboard**>
       **Advanced**> **API Keys**. Set the public address to `https://emby.<domain>`.
-    - **Import history**: Jellystat, and upload the newest `.jsonl` in `./storage/jellystat/data/` (Jellystat's own backups).
-      A backup over ~50MB needs the steps in [Importing a Large Jellystat Backup](#importing-a-large-jellystat-backup).
-      Emby's Playback Reporting plugin is only another import source: Tracearr doesn't need it to track new plays.
+    - **Import history**: skip it. Emby's Playback Reporting plugin is only an import source: Tracearr doesn't need it to
+      track new plays.
 7. Sign out, and sign back in with **Authelia** to check that it opens the owner account. Then turn on **Settings**> **Access**>
    **Sign-in**> **Single sign-on only**.
 8. Under **Settings**> **Servers**> **Connections**, use **Link your account** on the Emby row to link your own Emby user to the
    owner (Emby sends no emails, so it otherwise shows as a separate member). For real-time sessions and CPU/memory charts,
    install **Tracearr SSE** from Emby's **Plugins**> **Catalog** (Notifications row) and restart Emby; without it, Tracearr polls.
 9. Under **Settings**> **Backup**, schedule a weekly backup and keep 4.
-
-#### Importing a Large Jellystat Backup
-
-Imported with a 250MB backup on 2026-12-18. Three things get in the way of a large file:
-
-- **Cloudflare** refuses uploads over 100MB, so upload at `http://<MAIN_HOST_IP>:4023` instead. Sign in there with the owner's
-  password: SSO only works at `https://tracearr.<domain>`, as Authelia only accepts that callback address.
-- **Container limits**: Tracearr saves the upload to `/tmp` (64MB), then reads the whole file into memory, and the image caps
-  Node's heap at 768MB for the 1536M limit. Raise all three for the import only, with an override file outside the repo:
-
-    ```yaml
-    # /tmp/tracearr-import.yml
-    services:
-      tracearr:
-        environment:
-          NODE_OPTIONS: "--max-old-space-size=2048"
-        deploy:
-          resources:
-            limits:
-              memory: "4096M"
-        tmpfs: !override
-          - /tmp:size=768m,noexec,nosuid,nodev
-    ```
-
-    ```bash
-    docker compose -f docker-compose.yml -f /tmp/tracearr-import.yml up -d tracearr --wait
-    # ...import, then go back to the normal limits:
-    docker compose up -d tracearr --wait && rm /tmp/tracearr-import.yml
-    ```
-
-- **Very long titles** (Tracearr 3.3.3): a play whose title is over ~2.7KB fails with `index row size ... exceeds btree
-  version 4 maximum 2704 for index "..._idx_sessions_top_content_covering"`, which aborts the import. One Emby episode had a
-  10,681-character title. Shorten `NowPlayingItemName` and `SeriesName` in the `jf_playback_activity` rows of a copy of the
-  backup (500 characters is plenty), then import the copy. Plays already imported are matched by their Jellystat ID and
-  skipped, so re-running an import doesn't duplicate anything.
-
-#### Decommissioning Jellystat
-
-TODO: Jellystat still runs alongside Tracearr, but is no longer needed now that its history is imported. Remove it soon:
-
-- `docker compose down jellystat jellystat-db`, then delete `./storage/jellystat/` and `./storage/jellystat-db/`
-- `./compose/jellystat.yml`, its include in `docker-compose.yml`, `logos/jellystat.png`, and `env/jellystat.env.template` and
-  `env/jellystat.env`
-- The two `stat.<domain>` rules in `docker/authelia/config/configuration.yml` (restart `authelia` on SER), the
-  `jellystat_admins` group in LLDAP, the `stat` DNS record, and the Uptime Kuma monitor
-- In this README: Jellystat under "No Internal Auth", the "Jellystat DB" runbook and its lines in the combined upgrade, and the
-  Jellystat mentions in the Tracearr section; in `.claude/`: `reference/compose-hardening.md`, `reference/upgrades.md`,
-  `SECURITY_TODO.md` and `ipv6.md`; and the Jellystat comments in `compose/tracearr.yml`
-- Architecture diagram: Jellystat isn't drawn, but Tracearr, its database and its cache are still dashed blue ("new"), so
-  restyle them as normal services and re-export the PNG (see `.claude/skills/architecture-diagram/`)
 
 #### Locked Out
 

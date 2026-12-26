@@ -21,8 +21,6 @@ include:
     env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/filebrowser.env ]
   - path: ./compose/homebox.yml
     env_file: [ ./env/base.env, ./env/homebox.env ]
-  - path: ./compose/jellystat.yml
-    env_file: [ ./env/base.env, ./env/jellystat.env ]
   - path: ./compose/linkwarden.yml
     env_file: [ ./env/base.env, ./env/linkwarden.env ]
   - path: ./compose/navidrome.yml

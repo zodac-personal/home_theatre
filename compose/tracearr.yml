@@ -9,8 +9,7 @@ networks:
 
 services:
 
-  # Statistics and monitoring for Emby (https://docs.tracearr.com/). Jellystat still runs alongside it until
-  # it is decommissioned (README "Tracearr"> "Decommissioning Jellystat")
+  # Statistics and monitoring for Emby (https://docs.tracearr.com/)
   tracearr:
     image: ghcr.io/connorgallopo/tracearr:3.3.3  # https://github.com/connorgallopo/Tracearr/releases
     container_name: tracearr
@@ -26,8 +25,7 @@ services:
       resources:
         limits:
           cpus: "1"
-          memory: "1536M"  # Upstream asks for ~1GB; a restore from Settings> Backup runs pg_restore in here. A large Jellystat
-                           # import needs more, see README "Tracearr"> "Importing a Large Jellystat Backup"
+          memory: "1536M"  # Upstream asks for ~1GB; a restore from Settings> Backup runs pg_restore in here
           pids: 256
     environment:
       # Base config
@@ -83,7 +81,7 @@ services:
     security_opt:
       - no-new-privileges=true
     tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev  # Uploaded Jellystat backups are saved here first, see the memory limit
+      - /tmp:size=64m,noexec,nosuid,nodev  # Uploads (backups to import) are saved here first
     # Dedicated ID 2216 (same on every host, no host account), shared with tracearr-db and tracearr-cache. The image's own
     # user is 1001, but it runs as any ID that owns its volumes.
     # Host setup, from the repo root on Main:

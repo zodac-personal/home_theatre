@@ -156,25 +156,6 @@ access_control:
       policy: 'two_factor'
       subject:
         - [ "group:traefik_admins" ]
-    # Jellystat
-    - domain: 'stat.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/auth/isconfigured$'
-        - '^/favicon\.ico$'
-        - '^/manifest\.json$'
-        - '^/[^?]*\.css$'
-        - '^/[^?]*\.jpg$'
-        - '^/assets/[^?]*\.js$'
-        - '^/env\.js$'  # Generated from JS_* env vars, none of which are set
-        - '^/[^?]*\.png$'
-        - '^/[^?]*\.svg$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'stat.{{ env "DOMAIN_NAME" }}'
-      policy: 'two_factor'
-      subject:
-        - [ "group:jellystat_admins" ]
     # Navidrome
     - domain: 'music.{{ env "DOMAIN_NAME" }}'
       resources:

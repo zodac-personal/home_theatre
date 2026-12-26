@@ -208,12 +208,22 @@ if [[ ${#PATHS[@]} -gt 0 || ${#DIRS_ONLY[@]} -gt 0 ]]; then
   FILTER="${TMP}.filter"
   write_rsync_filter "${FILTER}" "${GROUP}" <(printf '%s\n' "${DIRS_ONLY[@]}") "${PATHS[@]}"
   RSYNC_ARGS=(--delete --backup --backup-dir="${SAFETY_HOST_DIR}" --filter="merge ${FILTER}" --itemize-changes)
+  # rsync -a gives the destination folder itself (the checkout) the owner and mode of the source folder (TMP, root's
+  # 0700), which locked the owner out of Main's checkout on 2026-12-26. So TMP takes the checkout's first; it stays
+  # private, inside the root-only staging directory.
+  CHECKOUT_ATTRS="$(host_run "${HOST}" stat -c '%u:%g %a' .)"
+  chown "${CHECKOUT_ATTRS% *}" "${TMP}"
+  chmod "${CHECKOUT_ATTRS#* }" "${TMP}"
   if is_remote "${HOST}"; then
     host_rsync "${RSYNC_ARGS[@]}" "${TMP}/" "$(host_ssh "${HOST}"):$(host_repo "${HOST}")/" >"${TMP}.rsync.log"
   else
     rsync -aHS --numeric-ids "${RSYNC_ARGS[@]}" "${TMP}/" "${REPO_ROOT}/" >"${TMP}.rsync.log"
   fi
   log "$(grep -c '^[<>c*]' "${TMP}.rsync.log" || true) files and directories changed or deleted"
+  if [[ "$(host_run "${HOST}" stat -c '%u:%g %a' .)" != "${CHECKOUT_ATTRS}" ]]; then
+    error "The checkout's own owner or mode changed (was ${CHECKOUT_ATTRS}): on ${NAME}, run" \
+      "sudo chown ${CHECKOUT_ATTRS% *} '$(host_repo "${HOST}")' && sudo chmod ${CHECKOUT_ATTRS#* } '$(host_repo "${HOST}")'"
+  fi
   rm -f "${FILTER}" "${TMP}.rsync.log"
 fi
 

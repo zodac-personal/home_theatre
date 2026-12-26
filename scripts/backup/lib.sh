@@ -167,6 +167,31 @@ preflight_main() {
 # --- Hosts -------------------------------------------------------------------------------------------------------
 
 valid_host() { [[ " ${ALL_HOSTS[*]} " == *" $1 "* ]]; }
+
+# 'host_name <host>': the name shown for a host, BACKUP_<HOST>_NAME (what it's called at home), or main/ser/oracle.
+# Snapshots and the compose files always use main/ser/oracle, so a name can change at any time.
+host_name() {
+  local var="BACKUP_${1^^}_NAME"
+  echo "${!var:-$1}"
+}
+# 'host_label <host>': the name and, when it differs, main/ser/oracle, e.g. 'myserver (ser)'
+host_label() {
+  local name
+  name="$(host_name "$1")"
+  if [[ "${name}" == "$1" ]]; then echo "$1"; else echo "${name} ($1)"; fi
+}
+# 'resolve_host <main|ser|oracle, or a host's name>': main/ser/oracle (a name's case is ignored), or an error
+resolve_host() {
+  local host labels=()
+  for host in "${ALL_HOSTS[@]}"; do
+    if [[ "$1" == "${host}" || "${1,,}" == "$(host_name "${host}" | tr '[:upper:]' '[:lower:]')" ]]; then
+      echo "${host}"
+      return 0
+    fi
+    labels+=("$(host_label "${host}")")
+  done
+  die "Unknown host '$1' (expected one of: $(printf '%s, ' "${labels[@]}" | sed 's/, $//'))"
+}
 is_remote() { [[ "$1" != main ]]; }
 
 host_compose_file() {
@@ -327,15 +352,30 @@ plan_groups() { jq -r '.groups | keys[]' "$1"; }
 plan_services() { jq -r --arg g "$2" '.groups[$g].services | keys[]' "$1"; }
 plan_db_services() { jq -r --arg g "$2" '.groups[$g].services | to_entries[] | select(.value.db) | .key' "$1"; }
 # Paths whose contents are backed up (data of non-DB services, config files, env files)
-plan_paths() {
-  jq -r --arg g "$2" '.groups[$g] | ([.services | to_entries[] | select((.value.db or (.key | endswith("-cache"))) | not) | .value.data[]]
-    + [.services[].config[]] + .env_files) | unique[]' "$1"
+# Data paths are of two kinds. Copied: the data of every other service. Kept empty (only the directory itself, with its
+# owner and mode): the raw PostgreSQL directories (the dumps restore them), the data of Valkey '*-cache' services, and
+# any mount with one of EXCLUDE_DIR_NAMES in its path below storage/ (whisper's 'cache', Traefik's 'logs/access'). A
+# file in the second kind (reitti-tile-cache's nginx.conf) is copied: there is nothing to keep empty.
+# 'plan_jq <plan> <group> <service or ""> <filter>': runs a jq filter with these definitions.
+plan_jq() {
+  local names
+  names="$(printf '%s\n' "${EXCLUDE_DIR_NAMES[@]}" | jq -Rn '[inputs]')"
+  jq -r --arg g "$2" --arg s "$3" --argjson names "${names}" '
+    def services: .groups[$g].services | to_entries[] | select($s == "" or .key == $s);
+    def disposable: .value.db or (.key | endswith("-cache"));
+    def by_name: any(split("/")[1:][]; IN($names[]));
+    '"$4" "$1"
 }
-# Raw PostgreSQL directories: only the directory itself is kept (owner and mode), not the cluster
-plan_db_paths() { jq -r --arg g "$2" '[.groups[$g].services[] | select(.db) | .data[]] | unique[]' "$1"; }
-# Data directories of Valkey '*-cache' services: disposable, kept empty like the DB directories
-plan_cache_paths() {
-  jq -r --arg g "$2" '.groups[$g].services | [to_entries[] | select(.key | endswith("-cache")) | .value.data[]] | unique[]' "$1"
+# 'plan_data_paths <plan> <group> [service]': data to copy
+plan_data_paths() { plan_jq "$1" "$2" "${3:-}" '[services | select(disposable | not) | .value.data[] | select(by_name | not)] | unique[]'; }
+# 'plan_empty_paths <plan> <group> [service]': data to keep empty
+plan_empty_paths() {
+  plan_jq "$1" "$2" "${3:-}" '[services | if disposable then .value.data[] else (.value.data[] | select(by_name)) end] | unique[]'
+}
+# 'plan_paths <plan> <group>': everything copied: data, the services' config files and the group's env files
+# shellcheck disable=SC2016  # jq variables
+plan_paths() {
+  { plan_data_paths "$1" "$2"; plan_jq "$1" "$2" "" '(.groups[$g] | [.services[].config[]] + .env_files)[]'; } | sort -u
 }
 
 # 'running_services <host>': services currently running on the host.
@@ -351,13 +391,11 @@ write_excludes() {
   while read -r path; do
     for name in "${EXCLUDE_DIR_NAMES[@]}"; do
       printf '%s/%s/**/%s/*\n' "${root}" "${path}" "${name}" >>"${file}"  # '**' also matches no directory
-      # A mount that is itself one of those (whisper's 'cache')
-      if [[ "$(basename "${path}")" == "${name}" ]]; then printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"; fi
     done
   done < <(plan_paths "${plan}" "${group}")
   while read -r path; do
-    printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"
-  done < <(plan_db_paths "${plan}" "${group}"; plan_cache_paths "${plan}" "${group}")
+    printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"  # Matches nothing when the path is a file, which is then copied
+  done < <(plan_empty_paths "${plan}" "${group}")
   if [[ "${group}" == "${EMBY_GROUP}" ]]; then
     for path in "${EMBY_EXCLUDES[@]}"; do printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"; done
   fi
@@ -397,16 +435,18 @@ write_rsync_filter() {
   : >"${file}"
   echo '- *.template' >>"${file}"  # Tracked in git, never in a snapshot: a restore must not delete them
   for name in "${EXCLUDE_FILE_NAMES[@]}"; do printf -- '- %s\n' "${name}" >>"${file}"; done
+  # Kept-empty paths come before the name rules, which would drop a mount such as 'logs/access' itself. No trailing
+  # '/': a file there (reitti-tile-cache's nginx.conf) is copied, a directory keeps only itself.
+  while read -r path; do
+    [[ -n "${path}" ]] || continue
+    printf -- '+ /%s\n- /%s/*\n' "${path}" "${path}" >>"${file}"
+    parent="$(dirname "${path}")"
+    while [[ "${parent}" != . ]]; do parents["${parent}"]=1; parent="$(dirname "${parent}")"; done
+  done <"${dirs_only}"
   for name in "${EXCLUDE_DIR_NAMES[@]}"; do printf -- '- %s/*\n' "${name}" >>"${file}"; done
   if [[ "${group}" == "${EMBY_GROUP}" ]]; then
     for path in "${EMBY_EXCLUDES[@]}"; do printf -- '- /%s/*\n' "${path}" >>"${file}"; done
   fi
-  while read -r path; do
-    [[ -n "${path}" ]] || continue
-    printf -- '+ /%s/\n- /%s/*\n' "${path}" "${path}" >>"${file}"
-    parent="$(dirname "${path}")"
-    while [[ "${parent}" != . ]]; do parents["${parent}"]=1; parent="$(dirname "${parent}")"; done
-  done <"${dirs_only}"
   for path in "$@"; do
     printf -- '+ /%s\n+ /%s/***\n' "${path}" "${path}" >>"${file}"
     parent="$(dirname "${path}")"
@@ -509,8 +549,18 @@ preflight_kuma() {
       "after several tries, wait a minute."
   fi
   rm -f "${err_file:?}"
-  jq -e 'type == "array"' >/dev/null 2>&1 <<<"${list}" \
-    || kuma_die "unexpected answer from '${BACKUP_KUMA_CLI} maintenance list'" "Is it AutoKuma's kuma CLI (v2)?"
+  # An array of windows, or an object of them keyed by ID: made an array, each with its ID
+  local raw="${list}"
+  if ! list="$(jq -ce '
+      if type == "object" then [to_entries[] | .value + {id: (.value.id // (.key | tonumber? // .key))}]
+      elif type == "array" then . else error("not a list") end
+      | if all(.[]; type == "object" and has("title")) then . else error("no titles") end' <<<"${raw}" 2>/dev/null)"; then
+    kuma_die "unexpected answer from '${BACKUP_KUMA_CLI} maintenance list' (not a list of maintenance windows):" \
+      "  $(head -c 300 <<<"${raw}" | tr '\n' ' ')" \
+      "Is it AutoKuma's kuma CLI (v2)? Run it by hand to see its full output:" \
+      "  (source env/shared/uptime-kuma-login.env && KUMA__URL=\"\${UPTIME_KUMA_URL}\" KUMA__USERNAME=\"\${UPTIME_KUMA_USERNAME}\" \\" \
+      "    KUMA__PASSWORD=\"\${UPTIME_KUMA_PASSWORD}\" ${BACKUP_KUMA_CLI} maintenance list)"
+  fi
   titles="$(jq -r '[.[].title | "'"'"'\(.)'"'"'"] | if length == 0 then "(none)" else join(", ") end' <<<"${list}")"
 
   set -- "${windows[@]}"

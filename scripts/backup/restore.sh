@@ -19,7 +19,7 @@ usage() {
 Usage: sudo $(basename "$0") --list [--host <host>] [--group <group>]
        sudo $(basename "$0") [options] <host> <group> [<service>...]
 
-  <host>              ${ALL_HOSTS[*]}
+  <host>              ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME
   <group>             A compose/<group>.yml name, '${CONFIG_GROUP}' (all env files, secrets and certificates) or
                       '${EXTRAS_GROUP}' (BACKUP_EXTRA_PATHS: restored to a directory on Main, not in place)
   <service>...        Only these services of the group (default: all of them)
@@ -72,25 +72,28 @@ preflight_main
 
 if [[ "${LIST}" == true ]]; then
   filter=(--tag "${RESTIC_TAG}${LIST_GROUP:+,group=${LIST_GROUP}}")
-  if [[ -n "${LIST_HOST}" ]]; then filter+=(--host "${LIST_HOST}"); fi
+  if [[ -n "${LIST_HOST}" ]]; then
+    LIST_HOST="$(resolve_host "${LIST_HOST}")" || exit 1
+    filter+=(--host "${LIST_HOST}")
+  fi
   restic snapshots --compact "${filter[@]}" --group-by host,tags
   exit 0
 fi
 
 [[ ${#ARGS[@]} -ge 2 ]] || usage
-HOST="${ARGS[0]}"
+HOST="$(resolve_host "${ARGS[0]}")" || exit 1
+NAME="$(host_name "${HOST}")"
 GROUP="${ARGS[1]}"
 SERVICES=("${ARGS[@]:2}")
-valid_host "${HOST}" || die "Unknown host '${HOST}' (expected one of: ${ALL_HOSTS[*]})"
 if is_remote "${HOST}"; then preflight_remote "${HOST}"; fi
 
 if [[ -z "${SNAPSHOT}" ]]; then
   SNAPSHOT="$(latest_snapshot "${HOST}" "${GROUP}")"
-  [[ -n "${SNAPSHOT}" ]] || die "No snapshot of ${HOST}/${GROUP} (see --list)"
+  [[ -n "${SNAPSHOT}" ]] || die "No snapshot of ${NAME}/${GROUP} (see --list)"
 fi
 SNAPSHOT_JSON="$(restic snapshots --json "${SNAPSHOT}")"
 jq -e --arg h "${HOST}" --arg t "group=${GROUP}" '.[0] | .hostname == $h and (.tags | index($t))' <<<"${SNAPSHOT_JSON}" >/dev/null ||
-  die "Snapshot ${SNAPSHOT} isn't one of ${HOST}/${GROUP}"
+  die "Snapshot ${SNAPSHOT} isn't one of ${NAME}/${GROUP}"
 SNAPSHOT_TIME="$(jq -r '.[0].time | sub("\\..*"; "")' <<<"${SNAPSHOT_JSON}")"
 
 STAMP="$(date +%Y%m%d_%H%M%S)"
@@ -110,7 +113,7 @@ fi
 
 # --- What to restore ----------------------------------------------------------------------------------------------
 
-DIRS_ONLY=()  # Restored as an empty directory with its owner and mode (databases, caches)
+DIRS_ONLY=()  # Kept empty: only the directory, with its owner and mode (databases, caches, logs); a file is restored
 PATHS=()      # Restored with their contents
 DBS=()
 STOP=()
@@ -135,12 +138,11 @@ else
   for service in "${SERVICES[@]}"; do
     is_db="$(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].db' "${MANIFEST}")"
     if [[ "${is_db}" == true ]]; then
-      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].data[]' "${MANIFEST}")
+      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(plan_empty_paths "${MANIFEST}" "${GROUP}" "${service}")
       if [[ "${DB}" == true ]]; then DBS+=("${service}"); fi
-    elif [[ "${service}" == *-cache ]]; then
-      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].data[]' "${MANIFEST}")
     elif [[ "${FILES}" == true ]]; then
-      mapfile -t -O "${#PATHS[@]}" PATHS < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].data[]' "${MANIFEST}")
+      mapfile -t -O "${#PATHS[@]}" PATHS < <(plan_data_paths "${MANIFEST}" "${GROUP}" "${service}")
+      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(plan_empty_paths "${MANIFEST}" "${GROUP}" "${service}")
     fi
     if [[ "${ENV}" == true ]]; then
       mapfile -t -O "${#PATHS[@]}" PATHS < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].config[]' "${MANIFEST}")
@@ -171,19 +173,21 @@ for path in "${PATHS[@]}"; do
 done
 PATHS=("${EXISTING[@]}")
 
-step "Restore ${HOST}/${GROUP} from snapshot ${SNAPSHOT} (${SNAPSHOT_TIME})"
+step "Restore ${NAME}/${GROUP} from snapshot ${SNAPSHOT} (${SNAPSHOT_TIME})"
 [[ ${#STOP[@]} -eq 0 ]] || echo "  Stop:          ${STOP[*]}" >&2
 [[ ${#PATHS[@]} -eq 0 ]] || printf '  Replace:       %s\n' "${PATHS[@]}" >&2
-[[ ${#DIRS_ONLY[@]} -eq 0 ]] || printf '  Create if missing: %s\n' "${DIRS_ONLY[@]}" >&2
+for path in "${DIRS_ONLY[@]}"; do
+  if [[ -f "${TMP}/${path}" ]]; then echo "  Replace:       ${path}"; else echo "  Create if missing: ${path}"; fi
+done >&2
 [[ ${#DBS[@]} -eq 0 ]] || echo "  Databases:     ${DBS[*]}" >&2
-echo "  Replaced files go to ${SAFETY_HOST_DIR} on ${HOST}" >&2
+echo "  Replaced files go to ${SAFETY_HOST_DIR} on ${NAME}" >&2
 [[ ${#DBS[@]} -eq 0 ]] || echo "  Replaced databases are dumped to ${SAFETY_DB_DIR} on Main" >&2
 [[ ${#PATHS[@]} -gt 0 || ${#DIRS_ONLY[@]} -gt 0 || ${#DBS[@]} -gt 0 ]] || die "Nothing to restore"
 confirm "Go ahead?"
 START="$(date +%s)"
 
 on_failure() {
-  error "Restore failed. Left stopped: ${STOP[*]:-nothing}. Already replaced files are in ${SAFETY_HOST_DIR} on ${HOST};" \
+  error "Restore failed. Left stopped: ${STOP[*]:-nothing}. Already replaced files are in ${SAFETY_HOST_DIR} on ${NAME};" \
     "the snapshot's files are in ${TMP}"
 }
 trap on_failure ERR
@@ -235,7 +239,7 @@ fi
 
 trap - ERR
 rm -rf "${TMP:?}"  # The snapshot's files, secrets included
-step "Restored ${HOST}/${GROUP} in $(elapsed "${START}")"
+step "Restored ${NAME}/${GROUP} in $(elapsed "${START}")"
 echo "Once it's working, delete the safety copies:" >&2
-echo "  on ${HOST}: sudo rm -rf '${SAFETY_HOST_DIR}'" >&2
+echo "  on ${NAME}: sudo rm -rf '${SAFETY_HOST_DIR}'" >&2
 [[ ${#DBS[@]} -eq 0 ]] || echo "  on Main:  sudo rm -rf '${SAFETY_DB_DIR}'" >&2

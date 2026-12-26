@@ -142,8 +142,8 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 Setup, once, on Main (`sudo apt install restic jq rsync`):
 
 1. Copy `env/backup.env.template` to `env/backup.env` and fill it in (repository path, staging directory, SSH aliases
-   and checkout paths for SER and Oracle, Uptime Kuma windows). SER and Oracle need key-based SSH from Main and
-   passwordless `sudo rsync`: the template has the details.
+   and checkout paths for SER and Oracle, Uptime Kuma windows, optional names for the hosts). SER and Oracle need
+   key-based SSH from Main and passwordless `sudo rsync`: the template has the details.
 2. Create the restic password (`(umask 077; openssl rand -base64 32 > env/secrets/restic_password)`) and the repository
    (`sudo restic -r <path> init --password-file env/secrets/restic_password`). Keep the password and
    `env/backup.env` in a password manager as well: the backups can't be read without the password.
@@ -322,6 +322,8 @@ sudo scripts/backup/restore.sh --no-db main romm                   # Files only 
 sudo scripts/backup/restore.sh ser config                          # All of SER's env files, secrets and certificates
 sudo scripts/backup/restore.sh main extras                         # To a directory on Main, to copy from by hand
 ```
+
+A host is `main`, `ser` or `oracle`, or the name set for it in `env/backup.env` (`BACKUP_<HOST>_NAME`).
 
 Env files that other groups use too (`env/base.env`, `env/shared/*`) are only restored with `--with-shared-env`. On a
 new host, restore `config` first, then each group: missing directories are created with the right owner, and a

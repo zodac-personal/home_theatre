@@ -20,7 +20,7 @@ Usage: sudo $(basename "$0") [options]
 
   -y, --yes            Don't ask before starting
   -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
-  --host <host>        Only this host: ${ALL_HOSTS[*]} (repeatable; default all)
+  --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
   --group <group>      Only this group: a compose/<group>.yml name, '${CONFIG_GROUP}' or '${EXTRAS_GROUP}' (repeatable)
   --no-maintenance     Don't start an Uptime Kuma maintenance window
   --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and group)
@@ -39,7 +39,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     -y | --yes) ASSUME_YES=true ;;
     -n | --dry-run) DRY_RUN=true ;;
-    --host) [[ $# -ge 2 ]] || usage; valid_host "$2" || die "Unknown host '$2'"; SELECTED_HOSTS+=("$2"); shift ;;
+    --host) [[ $# -ge 2 ]] || usage; SELECTED_HOSTS+=("$2"); shift ;;  # Checked once the names are loaded
     --group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;
     --no-maintenance) MAINTENANCE=false ;;
     --no-forget) FORGET=false ;;
@@ -51,10 +51,6 @@ done
 
 FULL_RUN=true
 [[ ${#SELECTED_HOSTS[@]} -eq 0 && ${#SELECTED_GROUPS[@]} -eq 0 ]] || FULL_RUN=false
-HOSTS=()
-for host in "${ALL_HOSTS[@]}"; do
-  if [[ ${#SELECTED_HOSTS[@]} -eq 0 || " ${SELECTED_HOSTS[*]} " == *" ${host} "* ]]; then HOSTS+=("${host}"); fi
-done
 
 selected_group() {
   [[ ${#SELECTED_GROUPS[@]} -eq 0 || " ${SELECTED_GROUPS[*]} " == *" $1 "* ]]
@@ -82,13 +78,13 @@ backup_group() {
   CURRENT_HOST="${host}"
   CURRENT_WORK="${work}"
   trap group_cleanup EXIT
-  step "${host}: ${group}"
+  step "$(host_name "${host}"): ${group}"
 
   local services dbs paths dirs_only running
   mapfile -t services < <(plan_services "${plan}" "${group}")
   mapfile -t dbs < <(plan_db_services "${plan}" "${group}")
   mapfile -t paths < <(plan_paths "${plan}" "${group}")
-  mapfile -t dirs_only < <(plan_db_paths "${plan}" "${group}"; plan_cache_paths "${plan}" "${group}")
+  mapfile -t dirs_only < <(plan_empty_paths "${plan}" "${group}")
   mapfile -t running < <(running_services "${host}" | grep -Fx -f <(printf '%s\n' "${services[@]}") || true)
 
   # Only storage and databases need the services stopped; env files, secrets and certificates don't change
@@ -141,7 +137,7 @@ backup_group() {
     '{host, group: $g, created: $created, running: $running, groups: {($g): .groups[$g]}}' "${plan}" >"${work}/manifest.json"
 
   if is_remote "${host}"; then
-    log "Copying from ${host}"
+    log "Copying from $(host_name "${host}")"
     local filter
     filter="$(mktemp -p "${RUN_DIR}")"
     write_rsync_filter "${filter}" "${group}" <(printf '%s\n' "${dirs_only[@]}") "${paths[@]}"
@@ -170,14 +166,14 @@ backup_group() {
     host_compose "${host}" up -d --no-recreate --wait --wait-timeout 600 "${started[@]}" ||
       { error "Backed up, but not healthy again within 10 minutes: ${started[*]}"; exit 2; }
   fi
-  success "${host}/${group} backed up in $(elapsed "${start}")"
+  success "$(host_name "${host}")/${group} backed up in $(elapsed "${start}")"
 }
 
 # The host's env files, secrets and certificates, without stopping anything.
 backup_config() {
   local host="$1" root
   root="$(host_data_root "${host}")"
-  step "${host}: ${CONFIG_GROUP} (env files, secrets, certificates)"
+  step "$(host_name "${host}"): ${CONFIG_GROUP} (env files, secrets, certificates)"
   if is_remote "${host}"; then
     local filter
     filter="$(mktemp -p "${RUN_DIR}")"
@@ -194,7 +190,7 @@ backup_config() {
   shopt -u nullglob
   restic_backup "${host}" "${CONFIG_GROUP}" "${root}" "${excludes}" "${paths[@]}"
   rm -f "${excludes}"
-  success "${host}/${CONFIG_GROUP} backed up"
+  success "$(host_name "${host}")/${CONFIG_GROUP} backed up"
 }
 
 # BACKUP_EXTRA_PATHS: files on Main outside this repo, stored relative to '/'.
@@ -226,6 +222,15 @@ run_isolated() {
 
 require_root
 load_config
+selected=()
+for host in "${SELECTED_HOSTS[@]}"; do
+  host="$(resolve_host "${host}")" || exit 1
+  selected+=("${host}")
+done
+HOSTS=()
+for host in "${ALL_HOSTS[@]}"; do
+  if [[ ${#selected[@]} -eq 0 || " ${selected[*]} " == *" ${host} "* ]]; then HOSTS+=("${host}"); fi
+done
 [[ "${MAINTENANCE}" == true ]] || BACKUP_KUMA_CLI=""
 preflight_main
 if [[ -n "${BACKUP_KUMA_CLI:-}" ]]; then
@@ -271,13 +276,14 @@ for host in "${HOSTS[@]}"; do
   HOST_GROUPS["${host}"]="${list[*]}"
 done
 for group in "${SELECTED_GROUPS[@]}"; do
-  [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No group '${group}' on: ${HOSTS[*]}"
+  [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No group '${group}' on: $(for host in "${HOSTS[@]}"; do host_name "${host}"; done | paste -sd' ')"
 done
 
 step "Plan"
 for host in "${HOSTS[@]}"; do
   plan="${RUN_DIR}/${host}.json"
-  echo "${C_BOLD}${host}${C_RESET}" >&2
+  echo "${C_BOLD}$(host_label "${host}")${C_RESET}" >&2
+  root="$(host_data_root "${host}")"
   for group in ${HOST_GROUPS[${host}]}; do
     case "${group}" in
       "${CONFIG_GROUP}") echo "  ${group}: env files, secrets and certificates" >&2 ;;
@@ -287,7 +293,10 @@ for host in "${HOSTS[@]}"; do
         if [[ "${DRY_RUN}" == true ]]; then
           plan_db_services "${plan}" "${group}" | sed 's/^/      dump: /' >&2
           plan_paths "${plan}" "${group}" | sed 's/^/      copy: /' >&2
-          { plan_db_paths "${plan}" "${group}"; plan_cache_paths "${plan}" "${group}"; } | sed 's/^/      keep empty: /' >&2
+          while read -r path; do
+            # A file is copied (on SER and Oracle this is known once a backup has made the mirror)
+            if [[ -f "${root}/${path}" ]]; then echo "      copy: ${path}"; else echo "      keep empty: ${path}"; fi
+          done < <(plan_empty_paths "${plan}" "${group}") >&2
         fi
         ;;
     esac
@@ -333,9 +342,9 @@ for host in "${HOSTS[@]}"; do
       "${EXTRAS_GROUP}") run_isolated backup_extras ;;
       *) run_isolated backup_group "${host}" "${group}" "${RUN_DIR}/${host}.json" ;;
     esac
-    if [[ "${LAST_RC}" -eq 130 ]]; then die "Cancelled during ${host}/${group}"; fi
+    if [[ "${LAST_RC}" -eq 130 ]]; then die "Cancelled during $(host_name "${host}")/${group}"; fi
     if [[ "${LAST_RC}" -ne 0 ]]; then
-      error "${host}/${group} failed (exit code ${LAST_RC}); carrying on with the rest"
+      error "$(host_name "${host}")/${group} failed (exit code ${LAST_RC}); carrying on with the rest"
       FAILED+=("${host}/${group}")
     fi
   done

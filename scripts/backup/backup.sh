@@ -7,8 +7,8 @@
 # It runs itself with sudo, and keeps a log of each run in backup_logs/. Closing the terminal
 # doesn't stop it.
 #
-# Each group (one compose/<group>.yml: its services, storage, databases and env files) is stopped only while it is
-# copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
+# Each container group (one compose/<container-group>.yml: its services, storage, databases and env files) is stopped
+# only while it is copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
 # dwarfs the rest, goes last, on its own. While it runs, an Uptime Kuma maintenance window is on.
 #
 # Setup (once): env/backup.env.template, then README "Backups". Restore with scripts/backup/restore.sh.
@@ -25,10 +25,11 @@ Usage: $(basename "$0") [options]
   -y, --yes            Don't ask before starting
   -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
   --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
-  --group <group>      Only this group: a compose/<group>.yml name, '${CONFIG_GROUP}' or '${EXTRAS_GROUP}' (repeatable)
+  --container-group <name>
+                       Only this container group: a compose/<name>.yml name, '${CONFIG_GROUP}' or '${EXTRAS_GROUP}' (repeatable)
   --no-maintenance     Don't start an Uptime Kuma maintenance window
-  --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and group, and
-                       never to a group no longer in a compose file)
+  --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and container
+                       group, and never to a container group no longer in a compose file)
   -h, --help           Show this help
 EOF
   exit "${1:-1}"
@@ -48,7 +49,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     -n | --dry-run) DRY_RUN=true ;;
     --host) [[ $# -ge 2 ]] || usage; SELECTED_HOSTS+=("$2"); shift ;;  # Checked once the names are loaded
-    --group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;
+    --container-group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;
     --no-maintenance) MAINTENANCE=false ;;
     --no-forget) FORGET=false ;;
     -h | --help) usage 0 ;;
@@ -100,6 +101,10 @@ backup_group() {
   if [[ ${#dbs[@]} -gt 0 ]] || jq -e --arg g "${group}" '[.groups[$g].services[].data[]] | length > 0' "${plan}" >/dev/null; then
     needs_stop=true
   fi
+
+  local version
+  while read -r version; do VERSION_TAGS+=("version=${version}"); done < <(image_versions "${host}" "${services[@]}")
+  [[ ${#VERSION_TAGS[@]} -gt 0 ]] || warn "No image versions found for ${group}: its snapshot won't show any"
 
   rm -rf "${work:?}"
   mkdir -p "${work}"
@@ -287,7 +292,7 @@ for host in "${HOSTS[@]}"; do
   HOST_GROUPS["${host}"]="${list[*]}"
 done
 for group in "${SELECTED_GROUPS[@]}"; do
-  [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No group '${group}' on: $(for host in "${HOSTS[@]}"; do host_name "${host}"; done | paste -sd' ')"
+  [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No container group '${group}' on: $(for host in "${HOSTS[@]}"; do host_name "${host}"; done | paste -sd' ')"
 done
 
 step "Plan"
@@ -346,7 +351,7 @@ if [[ "${DRY_RUN}" == true ]]; then
   exit 0
 fi
 
-confirm "Back up the groups above? Each is stopped only while it is copied."
+confirm "Back up the container groups above? Each is stopped only while it is copied."
 START="$(date +%s)"
 
 if kuma_enabled; then
@@ -389,13 +394,13 @@ if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; th
   step "Retention: ${BACKUP_RETENTION[*]}"
   # Only the groups this run backed up (each host's compose groups, config, extras): a group no longer in a compose file
   # (a removed, renamed or moved service) is never passed to forget, so all its snapshots are kept, whatever
-  # BACKUP_RETENTION says. One forget per host, as a group name may be current on one host and obsolete on another.
+  # BACKUP_RETENTION says. One forget per group, by host only: the version tags change with every upgrade, so grouping by
+  # tags too would apply the policy to each version separately, and never delete an old version's last snapshots.
   for host in "${HOSTS[@]}"; do
-    tags=()
-    for group in ${HOST_GROUPS[${host}]}; do tags+=(--tag "${RESTIC_TAG},group=${group}"); done
-    [[ ${#tags[@]} -gt 0 ]] || continue
-    log "$(host_name "${host}"): ${HOST_GROUPS[${host}]}"
-    restic forget --host "${host}" "${tags[@]}" --group-by host,tags "${BACKUP_RETENTION[@]}"
+    for group in ${HOST_GROUPS[${host}]}; do
+      log "$(host_name "${host}")/${group}"
+      restic forget --host "${host}" --tag "${RESTIC_TAG},group=${group}" --group-by host "${BACKUP_RETENTION[@]}"
+    done
   done
   restic prune
   restic check
@@ -421,5 +426,5 @@ fi
 if [[ ${#FAILED[@]} -gt 0 ]]; then
   die "Failed: ${FAILED[*]} (the rest were backed up)"
 fi
-success "Every group was backed up"
+success "Every container group was backed up"
 cleanup_after_backup "${HOSTS[@]}"

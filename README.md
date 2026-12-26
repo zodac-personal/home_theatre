@@ -132,13 +132,14 @@ exists (e.g. Diurnal's API export, the *arr apps' **Backup Now**), and include i
 repository (on the NAS): each container's storage, a `pg_dump` of every `*-db` service, and the env files, secrets and
 certificates. It runs on Main, the only host that can reach the others, and copies SER's and Oracle's files over SSH.
 
-- **One snapshot per group per run.** A group is one `compose/<name>.yml` file and every service in it (e.g. `tandoor` is
-  `tandoor` + `tandoor-db`). What goes in it comes from the host's own resolved compose config: every bind mount and
-  Compose secret inside the checkout (`storage/`, `env/`, `docker/*/certs/`) and the group's env files. Two more groups
-  have no compose file: `config` (all of a host's env files, secrets and certificates) and `extras` (any other files on
-  Main, from `BACKUP_EXTRA_PATHS`).
-- **Each group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the snapshot
-  taken, then everything that was running is started again before the next group. Emby goes last, on its own. A group
+- **One snapshot per container group per run.** A container group is one `compose/<name>.yml` file and every service in
+  it (e.g. `tandoor` is `tandoor` + `tandoor-db`). What goes in it comes from the host's own resolved compose config:
+  every bind mount and Compose secret inside the checkout (`storage/`, `env/`, `docker/*/certs/`) and the container
+  group's env files. Its apps' image versions are recorded with it, and shown by `restore.sh --list`. Two more have no
+  compose file: `config` (all of a host's env files, secrets and certificates) and `extras` (any other files on Main,
+  from `BACKUP_EXTRA_PATHS`).
+- **Each container group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the
+  snapshot taken, then everything that was running is started again before the next one. Emby goes last, on its own. One
   that fails is started again and reported at the end; the rest carry on.
 - **Not backed up:** the raw PostgreSQL directories (the dumps restore on any version), Valkey caches, logs, caches,
   `tmp`/`temp` folders, and Emby's live TV artwork, sync and dated database snapshots. These directories are kept,
@@ -146,14 +147,14 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Uptime Kuma:** a maintenance window covering every monitor is on while it runs. With a second, Emby-only window,
   the first one ends once everything else is back up. Both are made once in Uptime Kuma (strategy *Active/Inactive
   Manually*) and found by title, through AutoKuma's [`kuma` CLI](https://github.com/BigBoot/AutoKuma).
-- **Retention:** after a full run (every host and group), `restic forget` applies `BACKUP_RETENTION` to each host and
-  group, then `restic prune` and `restic check` run. Only to the groups in the compose files: a group with no
-  `compose/<group>.yml` on its host any more (a removed, renamed or moved service) keeps all its snapshots, so it can
+- **Retention:** after a full run (every host and container group), `restic forget` applies `BACKUP_RETENTION` to each
+  host's container groups, then `restic prune` and `restic check` run. Only to those in the compose files: one with no
+  `compose/<name>.yml` on its host any more (a removed, renamed or moved service) keeps all its snapshots, so it can
   still be restored. Nothing in the scripts deletes them; that is only ever done by hand.
 - **Added, removed or changed services** need no change to the scripts, as long as their storage is in `storage/` and
   their database is a `*-db` service. Each run starts by flagging (at the start and again at the end) what the
-  scripts know by name that a compose file no longer has: a group with snapshots but no `compose/<group>.yml` on that
-  host (a removed, renamed or moved service, whose snapshots are all kept), and `EMBY_GROUP`/`EMBY_EXCLUDES` in
+  scripts know by name that a compose file no longer has: a container group with snapshots but no `compose/<name>.yml`
+  on that host (a removed, renamed or moved service, whose snapshots are all kept), and `EMBY_GROUP`/`EMBY_EXCLUDES` in
   `lib.sh`. Containers
   outside the compose files are never flagged. A new service's monitor also has to be added to the Uptime Kuma
   maintenance windows by hand.
@@ -173,9 +174,9 @@ Both scripts run themselves with `sudo` (root is needed to read every container'
 Closing the terminal doesn't stop a run: it carries on to the end, and the log has the rest.
 
 ```bash
-scripts/backup/backup.sh                  # Everything (asks first; -y doesn't)
-scripts/backup/backup.sh --group romm     # One group, e.g. before upgrading it
-scripts/backup/backup.sh --host ser       # One host
+scripts/backup/backup.sh                          # Everything (asks first; -y doesn't)
+scripts/backup/backup.sh --container-group romm   # One container group, e.g. before upgrading it
+scripts/backup/backup.sh --host ser               # One host
 ```
 
 ### Creating Backups
@@ -330,17 +331,18 @@ docker cp [CONTAINER_ID]:/path/to/backup/file.tar.gz ./host/path/to/backup/file.
 
 ### Restoring Backups
 
-`scripts/backup/restore.sh` restores one group from a [full backup](#full-backups), or only some of its services, on
-any host, without touching anything else. It stops the group, puts back the files, re-creates each database from its
-dump, and starts the group again. Nothing is lost: the files it replaces or deletes are moved to
+`scripts/backup/restore.sh` restores one container group from a [full backup](#full-backups), or only some of its
+services, on any host, without touching anything else. It stops the container group, puts back the files, re-creates each database from its
+dump, and starts it again. Nothing is lost: the files it replaces or deletes are moved to
 `backup_pre-restore_<time>/` in that host's checkout, and each database is dumped before it is replaced, to
 `BACKUP_STAGING_DIR` on Main. Both, and logs, are deleted by the first successful backup once they are older than
 `BACKUP_CLEANUP_DAYS` (60), so a bad restore can be undone until then.
 
 ```bash
-scripts/backup/restore.sh --list --host main --group tandoor  # Snapshots to choose from
+scripts/backup/restore.sh --list                             # Snapshots to choose from, latest first
+scripts/backup/restore.sh --list --host main --container-group tandoor  # Only Tandoor's
 scripts/backup/restore.sh main tandoor                        # Tandoor's storage, database and env files
-scripts/backup/restore.sh main servarr sonarr                 # Only Sonarr, of the servarr group
+scripts/backup/restore.sh main servarr sonarr                 # Only Sonarr, of the servarr container group
 scripts/backup/restore.sh --snapshot 1a2b3c4d main tandoor    # An older snapshot
 scripts/backup/restore.sh --no-db main romm                   # Files only (or --no-files, --no-env)
 scripts/backup/restore.sh ser config                          # All of SER's env files, secrets and certificates
@@ -349,12 +351,12 @@ scripts/backup/restore.sh main extras                         # To a directory o
 
 A host is `main`, `ser` or `oracle`, or the name set for it in `env/backup.env` (`BACKUP_<HOST>_NAME`), in any case.
 
-Env files that other groups use too (`env/base.env`, `env/shared/*`) are only restored with `--with-shared-env`. On a
-new host, restore `config` first, then each group: missing directories are created with the right owner, and a
+Env files that other container groups use too (`env/base.env`, `env/shared/*`) are only restored with `--with-shared-env`. On a
+new host, restore `config` first, then each container group: missing directories are created with the right owner, and a
 database container starts empty and is filled from the dump.
 
 For Emby, try a recovery point of Emby's own Backup & Restore plugin first (the `emby-recover` Claude skill walks
-through it): a restore of the `emby` group puts back the whole of Emby's storage as it was at the backup.
+through it): a restore of the `emby` container group puts back the whole of Emby's storage as it was at the backup.
 
 ----
 

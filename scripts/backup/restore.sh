@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Restores one group (one compose/<group>.yml), or some of its services, from a snapshot taken by backup.sh: storage,
-# databases, env files, secrets and certificates. Nothing outside the group is touched. Run on Main:
+# Restores one container group (one compose/<container-group>.yml), or some of its services, from a snapshot taken by
+# backup.sh: storage, databases, env files, secrets and certificates. Nothing outside it is touched. Run on Main:
 #
-#   scripts/backup/restore.sh --list [--host <host>] [--group <group>]
-#   scripts/backup/restore.sh [options] <host> <group> [<service>...]
+#   scripts/backup/restore.sh --list [--host <host>] [--container-group <name>]
+#   scripts/backup/restore.sh [options] <host> <container-group> [<service>...]
 #
 # It runs itself with sudo, and keeps a log of each restore in backup_logs/.
 #
@@ -19,19 +19,19 @@ SCRIPT_ARGS=("$@")  # For require_root, which may run the script again with sudo
 
 usage() {
   cat >&2 <<EOF
-Usage: $(basename "$0") --list [--host <host>] [--group <group>]
-       $(basename "$0") [options] <host> <group> [<service>...]
+Usage: $(basename "$0") --list [--host <host>] [--container-group <name>]
+       $(basename "$0") [options] <host> <container-group> [<service>...]
 
   <host>              ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME
-  <group>             A compose/<group>.yml name, '${CONFIG_GROUP}' (all env files, secrets and certificates) or
+  <container-group>   A compose/<name>.yml name, '${CONFIG_GROUP}' (all env files, secrets and certificates) or
                       '${EXTRAS_GROUP}' (BACKUP_EXTRA_PATHS: restored to a directory on Main, not in place)
-  <service>...        Only these services of the group (default: all of them)
+  <service>...        Only these services of the container group (default: all of them)
 
-  --snapshot <id>     Restore this snapshot (default: the group's latest; see --list)
+  --snapshot <id>     Restore this snapshot (default: the container group's latest; see --list)
   --no-files          Don't restore storage
   --no-db             Don't restore databases
   --no-env            Don't restore env files, secrets or certificates
-  --with-shared-env   Also restore the env files other groups use too (env/base.env, env/shared/*)
+  --with-shared-env   Also restore the env files other container groups use too (env/base.env, env/shared/*)
   --no-start          Leave the services stopped afterwards
   -y, --yes           Don't ask before starting
   -h, --help          Show this help
@@ -54,7 +54,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --list) LIST=true ;;
     --host) [[ $# -ge 2 ]] || usage; LIST_HOST="$2"; shift ;;
-    --group) [[ $# -ge 2 ]] || usage; LIST_GROUP="$2"; shift ;;
+    --container-group) [[ $# -ge 2 ]] || usage; LIST_GROUP="$2"; shift ;;
     --snapshot) [[ $# -ge 2 ]] || usage; SNAPSHOT="$2"; shift ;;
     --no-files) FILES=false ;;
     --no-db) DB=false ;;
@@ -127,7 +127,7 @@ DBS=()
 STOP=()
 
 if [[ "${GROUP}" == "${CONFIG_GROUP}" ]]; then
-  [[ ${#SERVICES[@]} -eq 0 ]] || die "The ${CONFIG_GROUP} group has no services"
+  [[ ${#SERVICES[@]} -eq 0 ]] || die "The ${CONFIG_GROUP} container group has no services"
   restic restore "${SNAPSHOT}" --target "${TMP}"
   PATHS=(env 'docker/*/certs')
   START_AFTER=false

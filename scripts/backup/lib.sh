@@ -5,8 +5,9 @@
 # Terms used throughout:
 # - host:  main, ser or oracle, one per root compose file (docker-compose.yml, docker-compose-ser.yml,
 #          docker-compose-oracle.yml).
-# - group: one 'compose/<group>.yml' file and every service in it (e.g. 'tandoor' is tandoor + tandoor-db). A group is
-#          the unit of backup and restore: one restic snapshot per group per run, tagged 'group=<group>'. Two more
+# - group: a container group (what the options, output and docs call it): one 'compose/<group>.yml' file and every
+#          service in it (e.g. 'tandoor' is tandoor + tandoor-db). A group is the unit of backup and restore: one restic
+#          snapshot per group per run, tagged 'group=<group>', and 'version=<service>:<image tag>' per app. Two more
 #          groups have no compose file: 'config' (all of a host's env files, secrets and certificates) and 'extras'
 #          (BACKUP_EXTRA_PATHS on Main).
 # - data root: where restic reads a host's files from. Main's is this checkout. SER's and Oracle's are mirrors on Main
@@ -532,8 +533,9 @@ check_drift() {
     [[ -n "${group}" && "${group}" != "${CONFIG_GROUP}" && "${group}" != "${EXTRAS_GROUP}" ]] || continue
     if jq -e --arg g "${group}" '.groups | has($g)' "${plan}" >/dev/null; then continue; fi
     echo "The repository has snapshots of ${host}/${group}, which ${file} no longer has (removed, renamed or moved?)"
-    echo "  They are all kept: retention never touches a group no longer in a compose file. To restore one:"
-    echo "  scripts/backup/restore.sh --list --host ${host} --group ${group}"
+    echo "  They are all kept: retention never touches a container group that is no longer in a compose file. To"
+    echo "  restore one:"
+    echo "  scripts/backup/restore.sh --list --host ${host} --container-group ${group}"
   done <<<"${groups}"
 }
 
@@ -560,12 +562,30 @@ write_excludes() {
   fi
 }
 
+# 'image_versions <host> <service>...': '<service>:<image tag>' for each app's container, as it is now rather than as the
+# compose file says, which may have been pulled but not deployed yet. Not for the helpers (databases, caches, socket
+# proxies), and only once for services that share an image (dispatcharr, not dispatcharr-celery too).
+image_versions() {
+  local host="$1"
+  shift
+  host_compose "${host}" ps -a --format json | jq -rs --args '
+    flatten
+    | map(select(.Service | IN($ARGS.positional[]) and (test("-(db|cache|socket-proxy)$") | not)))
+    | map({service: .Service, image: (.Image | sub("@.*$"; ""))} | select(.image | test(":[^/:]+$") and (startswith("sha256:") | not)))
+    | sort_by(.service) | group_by(.image) | map(.[0]) | sort_by(.service)[]
+    | .service + ":" + (.image | sub("^.*:"; ""))' "$@"
+}
+
+VERSION_TAGS=()  # 'version=...' tags for the next restic_backup, from image_versions
+
 # 'restic_backup <host> <group> <data root> <exclude file or ""> <paths...>' (paths relative to the data root, which
 # is how they are stored, so a snapshot restores anywhere). Exit code 3 (some files unreadable) is a warning.
 restic_backup() {
   local host="$1" group="$2" root="$3" excludes="$4"
   shift 4
   local args=(backup --host "${host}" --tag "${RESTIC_TAG}" --tag "group=${group}" --exclude-caches)
+  local tag
+  for tag in "${VERSION_TAGS[@]}"; do args+=(--tag "${tag}"); done
   if [[ -n "${excludes}" ]]; then args+=(--exclude-file "${excludes}"); fi
   local rc=0
   (cd "${root}" && restic "${args[@]}" -- "$@") || rc=$?
@@ -582,8 +602,9 @@ latest_snapshot() {
 }
 
 # 'print_snapshots': 'restic snapshots --json' (on stdin) as a table per group, under each host by display name. Restic's
-# own table repeats the host and tags for every group. The size is restic's: everything in the snapshot, before
-# compression and deduplication ('-' if it was taken by a restic too old to record it).
+# own table repeats the host and tags for every group. Latest first. The size is restic's: everything in the snapshot,
+# before compression and deduplication ('-' if it was taken by a restic too old to record it). The version is empty for
+# 'config', 'extras' and snapshots from before 2026-12-27, and has a line per app if the group has several.
 print_snapshots() {
   local json host first=true bold="" reset=""
   if [[ -t 1 ]]; then bold="${C_BOLD}" reset="${C_RESET}"; fi
@@ -602,15 +623,21 @@ print_snapshots() {
       def size:
         if . == null then "-" elif . < 1024 then "\(.) B" elif . < 1048576 then "\(. / 1024 | fixed) KiB"
         elif . < 1073741824 then "\(. / 1048576 | fixed) MiB" else "\(. / 1073741824 | fixed) GiB" end;
-      ("-" * 43) as $line
-      | map(select(.hostname == $host)
-          | . + {group: ([(.tags // [])[] | select(startswith("group="))][0] // "group=(no group)" | .[6:])})
+      def versions:
+        [(.tags // [])[] | select(startswith("version=")) | .[8:] | capture("^(?<app>[^:]*):(?<tag>.*)$")]
+        | if length == 1 then [.[0].tag] else map("\(.app) \(.tag)") end;
+      map(select(.hostname == $host)
+          | . + {group: ([(.tags // [])[] | select(startswith("group="))][0] // "group=(none)" | .[6:]), versions: versions})
       | group_by(.group)[]
-      | sort_by(.time)
-      | "\n\($bold)\(.[0].group) snapshots\($reset)",
-        ("ID" | pad(10)) + ("Time" | pad(21)) + ("Size" | lpad(12)),
+      | (sort_by(.time) | reverse) as $rows
+      | ("-" * (45 + ([7, ($rows[].versions[] | length)] | max))) as $line
+      | "\n\($bold)\($rows[0].group)\($reset)",
+        ("ID" | pad(10)) + ("Time" | pad(21)) + ("Size" | lpad(12)) + "  Version",
         $line,
-        (.[] | (.short_id | pad(10)) + (.time[:19] | sub("T"; " ") | pad(21)) + (.summary.total_bytes_processed | size | lpad(12))),
+        ($rows[]
+          | (.short_id | pad(10)) + (.time[:19] | sub("T"; " ") | pad(21)) + (.summary.total_bytes_processed | size | lpad(12))
+            + (.versions[0] // "" | if . == "" then "" else "  " + . end),
+            (.versions[1:][] | (" " * 45) + .)),
         $line,
         "\(length) snapshot\(if length == 1 then "" else "s" end)"
     ' <<<"${json}"

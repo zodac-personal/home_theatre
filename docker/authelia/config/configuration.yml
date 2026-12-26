@@ -531,6 +531,15 @@ identity_providers:
           'name',
           'preferred_username'
         ]
+      # Linkwarden (v2.18.0, Better Auth) reads the profile only from the ID token, and only when it first creates the
+      # user. Authelia 4.39 leaves these out of the ID token by default, so new users got a random username and no name
+      linkwarden:
+        id_token: [
+          'email',
+          'email_verified',
+          'name',
+          'preferred_username'
+        ]
       # Authelia's Grafana guide, "Known Bugs: Claims Hydration". Grafana evaluates role_attribute_path against the ID token
       # first and keeps the first valid role, so with no 'groups' in the ID token the rule's "|| 'Viewer'" fallback wins
       # and every user is a Viewer: userinfo (GF_AUTH_GENERIC_OAUTH_API_URL) is never consulted for the role
@@ -650,6 +659,7 @@ identity_providers:
         client_id: 'EgSJT2zMVkpa0w8p13yCnaSYKU6oAaZ8U5ptwzsl'
         client_secret: '$pbkdf2-sha512$310000$aiToguWpH15R2gblMBubvA$i9RGmYQPo2ywXX.O6OdjY871IInXIeplPflAOor3HBfrO10MtIZQfJE82KwJwqG.nheL1.4dGp7VXeW7t/Pubg'
         authorization_policy: 'linkwarden'
+        claims_policy: 'linkwarden'
         public: 'false'
         # Linkwarden's OIDC provider hard-codes checks: ['pkce', 'state']
         require_pkce: 'true'

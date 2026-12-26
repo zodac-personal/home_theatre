@@ -106,6 +106,15 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Traefik dashboard (Oracle) | Oracle     | None                     | -                     | No login at all                                                                                         |
 | Uptime Kuma                | Oracle     | None                     | -                     | Its own login only: it has to work when the SER Max 5 is down                                           |
 
+TODO: Avatars set in LLDAP don't reach OIDC apps. Authelia's `picture` claim must be an image URL, but LLDAP (v0.6.4)
+stores the avatar as JPEG bytes in `jpegPhoto` and serves it at no URL (requested upstream in
+[lldap#1557](https://github.com/lldap/lldap/issues/1557)). Chosen fix (2026-12-26): a small service that reads `jpegPhoto`
+over LDAP and serves each user's avatar at a URL. Authelia then needs that URL as a user attribute: check whether 4.39's
+derived attributes (built from the username) can feed the standard `picture` claim, or else store it in a custom LLDAP
+attribute mapped with `attributes.picture`. Then add `picture` to the clients' claims policies. It's bespoke, so drop it
+once lldap#1557 ships; the avatars would be readable without a login. Linkwarden ignores `picture`, so its users still
+upload a photo there.
+
 ----
 
 ## Backups

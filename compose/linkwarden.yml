@@ -87,16 +87,19 @@ services:
       - linkwarden-internal
     ports:
       - "${MAIN_HOST_IP}:4017:3000"
-    # Only writes its data volume and /tmp (sandbox test, v2.18.0, 2026-12-26: archiving 8 pages, a PDF upload, startup
-    # migrations and a restart, with nothing else in 'docker diff')
+    # Only writes its data volume and the two tmpfs below (sandbox test, v2.18.0, 2026-12-26: archiving 8 pages, a PDF
+    # upload, startup migrations, a restart and resized images, with nothing else in 'docker diff')
     read_only: true
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    # Chromium profiles, monolith runs, uploads and the worker's tsx cache. Under 1 MB while archiving 4 pages at once;
-    # 512m leaves room for heavy pages, and only what is used counts against the memory limit
+    # /tmp: Chromium profiles, monolith runs, uploads and the worker's tsx cache. Under 1 MB while archiving 4 pages at
+    # once; 512m leaves room for heavy pages, and only what is used counts against the memory limit.
+    # .next/cache: Next.js's cache of resized images (icons, logos). Only the app's own files and Google profile pictures
+    # can be resized, so it stays small (24 KB in the test); without it each resize logs ENOENT, though images still load
     tmpfs:
       - /tmp:size=512m,noexec,nosuid,nodev
+      - /data/apps/web/.next/cache:size=64m,noexec,nosuid,nodev,uid=2103,gid=2103
     # Dedicated ID 2103, shared with linkwarden-db. No host account. Non-root is supported upstream since v2.16.1
     # (https://docs.linkwarden.app/self-hosting/non-root); the old "root needed for Playwright" was never true here:
     # v2.18.0 archives with Chromium as 2103 with all capabilities dropped (checked 2026-12-26).

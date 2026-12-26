@@ -28,6 +28,21 @@ Keep the first line short (aim for 72 characters or fewer), with the usual `[Are
 `[Authelia] Requiring 2FA on admin dashboards`. The full description (what changed, how it was tested, host setup)
 goes in the body, after a blank line. Older commits put everything in one long first line: don't copy that style.
 
+## Adding, removing or substantially changing a service
+
+Review the backup and restore scripts (`scripts/backup/`) in the same piece of work, and tell the owner what it means
+for their backups, even when no script changes. The scripts build each group's plan from the host's resolved compose
+config, so most changes need no edit, but check:
+
+- **Removed, renamed or moved between hosts:** its old snapshots stay in the restic repository, and retention keeps the
+  last ones of every group for ever. `backup.sh` flags such a group at the start and end of each run (with the
+  `restic forget` command to run once the owner no longer needs them): say so, don't forget them yourself.
+- **Names the scripts hard-code:** `EMBY_GROUP` and `EMBY_EXCLUDES` in `scripts/backup/lib.sh` (also flagged by
+  `backup.sh`), the README "No Backups" list, and the Uptime Kuma maintenance windows (`env/backup.env.template`): those
+  list monitors by hand in Uptime Kuma, so a new service's monitor must be added to them by the owner.
+- **Storage or databases that change shape:** data outside `storage/`, a database that isn't a `*-db` service, or one
+  that needs special restore steps (as TimescaleDB does in `PG_RESTORE_SCRIPT`). Check `--dry-run`'s plan for it.
+
 ## Reference docs (`.claude/reference/`)
 
 | Load this file... | ...when you're about to |

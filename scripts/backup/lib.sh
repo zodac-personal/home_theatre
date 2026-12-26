@@ -498,6 +498,46 @@ plan_paths() {
   { plan_data_paths "$1" "$2"; plan_jq "$1" "$2" "" '(.groups[$g] | [.services[].config[]] + .env_files)[]'; } | sort -u
 }
 
+# --- Drift: what the scripts know by name, against the compose files -------------------------------------------------
+# A plan comes from the compose files, so an added or removed service needs no change to these scripts, except for what
+# they know by name: the groups the repository has snapshots of (BACKUP_RETENTION keeps the last snapshots of each
+# group for ever, so a removed group's stay until forgotten by hand), and EMBY_GROUP/EMBY_EXCLUDES above. check_drift
+# flags any of those that a host's compose file no longer has. Only that way round: the hosts run other containers
+# outside the compose files, which are none of the backup's business.
+
+# 'snapshot_groups <host>': the groups the repository has snapshots of, for the host
+snapshot_groups() {
+  restic snapshots --json --tag "${RESTIC_TAG}" --host "$1" |
+    jq -r '[.[].tags // [] | .[] | select(startswith("group=")) | ltrimstr("group=")] | unique[]'
+}
+
+# 'check_drift <host> <plan>': each thing to review on a line, with indented lines after it if it needs more; nothing
+# if the scripts and the compose files agree
+check_drift() {
+  local host="$1" plan="$2" file group path groups
+  file="$(host_compose_file "${host}")"
+  if [[ "${host}" == main ]]; then
+    if ! jq -e --arg g "${EMBY_GROUP}" '.groups | has($g)' "${plan}" >/dev/null; then
+      echo "EMBY_GROUP in scripts/backup/lib.sh is '${EMBY_GROUP}', but ${file} has no compose/${EMBY_GROUP}.yml"
+    else
+      for path in "${EMBY_EXCLUDES[@]}"; do
+        jq -e --arg g "${EMBY_GROUP}" --arg p "${path}" \
+          'any(.groups[$g].services[].data[]; . as $d | $p == $d or ($p | startswith($d + "/")))' "${plan}" >/dev/null ||
+          echo "EMBY_EXCLUDES in scripts/backup/lib.sh has '${path}', which no service in compose/${EMBY_GROUP}.yml stores"
+      done
+    fi
+  fi
+  groups="$(snapshot_groups "${host}")" || { echo "Couldn't list the repository's snapshots of ${host}"; return 0; }
+  while read -r group; do
+    [[ -n "${group}" && "${group}" != "${CONFIG_GROUP}" && "${group}" != "${EXTRAS_GROUP}" ]] || continue
+    if jq -e --arg g "${group}" '.groups | has($g)' "${plan}" >/dev/null; then continue; fi
+    echo "The repository has snapshots of ${host}/${group}, which ${file} no longer has (removed, renamed or moved?)"
+    echo "  Retention keeps its last ones for ever. List them: scripts/backup/restore.sh --list --host ${host} --group ${group}"
+    echo "  Once they're not needed: sudo restic -r '${RESTIC_REPOSITORY}' --password-file '${RESTIC_PASSWORD_FILE}' \\"
+    echo "    forget --host ${host} --tag '${RESTIC_TAG},group=${group}' --prune"
+  done <<<"${groups}"
+}
+
 # 'running_services <host>': services currently running on the host.
 running_services() { host_compose "$1" ps --services --status running; }
 

@@ -313,6 +313,21 @@ for host in "${HOSTS[@]}"; do
   done
 done
 echo "Repository: ${RESTIC_REPOSITORY}" >&2
+
+# What the scripts know by name that a compose file no longer has (see check_drift): flagged, never a reason to stop
+REVIEW=()
+step "Checking the scripts and snapshots against the compose files"
+for host in "${HOSTS[@]}"; do
+  mapfile -t -O "${#REVIEW[@]}" REVIEW < <(check_drift "${host}" "${RUN_DIR}/${host}.json")
+done
+show_review() {
+  local line
+  for line in "${REVIEW[@]}"; do
+    if [[ "${line}" == "  "* ]]; then echo "${line}" >&2; else warn "${line}"; fi
+  done
+}
+if [[ ${#REVIEW[@]} -eq 0 ]]; then log "Nothing to review"; else show_review; fi
+
 if kuma_enabled; then
   emby_window=""
   if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" && " ${HOST_GROUPS[main]:-} " == *" ${EMBY_GROUP} "* ]]; then
@@ -388,6 +403,10 @@ summary+=("Total" "$(duration_column $(($(date +%s) - START)))")
 width=0
 for ((i = 0; i < ${#summary[@]}; i += 2)); do ((${#summary[i]} <= width)) || width=${#summary[i]}; done
 for ((i = 0; i < ${#summary[@]}; i += 2)); do printf '  %-*s  %s\n' "${width}" "${summary[i]}" "${summary[i + 1]}" >&2; done
+if [[ ${#REVIEW[@]} -gt 0 ]]; then
+  step "To review (from the start of the run)"
+  show_review
+fi
 if [[ ${#FAILED[@]} -gt 0 ]]; then
   die "Failed: ${FAILED[*]} (the rest were backed up)"
 fi

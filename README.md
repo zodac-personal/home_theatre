@@ -148,6 +148,13 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   Manually*) and found by title, through AutoKuma's [`kuma` CLI](https://github.com/BigBoot/AutoKuma).
 - **Retention:** after a full run (every host and group), `restic forget --prune` applies `BACKUP_RETENTION` to each
   host and group, then `restic check` runs.
+- **Added, removed or changed services** need no change to the scripts, as long as their storage is in `storage/` and
+  their database is a `*-db` service. Each run starts by flagging (at the start and again at the end) what the
+  scripts know by name that a compose file no longer has: a group with snapshots but no `compose/<group>.yml` on that
+  host (a removed, renamed or moved service, whose last snapshots retention keeps for ever: it prints the
+  `restic forget` command for when they're no longer needed), and `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`. Containers
+  outside the compose files are never flagged. A new service's monitor also has to be added to the Uptime Kuma
+  maintenance windows by hand.
 
 Setup, once, on Main (`sudo apt install restic jq rsync`):
 

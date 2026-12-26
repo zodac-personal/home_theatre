@@ -36,9 +36,7 @@ services:
       DISABLE_USERPASS_LOGIN: "true"  # Set to 'true' for initial set-up
       OIDC_AUTOLOGIN: "true"
       OIDC_CLAIM_ROLES: "groups"
-      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
-      # plain value, as compose/lancensus.yml does, and drop ROMM_OIDC_CLIENT_ID from env/romm.env.template
-      OIDC_CLIENT_ID: "${ROMM_OIDC_CLIENT_ID:?[romm] OIDC client ID missing}"
+      OIDC_CLIENT_ID: "nzuvgxuOuMvycZqS5I1tPGMS92L9xmDXaPfJTH4m"  # Must match the 'RomM OIDC' client in Authelia
       OIDC_CLIENT_SECRET: "${ROMM_OIDC_CLIENT_SECRET:?[romm] OIDC client secret missing}"
       OIDC_ENABLED: "true"
       OIDC_END_SESSION_ENDPOINT: "${ROMM_OIDC_LOGOUT_URL:?[romm] RomM logout URL missing}"

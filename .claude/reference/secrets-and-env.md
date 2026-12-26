@@ -58,6 +58,8 @@ Rules:
 - A new compose file needs its include entry with an `env_file:` list (at least `./env/base.env`).
 - Load a host's values into a shell (for runbooks that use `${...}`) with
   `for f in env/*.env env/shared/*.env; do source "${f}"; done` from the repo root.
+- OIDC client IDs are written inline in each compose file, not as variables: they aren't secret, as Authelia's
+  `configuration.yml` has them too. Each must match its client there. Client secrets still go in env or secret files.
 - AutoKuma monitor URLs are written inline in each compose file (`https://<sub>.${DOMAIN_NAME}/...`), not as
   variables: see "Monitoring labels" in `reverse-proxy-and-auth.md`.
 

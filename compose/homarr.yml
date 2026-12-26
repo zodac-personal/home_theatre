@@ -32,9 +32,7 @@ services:
       AUTH_LOGOUT_REDIRECT_URL: "${HOMARR_OIDC_LOGOUT_URI:?[homarr] OIDC logout URL missing}"
       AUTH_PROVIDERS: "oidc"
       AUTH_OIDC_AUTO_LOGIN: "true"
-      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
-      # plain value, as compose/lancensus.yml does, and drop HOMARR_OIDC_CLIENT_ID from env/homarr.env.template
-      AUTH_OIDC_CLIENT_ID: "${HOMARR_OIDC_CLIENT_ID:?[homarr] OIDC client ID missing}"
+      AUTH_OIDC_CLIENT_ID: "XWHZppH34u95U2pJmTsDkQwrU5g8824h9PHICa9g"  # Must match the 'Homarr OIDC' client in Authelia
       AUTH_OIDC_CLIENT_NAME: "Authelia"
       AUTH_OIDC_CLIENT_SECRET: "${HOMARR_OIDC_CLIENT_SECRET:?[homarr] OIDC client secret missing}"
       AUTH_OIDC_FORCE_USERINFO: "true"

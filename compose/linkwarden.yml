@@ -38,9 +38,7 @@ services:
       # Base config
       TIMEZONE: "${TIMEZONE:?Timezone missing}"
       # Auth config
-      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
-      # plain value, as compose/lancensus.yml does, and drop LINKWARDEN_OIDC_CLIENT_ID from env/linkwarden.env.template
-      AUTHELIA_CLIENT_ID: "${LINKWARDEN_OIDC_CLIENT_ID:?[linkwarden] OIDC client ID missing}"
+      AUTHELIA_CLIENT_ID: "EgSJT2zMVkpa0w8p13yCnaSYKU6oAaZ8U5ptwzsl"  # Must match the 'Linkwarden OIDC' client in Authelia
       AUTHELIA_CLIENT_SECRET: "${LINKWARDEN_OIDC_CLIENT_SECRET:?[linkwarden] OIDC client secret missing}"
       AUTHELIA_CUSTOM_NAME: "Authelia"
       AUTHELIA_WELLKNOWN_URL: "${LINKWARDEN_OIDC_WELLKNOWN_URL:?[linkwarden] OIDC URL missing}"

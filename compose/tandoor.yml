@@ -32,8 +32,7 @@ services:
       # Login rate limits are per client IP; this many proxies (Cloudflare, Traefik, Tandoor's own nginx) are skipped to find it
       ALLAUTH_TRUSTED_PROXY_COUNT: "3"
       SOCIAL_PROVIDERS: "allauth.socialaccount.providers.openid_connect"
-      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it below as a plain
-      # value, as compose/lancensus.yml does, and drop TANDOOR_OIDC_CLIENT_ID from env/tandoor.env.template
+      # 'client_id' must match the 'Tandoor OIDC' client in Authelia
       # django-allauth's 'APPS' format (https://docs.allauth.org/en/latest/socialaccount/providers/openid_connect.html).
       # Not the legacy 'SERVERS' format: allauth converts that to 'APPS' and drops every other key, OAUTH_PKCE_ENABLED included
       SOCIALACCOUNT_PROVIDERS: |
@@ -44,7 +43,7 @@ services:
               {
                 "provider_id": "authelia",
                 "name": "Authelia",
-                "client_id": "${TANDOOR_OIDC_CLIENT_ID:?[tandoor] OIDC client ID missing}",
+                "client_id": "wiVnb3bpNGXQrKLXksSMN5yxGUOW2NLmByxEQGAE",
                 "secret": "${TANDOOR_OIDC_CLIENT_SECRET:?[tandoor] OIDC client secret missing}",
                 "settings": {
                   "server_url": "${TANDOOR_OIDC_WELLKNOWN_URL:?[tandoor] OIDC URL missing}",

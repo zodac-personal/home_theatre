@@ -1180,9 +1180,10 @@ and drop the per-person steps above.
 #### Initial Setup
 
 1. Create the `tracearr_admins` group in LLDAP, and add yourself to it. Your LLDAP email becomes the owner account's email.
-2. The `Tracearr OIDC` client is in `docker/authelia/config/configuration.yml`. Put its client ID, and the secret that its
-   digest was made from, in `env/tracearr.env` (`TRACEARR_OIDC_CLIENT_*`), then restart `authelia` on SER. To replace the secret, generate a
-   new one on SER, put the **Digest** in the client and the **Random Password** in `env/tracearr.env`:
+2. The `Tracearr OIDC` client is in `docker/authelia/config/configuration.yml`, and `compose/tracearr.yml` already has its
+   client ID. Put the secret that its digest was made from in `env/tracearr.env` (`TRACEARR_OIDC_CLIENT_SECRET`), then
+   restart `authelia` on SER. To replace the secret, generate a new one on SER, put the **Digest** in the client and the
+   **Random Password** in `env/tracearr.env`:
 
     ```bash
     docker compose -f docker-compose-ser.yml exec authelia authelia crypto hash generate pbkdf2 \

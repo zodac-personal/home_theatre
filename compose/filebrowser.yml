@@ -24,6 +24,8 @@ services:
       FILEBROWSER_CONFIG: "/home/filebrowser/config/config.yaml"
       REVERSE_PROXY_HOST_IP: "${REVERSE_PROXY_HOST_IP:?[filebrowser] Reverse proxy host IP missing}"  # Read by config.yaml
       # Authentication config
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop FILEBROWSER_OIDC_CLIENT_ID from env/filebrowser.env.template
       FILEBROWSER_OIDC_CLIENT_ID: "${FILEBROWSER_OIDC_CLIENT_ID:?[filebrowser] OIDC client ID missing}"
       FILEBROWSER_OIDC_CLIENT_SECRET: "${FILEBROWSER_OIDC_CLIENT_SECRET:?[filebrowser] OIDC client secret missing}"
       FILEBROWSER_OIDC_ISSUER_URL: "${FILEBROWSER_OIDC_ISSUER_URL:?[filebrowser] OIDC issuer URL missing}"

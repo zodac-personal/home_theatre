@@ -67,6 +67,8 @@ services:
       GF_AUTH_GENERIC_OAUTH_AUTH_URL: "https://auth.${DOMAIN_NAME}/api/oidc/authorization"
       GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
       GF_AUTH_GENERIC_OAUTH_AUTH_STYLE: "InHeader"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop GRAFANA_OIDC_CLIENT_ID from env/grafana.env.template
       GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "${GRAFANA_OIDC_CLIENT_ID:?[grafana] OIDC client ID missing}"
       GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "${GRAFANA_OIDC_CLIENT_SECRET:?[grafana] OIDC client secret missing}"
       GF_AUTH_GENERIC_OAUTH_EMPTY_SCOPES: "false"

@@ -32,6 +32,8 @@ services:
       HBOX_AUTH_API_KEY_PEPPER: "${HOMEBOX_SECRET_KEY:?[homebox] Secret key missing}"
       HBOX_OIDC_ENABLED: "true"
       HBOX_OIDC_ISSUER_URL: "${HOMEBOX_OIDC_URI:?[homebox] OIDC URL missing}"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop HOMEBOX_OIDC_CLIENT_ID from env/homebox.env.template
       HBOX_OIDC_CLIENT_ID: "${HOMEBOX_OIDC_CLIENT_ID:?[homebox] OIDC client ID missing}"
       HBOX_OIDC_CLIENT_SECRET: "${HOMEBOX_OIDC_CLIENT_SECRET:?[homebox] OIDC client secret missing}"
       HBOX_OPTIONS_TRUST_PROXY: "true"

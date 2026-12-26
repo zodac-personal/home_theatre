@@ -38,6 +38,8 @@ services:
       # Authentication config (OIDC via Authelia: only 'dozzle_admins' get in, see the 'Dozzle OIDC' client)
       DOZZLE_AUTH_PROVIDER: "oidc"
       DOZZLE_AUTH_OIDC_ISSUER: "${DOZZLE_OIDC_ISSUER_URL:?[dozzle] OIDC issuer URL missing}"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop DOZZLE_OIDC_CLIENT_ID from env/dozzle.env.template
       DOZZLE_AUTH_OIDC_CLIENT_ID: "${DOZZLE_OIDC_CLIENT_ID:?[dozzle] OIDC client ID missing}"
       DOZZLE_AUTH_OIDC_CLIENT_SECRET: "${DOZZLE_OIDC_CLIENT_SECRET:?[dozzle] OIDC client secret missing}"
       DOZZLE_AUTH_OIDC_SCOPES: "dozzle_roles"  # Added to openid/profile/email; carries the 'dozzle_roles' claim

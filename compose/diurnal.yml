@@ -44,6 +44,8 @@ services:
       PASSWORD_AUTH_ENABLED: "false"
       # OIDC config
       OIDC_AUTO_REDIRECT: "true"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop DIURNAL_OIDC_CLIENT_ID from env/diurnal.env.template
       OIDC_CLIENT_ID: "${DIURNAL_OIDC_CLIENT_ID:?[diurnal] OIDC client ID missing}"
       OIDC_CLIENT_SECRET: "${DIURNAL_OIDC_CLIENT_SECRET:?[diurnal] OIDC client secret missing}"
       OIDC_ENABLED: "true"

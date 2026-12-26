@@ -38,6 +38,8 @@ services:
       # Sign-in> 'Single sign-on only'. If OIDC breaks, see README "Tracearr"> "Locked Out"
       CLAIM_CODE: "${TRACEARR_CLAIM_CODE:?[tracearr] Claim code missing}"
       OIDC_ISSUER_URL: "${TRACEARR_OIDC_ISSUER_URL:?[tracearr] OIDC issuer URL missing}"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop TRACEARR_OIDC_CLIENT_ID from env/tracearr.env.template
       OIDC_CLIENT_ID: "${TRACEARR_OIDC_CLIENT_ID:?[tracearr] OIDC client ID missing}"
       OIDC_CLIENT_SECRET: "${TRACEARR_OIDC_CLIENT_SECRET:?[tracearr] OIDC client secret missing}"
       OIDC_PROVIDER_NAME: "Authelia"

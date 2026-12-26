@@ -28,6 +28,8 @@ services:
       RADARR__AUTH__METHOD: "Oidc"
       RADARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
       RADARR__AUTH__OIDCAUTHORITY: "${RADARR_OIDC_AUTHORITY:?[radarr] OIDC authority missing}"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop RADARR_OIDC_CLIENT_ID from env/servarr.env.template
       RADARR__AUTH__OIDCCLIENTID: "${RADARR_OIDC_CLIENT_ID:?[radarr] OIDC client ID missing}"
       RADARR__AUTH__OIDCCLIENTSECRET: "${RADARR_OIDC_CLIENT_SECRET:?[radarr] OIDC client secret missing}"
       RADARR__AUTH__OIDCUSERIDENTIFIER: "${RADARR_OIDC_USER_IDENTIFIER:?[radarr] OIDC user identifier missing}"  # Single user only
@@ -114,6 +116,8 @@ services:
       SONARR__AUTH__METHOD: "Oidc"
       SONARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
       SONARR__AUTH__OIDCAUTHORITY: "${SONARR_OIDC_AUTHORITY:?[sonarr] OIDC authority missing}"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop SONARR_OIDC_CLIENT_ID from env/servarr.env.template
       SONARR__AUTH__OIDCCLIENTID: "${SONARR_OIDC_CLIENT_ID:?[sonarr] OIDC client ID missing}"
       SONARR__AUTH__OIDCCLIENTSECRET: "${SONARR_OIDC_CLIENT_SECRET:?[sonarr] OIDC client secret missing}"
       SONARR__AUTH__OIDCUSERIDENTIFIER: "${SONARR_OIDC_USER_IDENTIFIER:?[sonarr] OIDC user identifier missing}"  # Single user only

@@ -35,6 +35,8 @@ services:
       ADVERTISE_URI: "reitti.${DOMAIN_NAME}"
       # Authentication config
       OIDC_ENABLED: "true"
+      # TODO: The client ID isn't secret (it's in docker/authelia/config/configuration.yml): write it here as a
+      # plain value, as compose/lancensus.yml does, and drop REITTI_OIDC_CLIENT_ID from env/reitti.env.template
       OIDC_CLIENT_ID: "${REITTI_OIDC_CLIENT_ID:?[reitti] OIDC client ID missing}"
       OIDC_CLIENT_SECRET: "${REITTI_OIDC_CLIENT_SECRET:?[reitti] OIDC client secret missing}"
       OIDC_ISSUER_URI: "${REITTI_OIDC_ISSUER_URI:?[reitti] OIDC issuer URI missing}"

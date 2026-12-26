@@ -2,7 +2,10 @@
 # Backs up the whole stack to the restic repository set in env/backup.env: each host's container storage, a dump of
 # every database, and its env files, secrets and certificates. Run on Main (the only host that reaches the others):
 #
-#   sudo scripts/backup/backup.sh [options]
+#   scripts/backup/backup.sh [options]
+#
+# It runs itself with sudo, and keeps a log of each run in BACKUP_STAGING_DIR/logs/ (root only). Closing the terminal
+# doesn't stop it.
 #
 # Each group (one compose/<group>.yml: its services, storage, databases and env files) is stopped only while it is
 # copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
@@ -13,10 +16,11 @@ set -Eeuo pipefail
 
 # shellcheck source=lib.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+SCRIPT_ARGS=("$@")  # For require_root, which may run the script again with sudo
 
 usage() {
   cat >&2 <<EOF
-Usage: sudo $(basename "$0") [options]
+Usage: $(basename "$0") [options]
 
   -y, --yes            Don't ask before starting
   -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
@@ -220,7 +224,7 @@ run_isolated() {
 
 # --- Main --------------------------------------------------------------------------------------------------------
 
-require_root
+require_root "${SCRIPT_ARGS[@]}"
 load_config
 selected=()
 for host in "${SELECTED_HOSTS[@]}"; do
@@ -233,6 +237,7 @@ for host in "${ALL_HOSTS[@]}"; do
 done
 [[ "${MAINTENANCE}" == true ]] || BACKUP_KUMA_CLI=""
 preflight_main
+if [[ "${DRY_RUN}" == true ]]; then start_log backup-dry-run; else start_log backup; fi
 if [[ -n "${BACKUP_KUMA_CLI:-}" ]]; then
   step "Checking Uptime Kuma"
   preflight_kuma
@@ -245,6 +250,7 @@ on_exit() {
   local title
   for title in "${ACTIVE_WINDOWS[@]}"; do kuma_maintenance "${title}" pause; done
   rm -rf "${RUN_DIR:?}"
+  end_log
   exit "${rc}"
 }
 trap on_exit EXIT

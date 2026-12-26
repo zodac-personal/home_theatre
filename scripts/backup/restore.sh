@@ -2,8 +2,10 @@
 # Restores one group (one compose/<group>.yml), or some of its services, from a snapshot taken by backup.sh: storage,
 # databases, env files, secrets and certificates. Nothing outside the group is touched. Run on Main:
 #
-#   sudo scripts/backup/restore.sh --list [--host <host>] [--group <group>]
-#   sudo scripts/backup/restore.sh [options] <host> <group> [<service>...]
+#   scripts/backup/restore.sh --list [--host <host>] [--group <group>]
+#   scripts/backup/restore.sh [options] <host> <group> [<service>...]
+#
+# It runs itself with sudo, and keeps a log of each restore in BACKUP_STAGING_DIR/logs/ (root only).
 #
 # e.g. 'restore.sh main tandoor' (Tandoor's files and database), 'restore.sh main servarr sonarr' (only Sonarr's
 # storage), 'restore.sh ser config' (all of SER's env files, secrets and certificates). Nothing is deleted: files it
@@ -13,11 +15,12 @@ set -Eeuo pipefail
 
 # shellcheck source=lib.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+SCRIPT_ARGS=("$@")  # For require_root, which may run the script again with sudo
 
 usage() {
   cat >&2 <<EOF
-Usage: sudo $(basename "$0") --list [--host <host>] [--group <group>]
-       sudo $(basename "$0") [options] <host> <group> [<service>...]
+Usage: $(basename "$0") --list [--host <host>] [--group <group>]
+       $(basename "$0") [options] <host> <group> [<service>...]
 
   <host>              ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME
   <group>             A compose/<group>.yml name, '${CONFIG_GROUP}' (all env files, secrets and certificates) or
@@ -66,7 +69,7 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-require_root
+require_root "${SCRIPT_ARGS[@]}"
 load_config
 preflight_main
 
@@ -81,6 +84,8 @@ if [[ "${LIST}" == true ]]; then
 fi
 
 [[ ${#ARGS[@]} -ge 2 ]] || usage
+start_log restore
+trap end_log EXIT
 HOST="$(resolve_host "${ARGS[0]}")" || exit 1
 NAME="$(host_name "${HOST}")"
 GROUP="${ARGS[1]}"

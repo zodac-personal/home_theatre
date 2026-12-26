@@ -147,12 +147,16 @@ Setup, once, on Main (`sudo apt install restic jq rsync`):
 2. Create the restic password (`(umask 077; openssl rand -base64 32 > env/secrets/restic_password)`) and the repository
    (`sudo restic -r <path> init --password-file env/secrets/restic_password`). Keep the password and
    `env/backup.env` in a password manager as well: the backups can't be read without the password.
-3. Check it with a dry run, which stops nothing: `sudo scripts/backup/backup.sh --dry-run`.
+3. Check it with a dry run, which stops nothing: `scripts/backup/backup.sh --dry-run`.
+
+Both scripts run themselves with `sudo` (root is needed to read every container's files), and keep a log of each run in
+`BACKUP_STAGING_DIR/logs/` (the newest 30, readable by root only). The console shows the same output as it happens.
+Closing the terminal doesn't stop a run: it carries on to the end, and the log has the rest.
 
 ```bash
-sudo scripts/backup/backup.sh                  # Everything (asks first; -y doesn't)
-sudo scripts/backup/backup.sh --group romm     # One group, e.g. before upgrading it
-sudo scripts/backup/backup.sh --host ser       # One host
+scripts/backup/backup.sh                  # Everything (asks first; -y doesn't)
+scripts/backup/backup.sh --group romm     # One group, e.g. before upgrading it
+scripts/backup/backup.sh --host ser       # One host
 ```
 
 ### Creating Backups
@@ -314,13 +318,13 @@ dump, and starts the group again. Nothing is lost: the files it replaces or dele
 `BACKUP_STAGING_DIR` on Main. Delete both once the restore has been checked.
 
 ```bash
-sudo scripts/backup/restore.sh --list --host main --group tandoor  # Snapshots to choose from
-sudo scripts/backup/restore.sh main tandoor                        # Tandoor's storage, database and env files
-sudo scripts/backup/restore.sh main servarr sonarr                 # Only Sonarr, of the servarr group
-sudo scripts/backup/restore.sh --snapshot 1a2b3c4d main tandoor    # An older snapshot
-sudo scripts/backup/restore.sh --no-db main romm                   # Files only (or --no-files, --no-env)
-sudo scripts/backup/restore.sh ser config                          # All of SER's env files, secrets and certificates
-sudo scripts/backup/restore.sh main extras                         # To a directory on Main, to copy from by hand
+scripts/backup/restore.sh --list --host main --group tandoor  # Snapshots to choose from
+scripts/backup/restore.sh main tandoor                        # Tandoor's storage, database and env files
+scripts/backup/restore.sh main servarr sonarr                 # Only Sonarr, of the servarr group
+scripts/backup/restore.sh --snapshot 1a2b3c4d main tandoor    # An older snapshot
+scripts/backup/restore.sh --no-db main romm                   # Files only (or --no-files, --no-env)
+scripts/backup/restore.sh ser config                          # All of SER's env files, secrets and certificates
+scripts/backup/restore.sh main extras                         # To a directory on Main, to copy from by hand
 ```
 
 A host is `main`, `ser` or `oracle`, or the name set for it in `env/backup.env` (`BACKUP_<HOST>_NAME`), in any case.

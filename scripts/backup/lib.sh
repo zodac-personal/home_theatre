@@ -145,12 +145,50 @@ load_config() {
 }
 
 # Checks the tools Main needs, and that the restic repository can be opened (before anything is stopped).
-# Checked first, before the config is read or anything is touched: run without sudo, the script would fail part-way
-# (container storage belongs to each container's own user, and the repository on the NAS to root).
+# --- Running as root, with a log -----------------------------------------------------------------------------------
+
+# 'require_root <the script's arguments>': the container storage and the restic repository belong to root, so a script
+# started without root runs itself again with sudo (which asks for the password if it needs one). Called first, before
+# the config is read or anything is touched. BACKUP_ALLOW_NON_ROOT=true runs it as it is (only for tests).
 require_root() {
-  if [[ "${EUID}" -ne 0 && "${BACKUP_ALLOW_NON_ROOT:-false}" != true ]]; then
-    die "Run with sudo (sudo $0 ...): the container storage and the restic repository belong to root"
-  fi
+  [[ "${EUID}" -ne 0 && "${BACKUP_ALLOW_NON_ROOT:-false}" != true ]] || return 0
+  command -v sudo >/dev/null || die "Run as root: the container storage and the restic repository belong to root"
+  exec sudo -- "$(readlink -f -- "$0")" "$@"
+}
+
+readonly LOG_KEEP=30  # Newest logs kept in BACKUP_STAGING_DIR/logs
+LOG_FILE=""
+LOG_PID=""
+
+# 'start_log <name>': from here on, everything the script prints also goes to BACKUP_STAGING_DIR/logs/<name>_<time>.log
+# (without colours), and the console shows it as before. tee and sed ignore Ctrl-C, and the script and both of them
+# ignore the terminal closing, so whatever happens next (starting what was stopped) is still done and logged.
+start_log() {
+  local dir="${BACKUP_STAGING_DIR}/logs"
+  mkdir -p "${dir}"
+  chmod 700 "${dir}"
+  LOG_FILE="${dir}/$1_$(date +%Y%m%d_%H%M%S).log"
+  (umask 077 && : >"${LOG_FILE}")
+  trap '' HUP
+  exec > >(
+    trap '' INT HUP
+    exec tee --output-error=warn >(trap '' INT HUP; exec sed -u $'s/\e\\[[0-9;]*m//g' >>"${LOG_FILE}")
+  ) 2>&1
+  LOG_PID=$!
+  find "${dir}" -maxdepth 1 -name '*.log' -printf '%T@ %p\n' | sort -rn | tail -n +$((LOG_KEEP + 1)) | cut -d' ' -f2- |
+    xargs -r -d '\n' rm -f --
+  log "Log: ${LOG_FILE}"
+  # restic shows its progress only on a terminal, unless this is set: then a line every 10 seconds
+  export RESTIC_PROGRESS_FPS="${RESTIC_PROGRESS_FPS:-0.1}"
+}
+
+# 'end_log': last thing at exit: says where the log is, and waits for the last lines to reach the console and the log.
+end_log() {
+  [[ -n "${LOG_PID}" ]] || return 0
+  log "Log: ${LOG_FILE}"
+  exec >&- 2>&-
+  wait "${LOG_PID}" 2>/dev/null || true
+  LOG_PID=""
 }
 
 preflight_main() {

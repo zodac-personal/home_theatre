@@ -133,6 +133,9 @@ Notes from past review findings, worth checking against when writing a new rule:
   ([authelia#12853](https://github.com/authelia/authelia/issues/12853), "working as intended"; see also
   [#9664](https://github.com/authelia/authelia/issues/9664)). Their password session is already valid, so they can
   ignore it. Logins that start from an app never show it. Revisit if either issue changes this.
+- Never set `consent_mode: 'implicit'` on an OIDC client (owner, 2026-12-28): Authelia
+  [discourages it](https://www.authelia.com/configuration/identity-providers/openid-connect/clients/#consent_mode), as it can
+  be misused if a client secret leaks. Leave the option out, so that users confirm each sign-in on the consent page.
 - Use a dedicated LDAP group per service (`<service>_admins`) rather than reusing an existing group, matching
   the existing one-group-per-service convention.
 

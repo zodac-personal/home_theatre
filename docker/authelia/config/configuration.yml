@@ -660,7 +660,6 @@ identity_providers:
         # Linkwarden's OIDC provider hard-codes checks: ['pkce', 'state']
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
-        consent_mode: 'implicit'
         grant_types:
           - 'authorization_code'
           - 'refresh_token'

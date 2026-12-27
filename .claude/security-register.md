@@ -34,22 +34,6 @@ Prowlarr had the same problem and now need an Authelia login on `/api` too (2026
 moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. It's then in the same position as Radarr and Sonarr, so
 ask the owner whether the same acceptance covers it.
 
-### Apprise
-
-Both deferred by the owner (2026-12-17).
-
-- **Apprise configurations can be read without a login on the LAN.** Apprise has no
-  authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
-  `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over
-  `apprise.<domain>` Authelia already limits these to `apprise_admins` (checked with `authelia access-control check-policy`),
-  but the port published on the SER host (`5007`) skips Authelia. Close it by removing that port from `compose/apprise.yml`
-  (Traefik uses the Docker network, and Speedtest Watcher and Uptime Kuma the public URL), after checking that nothing on the
-  LAN uses it.
-- **Apprise configuration keys are guessable.** `POST /notify/<key>` bypasses Authelia,
-  so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
-  to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and `doc/apps/speedtest-watcher.md`), and check the one
-  in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-
 ----
 
 ## Accepted risks

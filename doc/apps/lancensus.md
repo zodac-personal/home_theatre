@@ -61,7 +61,7 @@ On SER, from the repo root, after pulling this repo's changes (Authelia's new cl
     for s in db_password oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
     ```
 
-4. In Apprise, save a configuration under a random key (`openssl rand -hex 16`) that holds
+4. In Apprise, save a configuration under the key `lancensus_<random>` ([how to make one](apprise.md#configurations)) that holds
    `discord://<webhook_id>/<webhook_token>?format=markdown` (a new Discord webhook for the channel you want).
    `?format=markdown` gives the coloured cards. Set `LANCENSUS_APPRISE_URL` in `env/lancensus.env` to
    `https://apprise.<domain>/notify/<key>`.

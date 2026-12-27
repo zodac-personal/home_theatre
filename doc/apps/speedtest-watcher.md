@@ -28,7 +28,7 @@ database in `storage/speedtest-watcher/data/`, which must stay on a local disk.
       --variant sha512 --random --random.length 72 --random.charset rfc3986
     ```
 
-3. In Apprise, save a configuration with the key `speedtest` that holds
+3. In Apprise, save a configuration with the key `speedtest_<random>` ([how to make one](apprise.md#configurations)) that holds
    `discord://<webhook_id>/<webhook_token>?format=markdown&fields=no`. The two options turn the alerts into Discord cards.
 4. Create the storage directories with the command above the `user:` line in `compose/speedtest.yml`.
 5. Start the app, then open `https://speedtest.<domain>`. **It is open to the internet until sign-in is turned on**, so do step 6
@@ -48,7 +48,7 @@ database in `storage/speedtest-watcher/data/`, which must stay on a local disk.
     - **Provider**: **Random**, only these servers: `5749`, `25477`, `4953`, `11327`.
     - **Storage**: data retention of `30` days.
     - **Integrations** > **Apprise**: server URL `https://apprise.<domain>` (the public URL, so that Apprise can move to another host),
-      key `speedtest`, no URLs and no title. Turn off the messages for finished and skipped tests, paste in the messages from
+      the key from step 3, no URLs and no title. Turn off the messages for finished and skipped tests, paste in the messages from
       [Alert Cards](#alert-cards), then use **Send test** (it sends the finished message, so it looks plainer than the others).
 
 Upgrades and restarts keep these settings. If the data directory is ever lost, or **Factory reset** is used, the app has no login

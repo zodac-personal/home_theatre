@@ -55,10 +55,10 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    # No published port: Apprise has no login of its own, and would show its keys and Discord webhooks to the whole LAN.
+    # Traefik reaches it over this network, behind Authelia
     networks:
       - apprise
-    ports:
-      - "${REVERSE_PROXY_HOST_IP}:5007:8000"
     read_only: true
     restart: unless-stopped
     security_opt:

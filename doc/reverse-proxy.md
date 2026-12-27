@@ -127,8 +127,24 @@ Setup:
 3. In DSM, **Control Panel** > **Domain/LDAP** > **SSO Client**: set the OIDC profile's redirect URI to `https://synology.<domain>`,
    with no `/` at the end. It must match the `Synology DSM OIDC` client in `docker/authelia/config/configuration.yml` exactly.
    Also tick **Select SSO by default on the login page**.
-4. In DSM, **Control Panel** > **Security** > **Trusted Proxies**: add SER's LAN IP. DSM then sees each visitor's own address, and
-   its Auto Block can't block SER, and so the whole hostname, after a few wrong passwords.
+4. In DSM, **Control Panel** > **Security** > **Trusted Proxies**: add SER's LAN IP as `<ser-ip>/32`, and no wider range. DSM then
+   sees each visitor's own address, and its Auto Block can't block SER, and so the whole hostname, after a few wrong passwords.
+
+### Post-quantum warning
+
+Traefik logs this at each start, and it's expected: `Servers transport "synology@file": the connections can use a key exchange that
+is not post-quantum`. DSM doesn't support post-quantum key exchange (checked 2026-12-28), so Traefik can't require it as it does
+elsewhere. The connection is still encrypted, and it only crosses the LAN, between SER and the NAS.
+
+Check again after a major DSM update, from Main or SER (it needs OpenSSL 3.5 or newer):
+
+```bash
+openssl s_client -connect <nas-ip>:5001 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep -E 'Negotiated|alert'
+```
+
+- **`handshake failure` and `<NULL>`**: still not supported, so change nothing.
+- **`Negotiated TLS1.3 group: X25519MLKEM768`**: supported. In `service_synology.yml`, set `minVersion: VersionTLS13` and add
+  `curvePreferences` with `X25519MLKEM768`, as in `traefik.yml`. The warning then goes away.
 
 ## Country whitelist
 

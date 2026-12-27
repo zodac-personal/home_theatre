@@ -1,18 +1,18 @@
 # CI & linting
 
-Load this when: editing `README.md`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
+Load this when: editing `README.md` or `doc/`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
 scan failed.
 
 Four workflows in `.github/workflows/`. All are path-triggered (only run when relevant files change) on pushes to
 `master`; the CVE scan also runs daily, and the Cloudflare check weekly:
 
-- **`doc.yml`** — triggers on changes to `README.md`, `doc/.markdownlint.json`, or itself. Runs
-  `markdownlint-cli2` against `README.md` with `doc/.markdownlint.json`.
+- **`doc.yml`** — triggers on changes to `README.md`, any Markdown file in `doc/`, `doc/.markdownlint.json`, or itself. Runs
+  `markdownlint-cli2` against `README.md` and `doc/**/*.md` with `doc/.markdownlint.json`.
   - Notable non-default rules: ATX-style headings, dash-style bullets, 150-char line length (120 for
     headings, 200 for code blocks, tables exempt), `----` as the thematic-break style, asterisk-style
     emphasis, `<details>`/`<img>`/`<summary>` allowed as raw HTML.
 
-If you're editing README.md by hand, match these rules rather than writing freely and fixing lint failures
+If you're editing these files by hand, match the rules rather than writing freely and fixing lint failures
 afterward — the line-length and heading-style rules in particular are easy to violate accidentally in prose.
 
 - **`compose.yml`**: triggers on changes to `compose/**`, the root `docker-compose*.yml`, `env/**/*.template`,

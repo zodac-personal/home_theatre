@@ -51,7 +51,7 @@ Traefik (SER) --HTTPS + client cert--> <main-ip>:<gw-port> gateway (Main) --Dock
 - **Certificates:** a new CA (`env/secrets/main_gateway_*`), separate from the Valkey provider's. Traefik's `clientAuth`
   only checks the chain, not the name, so sharing a CA would let traefik-kop's client cert into the gateway too.
   Generate it with a `--gateway` mode in `docker/traefik/scripts/issue-provider-certs.sh`, with the same 10-year
-  lifetime and README section style as the provider's.
+  lifetime and doc section style as the provider's.
 
 What this closes: the apps' ports are gone from the LAN, so DNS rebinding, LAN devices and SER containers all lose direct
 access. Only a holder of the client key, which only Traefik on SER mounts, can reach the apps at all. What stays: anything
@@ -70,7 +70,7 @@ that controls Traefik on SER, or root on Main or SER. That's the same as today a
    behind the gateway later too? They have logins of their own, so it's hardening, not a fix. Suggested: a later phase,
    once the first three are stable.
 3. **First-time setup from the LAN.** Dispatcharr only accepts its first-time setup from the LAN at
-   `http://<main-ip>:9191` (README "Dispatcharr"). After the change, a fresh install needs a temporary port, or setup
+   `http://<main-ip>:9191` (`doc/apps/dispatcharr.md`). After the change, a fresh install needs a temporary port, or setup
    through the public URL if Dispatcharr accepts that.
 
 ## Phases
@@ -85,18 +85,17 @@ that controls Traefik on SER, or root on Main or SER. That's the same as today a
   - Navidrome and the Docker qBittorrent honour the gateway's IP, and nzb360-style basic auth to qBittorrent works end
     to end.
 - [ ] **1. Certificates and gateway:** the script mode, `compose/main-gateway.yml` with the full hardening baseline,
-  the `main-gateway@file` transport on SER, host setup above the relevant lines, and README sections.
+  the `main-gateway@file` transport on SER, host setup above the relevant lines, and `doc/reverse-proxy.md`.
 - [ ] **2. Move the #13 apps** (Navidrome, Dispatcharr, Docker qBittorrent) one at a time and switch their trusted IP to the
-  gateway's. Native qBittorrent follows open question 1. Update README "qBittorrent" (whitelist), "Dispatcharr" and the
+  gateway's. Native qBittorrent follows open question 1. Update `doc/apps/qbittorrent.md` (whitelist), `dispatcharr.md` and the
   Authentication table.
-- [ ] **3. Close out:** remove #13 from SECURITY_TODO's Accepted risks, update
+- [ ] **3. Close out:** remove #13 from the security register's Accepted risks, update
   `deployment-topology.md` (Main's apps are no longer all reached on published ports), and the architecture diagram.
 
 ## Optional: the #12 apps
 
 Only if accepted risk 12 is ever revisited: move Lidarr, Readarr, Bazarr and Prowlarr behind the gateway the same way,
-and check nzb360. Homarr reaches those three *arr apps on the LAN ports with only an API key (README "nzb360 and Homarr
-with the *arr apps"), so it would need either:
+and check nzb360. Homarr reaches those three *arr apps on the LAN ports with only an API key (`doc/apps/homarr.md`), so it would need either:
 - (a) An internal-only router on SER (an entrypoint not published, reached from Homarr's Docker network), matching only
   `PathPrefix(/api)` and with no forward-auth, forwarding through the gateway. The API key is then a real barrier, as
   `/initialize.json` and Bazarr's page don't match.

@@ -7,6 +7,7 @@ on:
       - '.github/workflows/doc.yml'
       - 'doc/.markdownlint.json'
       - 'README.md'
+      - 'doc/**/*.md'
 
 jobs:
   analyze:
@@ -26,5 +27,5 @@ jobs:
       - uses: DavidAnson/markdownlint-cli2-action@b4c9feab76d8025d1e83c653fa3990936df0e6c8  # v16.0.0
         with:
           config: 'doc/.markdownlint.json'
-          globs: 'README.md'
+          globs: 'README.md,doc/**/*.md'
           separator: ','

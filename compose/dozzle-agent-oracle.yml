@@ -11,7 +11,7 @@ services:
 
   # Dozzle agent for the Oracle host's containers. The hub on SER (compose/dozzle.yml) connects to it on 7007 over the
   # internet, so the port is published on every interface. Two things keep it closed to everyone else:
-  #   - The Oracle Cloud security list must only allow TCP 7007 from the home network's public IP (README "Dozzle")
+  #   - The Oracle Cloud security list must only allow TCP 7007 from the home network's public IP (doc/apps/dozzle.md)
   #   - The agent only accepts a hub presenting the same custom certificate (never run with Dozzle's built-in one)
   dozzle-agent:
     image: amir20/dozzle:v11.6.2-alpine  # https://github.com/amir20/dozzle/releases
@@ -65,7 +65,7 @@ services:
       - /data:size=16m,noexec,nosuid,nodev,uid=2005,gid=2005,mode=0700
     # Dedicated ID 2005 (same on every host, no host account); the Docker API comes through dozzle-agent-socket-proxy.
     # Host setup, from the repo root on Oracle:
-    #   One-off, and again whenever the agent certificate is regenerated (README "Dozzle"):
+    #   One-off, and again whenever the agent certificate is regenerated (doc/apps/dozzle.md):
     #     sudo chgrp 2005 docker/dozzle/certs/dozzle_key.pem && sudo chmod 640 docker/dozzle/certs/dozzle_key.pem
     user: "2005:2005"
     volumes:

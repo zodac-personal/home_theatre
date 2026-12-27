@@ -5,7 +5,8 @@
 A self-hosted homelab: Docker Compose stacks for media (`*arr` suite, Emby, Navidrome, AudiobookShelf, RomM,
 ...), household apps (Tandoor recipes, Homebox, Diurnal, Linkwarden, ...), and the platform services that
 tie them together (Traefik, Authelia, LLDAP, monitoring), spread across three hosts. `README.md` has the full
-service catalogue and auth-integration matrix — start there for "what does this app do / how do I use it".
+service catalogue and auth-integration matrix, and `doc/apps/<app>.md` has a page per app — start there for "what does this
+app do / how do I use it".
 
 This file is deliberately just an index. Don't read every file below speculatively — load only the one(s)
 relevant to the task in front of you; each is written to stand alone once loaded.
@@ -47,11 +48,16 @@ config, so most changes need no edit, but check:
   The owner keeps them on purpose, to be able to roll back: never forget, prune away or otherwise delete an obsolete
   group's snapshots, and don't suggest it.
 - **Names the scripts hard-code:** `EMBY_GROUP` and `EMBY_EXCLUDES` in `scripts/backup/lib.sh` and the export scripts
-  `scripts/backup/exports/<container-group>.sh` (all three also flagged by `backup.sh`), the README "No Backups" list,
-  and the Uptime Kuma maintenance windows (`env/backup.env.template`): those list monitors by hand in Uptime Kuma, so a
+  `scripts/backup/exports/<container-group>.sh` (all three also flagged by `backup.sh`), the "App exports"
+  table in `doc/backups.md`, and the Uptime Kuma maintenance windows (`env/backup.env.template`): those list monitors by hand in Uptime Kuma, so a
   new service's monitor must be added to them by the owner.
 - **Storage or databases that change shape:** data outside `storage/`, a database that isn't a `*-db` service, or one
   that needs special restore steps (as TimescaleDB does in `PG_RESTORE_SCRIPT`). Check `--dry-run`'s plan for it.
+
+The documentation changes in the same piece of work too: the app's page in `doc/apps/` (same layout as the others; `logos/<page
+name>.png` as its logo, which the owner reviews before it's committed), its rows in the README's app and sign-in tables, and, for a new `-db`
+service, the table in `doc/database-upgrades.md`. A page's facts table says where its data is and how it signs in, so keep it true.
+Open work goes in `doc/TODO.md`, never as a `TODO` in the documents themselves.
 
 ## Reference docs (`.claude/reference/`)
 
@@ -63,14 +69,14 @@ config, so most changes need no edit, but check:
 | [`compose-hardening.md`](reference/compose-hardening.md) | Add a new service to any `compose/*.yml`, or touch an existing service's security settings (caps, user, networks, volumes, limits) |
 | [`reverse-proxy-and-auth.md`](reference/reverse-proxy-and-auth.md) | Expose a service through Traefik, or edit `docker/authelia/config/configuration.yml` |
 | [`upgrades.md`](reference/upgrades.md) | Bump a pinned image version, or do a DB major-version upgrade |
-| [`ci-and-linting.md`](reference/ci-and-linting.md) | Edit `README.md`, add a custom Dockerfile, or touch the GitHub workflows |
+| [`ci-and-linting.md`](reference/ci-and-linting.md) | Edit `README.md` or `doc/`, add a custom Dockerfile, or touch the GitHub workflows |
 
-## Security backlog
+## Security register
 
-[`SECURITY_TODO.md`](SECURITY_TODO.md) is the live findings backlog from the most recent security review
-(dated against a specific commit — check it's still current before treating an item as open or closed).
-Check it whenever a change touches Traefik, Authelia, LLDAP, or any internet-facing router — several of the
-reference docs above point at specific numbered items where they're directly relevant.
+[`security-register.md`](security-register.md) holds the open security findings (all on hold or deferred) and the risks the owner has
+accepted, each with its reasons and what would reopen it. Check it whenever a change touches Traefik, Authelia, LLDAP, or any
+internet-facing router, and before raising a security finding: it may already be accepted. Several of the reference docs above point at
+its numbered items.
 
 Baseline protections it assumes as already in place everywhere (don't regress these; see
 [`compose-hardening.md`](reference/compose-hardening.md) for the full checklist): pinned images,
@@ -84,23 +90,19 @@ can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBitt
 
 ## Main gateway plan
 
-[`main-gateway.md`](main-gateway.md) is a shelved plan for SECURITY_TODO's accepted risks 12 and 13: an mTLS gateway on
+[`main-gateway.md`](main-gateway.md) is a shelved plan for the security register's accepted risks 12 and 13: an mTLS gateway on
 Main in place of the ports published for Traefik on SER. Load it before touching those ports, traefik-kop's backend URLs
 or the apps' trusted-proxy IPs.
 
 ## Current priorities
 
-In this order, per the owner (2026-09-17) — if asked what to work on, or whether something is worth doing
-now, weigh it against this list rather than treating every open item as equally urgent:
+In this order, per the owner (2026-09-17; the README reorganisation, once third, was done on 2026-12-27) — if asked what to work on,
+or whether something is worth doing now, weigh it against this list rather than treating every open item as equally urgent:
 
-1. **Work through `.claude/SECURITY_TODO.md`**, roughly in its stated order (Critical → High → Medium).
-2. **Further hardening best-practices** beyond what's already in `SECURITY_TODO.md` — lower priority, revisit
-   after 1. Don't assume that file is exhaustive; if you spot something while working on something
-   else, it's worth a mention, but not worth stopping to fix unprompted.
-3. **Reorganise `README.md`** into a proper, formal doc. It is currently, in the owner's own words, "a
-   braindump of different apps and processes" — its multiple `TODO:` markers and unstructured Backups/Misc
-   Info sections are known and expected, not oversights to quietly patch one at a time. Don't treat its
-   current structure as a template to preserve when this work starts; ask what shape is wanted.
+1. **The open findings in `.claude/security-register.md`**, once whatever each one waits for has happened.
+2. **Further hardening best-practices** beyond what's already in the register. Don't assume that file is exhaustive; if you spot
+   something while working on something else, it's worth a mention, but not worth stopping to fix unprompted.
+3. **`doc/TODO.md`**: everything else that is planned.
 
 ## Not covered here
 
@@ -108,6 +110,4 @@ now, weigh it against this list rather than treating every open item as equally 
   it) are a disposable Docker sandbox for running Claude Code itself against this repo — tooling for working
   on the repo, not part of the deployed stack. See `ai-sandbox/README.md`. Its pins (and the submodule tag)
   are bumped by `.github/scripts/update_dependency_versions.sh`, which never touches `compose/`.
-- Backup procedures and per-service DB upgrade runbooks live in `README.md`, not duplicated here (except a
-  short cross-host summary in [`upgrades.md`](reference/upgrades.md)) — due for the reorganisation above,
-  so don't be surprised if their exact location/structure has moved.
+- Backup and DB upgrade procedures live in `doc/backups.md` and `doc/database-upgrades.md`, not here.

@@ -1,5 +1,5 @@
 # As authelia-forward-auth@file, but Authelia also accepts an LDAP login as 'Authorization: Basic', for clients that
-# can't use its login page (nzb360; README "qBittorrent"). The header is removed once Authelia has accepted the request.
+# can't use its login page (nzb360; doc/apps/nzb360.md). The header is removed once Authelia has accepted the request.
 # Use it only on routers such a client needs: everywhere else, a leaked password must not work without a browser.
 http:
   middlewares:

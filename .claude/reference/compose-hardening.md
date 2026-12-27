@@ -6,7 +6,7 @@ relevant settings (`cap_add`/`cap_drop`, `user`, networks, `volumes`, resource l
 This is the **target baseline** — the large majority of services meet it, but it is not a guarantee every
 service does today; known exceptions are called out per-bullet below rather than glossed over. Match the
 baseline for anything new regardless — a new service that's missing several of these is the fastest way to
-add a fresh finding to `.claude/SECURITY_TODO.md`, not just reopen an old one.
+add a fresh finding to `.claude/security-register.md`, not just reopen an old one.
 
 CI checks the checklist below on every push (`.github/scripts/check_compose_baseline.py`, see
 [`ci-and-linting.md`](ci-and-linting.md)). A service that genuinely can't meet a check goes in that script's
@@ -155,7 +155,7 @@ Rules:
   on a different host, or a LAN client). Bind to a specific host IP (`${REVERSE_PROXY_HOST_IP}:6380:6380`)
   rather than leaving it on `0.0.0.0` unless it genuinely needs to be reachable from every interface — Oracle's
   Dozzle agent is the one exception, relying on the cloud security list and the agent's mutual TLS instead
-  (accepted risk 8 in `.claude/SECURITY_TODO.md`).
+  (accepted risk 8 in `.claude/security-register.md`).
 - Services that don't need to be reached from outside their own network use `expose:` instead of `ports:`.
 - **Host networking is for `lancensus` only** (`compose/lancensus.yml`): its ARP scans need SER's LAN interface. Its
   networks are the only ones with fixed subnets (`172.16.82.0/29` and `172.16.82.8/29`, outside Docker's default
@@ -217,7 +217,7 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 - Persistent data goes under `../storage/<service>/...` as a **bind mount**, not a named volume, unless the
   image specifically requires a volume. This keeps all state visible and directly backup-able from the host
-  filesystem (see README's backup section) rather than hidden inside Docker's volume store.
+  filesystem (see `doc/backups.md`) rather than hidden inside Docker's volume store.
 - Mount read-only config (`:ro`) wherever the container doesn't need to write to it.
 
 ## Read-only root filesystem

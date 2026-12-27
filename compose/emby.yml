@@ -174,8 +174,8 @@ services:
       PGID: "2217"
       DISPATCHARR_ENV: "modular"
       DISPATCHARR_LOG_LEVEL: "info"
-      # Only Traefik (on the SER host) may assert a signed-in user through Authelia's Remote-User header; see the
-      # README for turning on Settings > Reverse Proxy Auth
+      # Only Traefik (on the SER host) may assert a signed-in user through Authelia's Remote-User header; see
+      # doc/apps/dispatcharr.md for turning on Settings > Reverse Proxy Auth
       DISPATCHARR_TRUSTED_PROXIES: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}"
       # Database config
       POSTGRES_HOST: "dispatcharr-db"

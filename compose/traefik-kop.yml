@@ -30,8 +30,8 @@ services:
       DOCKER_ADDR: "tcp://traefik-kop-socket-proxy:2375"  # Filtered to reads only
       REDIS_ADDR: "${REVERSE_PROXY_HOST_IP}:6380" # traefik-provider's mutual TLS port on the reverse proxy host
       REDIS_PASS: "${TRAEFIK_PROVIDER_PASSWORD:?[traefik-kop] Provider password missing}"
-      # Mutual TLS: the provider's private CA, and the client certificate traefik-provider requires (README "Valkey
-      # (traefik-provider) authentication"). The server certificate names 'traefik-provider', not SER's IP, hence
+      # Mutual TLS: the provider's private CA, and the client certificate traefik-provider requires ("Valkey
+      # (traefik-provider) authentication" in doc/reverse-proxy.md). The server certificate names 'traefik-provider', not SER's IP, hence
       # SERVER_NAME. They expire on 2036-12-18. Expiry while running only logs 'failed to store configuration' errors
       # (the container stays healthy); at start, traefik-kop exits ("fatal ... failed to connect to redis") and
       # restart-loops. Re-issue with docker/traefik/scripts/issue-provider-certs.sh --reissue

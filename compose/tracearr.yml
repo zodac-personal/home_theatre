@@ -35,7 +35,7 @@ services:
       TRUST_PROXY: "2"  # Cloudflare, then Traefik: the visitor's IP is the one Cloudflare added to X-Forwarded-For
       # Authentication config (https://docs.tracearr.com/configuration/environment)
       # The first set-up needs the claim code (also printed in the logs). Once the owner exists, turn on Settings> Access>
-      # Sign-in> 'Single sign-on only'. If OIDC breaks, see README "Tracearr"> "Locked Out"
+      # Sign-in> 'Single sign-on only'. If OIDC breaks, see doc/apps/tracearr.md, "Locked out"
       CLAIM_CODE: "${TRACEARR_CLAIM_CODE:?[tracearr] Claim code missing}"
       OIDC_ISSUER_URL: "${TRACEARR_OIDC_ISSUER_URL:?[tracearr] OIDC issuer URL missing}"
       OIDC_CLIENT_ID: "xahJbJwaDtUfgSfIA3TgPYM22ymsqIPhX69MZYuU"  # Must match the 'Tracearr OIDC' client in Authelia

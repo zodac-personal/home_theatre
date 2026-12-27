@@ -17,7 +17,7 @@ server:
   # Forward-auth endpoints (https://www.authelia.com/configuration/miscellaneous/server-endpoints-authz/). The default
   # 'forward-auth' also accepts 'Authorization: Basic', so a leaked LDAP password would open every gated host without a
   # browser. Here it takes only the session cookie, and 'forward-auth-basic' (Traefik's authelia-basic@file) also takes
-  # basic auth, for the routers nzb360 calls (README "qBittorrent"). Setting this replaces Authelia's default endpoints,
+  # basic auth, for the routers nzb360 calls (doc/apps/qbittorrent.md). Setting this replaces Authelia's default endpoints,
   # so 'auth-request', 'ext-authz' and the legacy '/api/verify' no longer exist (checked on 4.39.28).
   endpoints:
     authz:
@@ -931,7 +931,7 @@ identity_providers:
         token_endpoint_auth_method: 'client_secret_post'
       # https://docs.tracearr.com/configuration/environment - Tracearr (better-auth) sends the secret in the request body and
       # always uses PKCE (S256). Only 'tracearr_admins' may sign in: the owner is matched by email, everyone else must already
-      # be linked to an Emby user in Tracearr, and roles are set in Tracearr (it doesn't read groups yet: see README "Tracearr").
+      # be linked to an Emby user in Tracearr, and roles are set in Tracearr (it doesn't read groups yet: see doc/TODO.md).
       # Its client ID and secret are in .env (TRACEARR_OIDC_CLIENT_*)
       - client_name: 'Tracearr OIDC'
         client_id: 'xahJbJwaDtUfgSfIA3TgPYM22ymsqIPhX69MZYuU'

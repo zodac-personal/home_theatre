@@ -38,7 +38,7 @@ services:
       HBOX_OIDC_AUTO_REDIRECT: "false"
       HBOX_OPTIONS_ALLOW_LOCAL_LOGIN: "false"
       # Database config. Homebox has no *_FILE option, so the password is an environment variable, like the other stacks'
-      # DB passwords (.claude/SECURITY_TODO.md, accepted risk 11)
+      # DB passwords (.claude/security-register.md, accepted risk 11)
       HBOX_DATABASE_DRIVER: "postgres"
       HBOX_DATABASE_HOST: "homebox-db"
       HBOX_DATABASE_PORT: "${HOMEBOX_DB_PORT:?[homebox] Database port missing}"

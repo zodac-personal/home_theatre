@@ -386,7 +386,7 @@ services:
     # Dedicated ID 2204 (same on every host, no host account). Started with user:, the linuxserver init skips its user
     # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
     # https://docs.linuxserver.io/misc/non-root/.
-    # linuxserver has deprecated this image (no more updates), as Readarr itself is retired (SECURITY_TODO accepted risk 27)
+    # linuxserver has deprecated this image (no more updates), as Readarr itself is retired (security register accepted risk 27)
     # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
     # Host setup, from the repo root on Main:
     #   One-off, with readarr stopped:

@@ -29,7 +29,7 @@ services:
       interval: 30s
       retries: 3
       start_period: 30s
-      # A static file, as every API path needs a login now that localhost no longer skips it (README "qBittorrent")
+      # A static file, as every API path needs a login now that localhost no longer skips it (doc/apps/qbittorrent.md)
       test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9000/images/qbittorrent-tray.svg" ]
       timeout: 5s
     labels:
@@ -38,7 +38,7 @@ services:
       traefik.http.routers.qbittorrent.rule: "Host(`qbittorrent.${DOMAIN_NAME}`)"
       traefik.http.routers.qbittorrent.entrypoints: "websecure"
       traefik.http.routers.qbittorrent.tls: "true"
-      # Authelia is the only login: qBittorrent skips its own for SER's IP (README "qBittorrent"), so never drop forward-auth here
+      # Authelia is the only login: qBittorrent skips its own for SER's IP (doc/apps/qbittorrent.md), so never drop forward-auth here
       traefik.http.routers.qbittorrent.middlewares: "authelia-forward-auth-basic@file"  # nzb360 logs in to Authelia with basic auth
       traefik.http.services.qbittorrent.loadbalancer.server.port: "9000"
       # Monitor config

@@ -16,7 +16,7 @@ services:
   # Docker log viewer (hub). Reads no Docker socket itself: every host, SER included, is reached through a Dozzle agent
   # (dozzle-agent-ser below, compose/dozzle-agent.yml on Main, compose/dozzle-agent-oracle.yml on Oracle), all in one
   # host group so the UI can merge logs across hosts. Container actions run on the agent of the host that owns the
-  # container. See README "Dozzle" for the shared agent certificate.
+  # container. See doc/apps/dozzle.md for the shared agent certificate.
   dozzle:
     image: amir20/dozzle:v11.6.2-alpine  # https://github.com/amir20/dozzle/releases
     container_name: dozzle
@@ -98,7 +98,7 @@ services:
     # Host setup, from the repo root on SER:
     #   One-off:
     #     sudo mkdir -p storage/dozzle/data && sudo chown -R 2005:2005 storage/dozzle/data
-    #   One-off, and again whenever the agent certificate is regenerated (README "Dozzle"):
+    #   One-off, and again whenever the agent certificate is regenerated (doc/apps/dozzle.md):
     #     sudo chgrp 2005 docker/dozzle/certs/dozzle_key.pem && sudo chmod 640 docker/dozzle/certs/dozzle_key.pem
     user: "2005:2005"
     volumes:

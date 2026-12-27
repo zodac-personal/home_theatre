@@ -1,14 +1,18 @@
-# Security Review TODO
+# Security register
 
-Open findings from a review of the Traefik and Authelia configuration, and of Docker/self-hosting practice across the
-compose stacks. The review was dated 2026-09-17, against commit `cacb514`; items touched since carry their own dates,
-and untouched items' line references may have drifted. Items 15-25 come from a second review, of the whole repo
-(2026-12-19, against commit `1239e5a`).
+What is known about the security of the setup, and what was decided about it: the few findings still open, all on hold or
+deferred by the owner, and the risks accepted. It started as the to-do list of two reviews: one of the Traefik and Authelia
+configuration and of Docker practice (2026-09-17, against commit `cacb514`), and one of the whole repo (2026-12-19, against
+commit `1239e5a`, items 15-28). Items touched since carry their own dates, and line references may have drifted.
 
-**Remove an item once it's finished**, rather than ticking it off: git history keeps the record. A lesson worth keeping
-belongs in the relevant `.claude/reference/` doc or a comment beside the config. Numbers are kept stable (other docs
-and notes refer to them), so gaps in the numbering are closed items. A risk the owner accepts moves to
-[Accepted risks](#accepted-risks), so a later review doesn't raise it again.
+- **A new finding** goes under [Open findings](#open-findings), with the next free number (29).
+- **A finding that is fixed** is removed: git history keeps the record. A lesson worth keeping belongs in the relevant
+  `.claude/reference/` doc or a comment beside the config.
+- **A risk the owner accepts** moves to [Accepted risks](#accepted-risks), with its reasons and what would reopen it, so a later
+  review doesn't raise it again.
+- **Numbers never change** (other docs and comments refer to them), so gaps are closed items.
+
+Work that isn't about security is in [`doc/TODO.md`](../doc/TODO.md).
 
 Baseline is good and is *not* repeated below: every image is pinned, essentially every service has `cap_drop: ALL`,
 `no-new-privileges`, pids/memory/cpu limits, log rotation and a tmpfs `/tmp`; DB and cache tiers sit on
@@ -17,49 +21,34 @@ that baseline.
 
 ----
 
-## Critical
+## Open findings
 
-None open.
-
-----
-
-## High
+None is critical. Each says why it's still open.
 
 ### 9. Bazarr's public API with only the API key in the way
 
 Anyone holding the API key has full control of Bazarr from the internet; nzb360 is its external caller. Lidarr, Readarr and
-Prowlarr had the same problem and now need an Authelia login on `/api` too (2026-12-22; README "nzb360 and Homarr with the
-*arr apps"). Radarr and Sonarr are an [accepted risk](#accepted-risks).
+Prowlarr had the same problem and now need an Authelia login on `/api` too (2026-12-22; `doc/apps/nzb360.md`). Radarr and Sonarr are an [accepted risk](#accepted-risks).
 
-- [ ] **On hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
-  moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. It's then in the same position as Radarr and Sonarr, so
-  ask the owner whether the same acceptance covers it.
+**On hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
+moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. It's then in the same position as Radarr and Sonarr, so
+ask the owner whether the same acceptance covers it.
 
-----
+### Apprise
 
-## Medium / best practice
+Both deferred by the owner (2026-12-17).
 
-- [ ] **Apprise configurations can be read without a login on the LAN.** Deferred by the owner (2026-12-17). Apprise has no
+- **Apprise configurations can be read without a login on the LAN.** Apprise has no
   authentication of its own, and `GET /cfg` lists every configuration key (as `APPRISE_ADMIN` is `y`), then `GET /cfg/<key>`,
   `GET /json/urls/<key>` and `POST /get/<key>` return the notification URLs, Discord webhook tokens included. Over
   `apprise.<domain>` Authelia already limits these to `apprise_admins` (checked with `authelia access-control check-policy`),
   but the port published on the SER host (`5007`) skips Authelia. Close it by removing that port from `compose/apprise.yml`
   (Traefik uses the Docker network, and Speedtest Watcher and Uptime Kuma the public URL), after checking that nothing on the
   LAN uses it.
-- [ ] **Apprise configuration keys are guessable.** Deferred by the owner (2026-12-17). `POST /notify/<key>` bypasses Authelia,
+- **Apprise configuration keys are guessable.** `POST /notify/<key>` bypasses Authelia,
   so the key is the only thing stopping a stranger from sending notifications to Discord. Rename the key of each integration
-  to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and README "Speedtest Watcher"), and check the one
+  to `<name>-<random characters>`: `speedtest` (in Speedtest Watcher's UI, and `doc/apps/speedtest-watcher.md`), and check the one
   in `UPTIME_KUMA_APPRISE_URL`. Both use the public URL, so the bypass itself has to stay.
-
-----
-
-## Robustness and performance
-
-Not security findings, but from the same review (2026-12-19, commit `1239e5a`).
-
-- [ ] **26. Review every container's logs for unhandled problems (added 2026-12-21).** First pass done 2026-12-27 with the
-  `log-review` skill, but most containers had been recreated a day or two before, so their logs were short. Repeat it once they
-  have run for a week.
 
 ----
 
@@ -103,7 +92,7 @@ Decided by the owner; revisit only if the stated condition changes.
   own, or Traefik moves to the same host.
 - **13. Anything on SER can sign in as any user of three apps on Main (2026-12-18; accepted 2026-12-24).** Navidrome
   (`ND_EXTAUTH_TRUSTEDSOURCES`) and Dispatcharr (`DISPATCHARR_TRUSTED_PROXIES`) accept a `Remote-User` header from
-  `${REVERSE_PROXY_HOST_IP}`, and both qBittorrents skip their own login for that IP (README "qBittorrent"). Every
+  `${REVERSE_PROXY_HOST_IP}`, and both qBittorrents skip their own login for that IP (`doc/apps/qbittorrent.md`). Every
   container on SER reaches Main with SER's IP, not only Traefik, so one compromised internet-facing app there (Homarr,
   Apprise, ...) can send `Remote-User: <admin>` straight to `<main-ip>:4003` and be that user. Accepted by the owner, as
   for #12 (same cause, no host firewall rules). The fix, if wanted later, is the shelved plan in
@@ -123,14 +112,13 @@ Decided by the owner; revisit only if the stated condition changes.
 - **8. Oracle's Dozzle agent is published on every interface (2026-12-03; accepted 2026-12-21).** `dozzle-agent`
   (`compose/dozzle-agent-oracle.yml`) publishes `7007` on all interfaces so the hub on SER can reach it over the
   internet. Two layers close it: the Oracle Cloud security list allows TCP 7007 only from the home network's public IP
-  (provider edge, not a host firewall), and the agent requires mutual TLS with the private certificate pair from README
-  "Dozzle" (`tls.RequireAndVerifyClientCert`, checked in the v11.6.2 source), so a client without that key gets
+  (provider edge, not a host firewall), and the agent requires mutual TLS with the private certificate pair from `doc/apps/dozzle.md` (`tls.RequireAndVerifyClientCert`, checked in the v11.6.2 source), so a client without that key gets
   nothing. Alternatives declined: a WireGuard tunnel (a new component on two hosts) and dropping the agent (Oracle's
   logs aren't in Loki, so Dozzle is their only viewer). Revisit if the home IP stops being static (`.claude/ipv6.md`),
   the allowlist is widened, or an agent ever runs with Dozzle's built-in certificate.
 - **16. Residual risks on the Traefik Valkey provider (2026-12-22).** Whoever can write to `traefik-provider` can add
   a router for any public hostname, `auth.<domain>` included. Its only published port, `6380`, needs a client certificate
-  from the provider's private CA (mutual TLS, deployed 2026-12-22; README "Valkey (traefik-provider) authentication") as
+  from the provider's private CA (mutual TLS, deployed 2026-12-22; `doc/reverse-proxy.md`) as
   well as the password, so the LAN can no longer try the password or read it on the wire. Declined (owner, 2026-12-20):
   a host firewall rule limiting the port to Main (no host firewall rules for any item), server-only TLS (leaves the port
   open to password attempts), and a Valkey ACL (it would block `CONFIG SET`, `MODULE LOAD` and the like, but not route

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Issues the mutual TLS certificates for traefik-provider (Valkey on SER) and traefik-kop (Main), as described in
-# README "Valkey (traefik-provider) authentication".
+# doc/reverse-proxy.md, "Valkey (traefik-provider) authentication".
 #
 # Run on Main, from the repo root:
 #   bash docker/traefik/scripts/issue-provider-certs.sh <ser-user>@<ser-host> <repo-path-on-ser> [--reissue]
@@ -82,7 +82,7 @@ rm -f traefik_provider_server.key traefik_provider_server.crt
 expiry="$(openssl x509 -enddate -noout -in traefik_provider_client.crt | cut -d= -f2)"
 cat <<EOF
 
-== Done. The certificates expire ${expiry}: update the date in README "Valkey (traefik-provider) authentication"
+== Done. The certificates expire ${expiry}: update the date in doc/reverse-proxy.md, "Valkey (traefik-provider) authentication"
    and set a calendar reminder a month before it.
 
 Next, on SER, from the repo root:

@@ -11,7 +11,7 @@
 # only while it is copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
 # dwarfs the rest, goes last, on its own. While it runs, an Uptime Kuma maintenance window is on.
 #
-# Setup (once): env/backup.env.template, then README "Backups". Restore with scripts/backup/restore.sh.
+# Setup (once): env/backup.env.template, then doc/backups.md. Restore with scripts/backup/restore.sh.
 set -Eeuo pipefail
 
 # shellcheck source=lib.sh

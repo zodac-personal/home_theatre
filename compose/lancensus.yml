@@ -83,7 +83,7 @@ services:
       OWNERS: "${LANCENSUS_OWNERS:-}"  # People's names, so in env/lancensus.env
       ROOMS: "${LANCENSUS_ROOMS:-}"
       # Apprise's public URL (as for Speedtest Watcher, so Apprise can move to another host), with a random key that holds
-      # the Discord URL (README "LANCensus"). Authelia leaves POST /notify/* open, so the key is in env/lancensus.env
+      # the Discord URL (doc/apps/lancensus.md). Authelia leaves POST /notify/* open, so the key is in env/lancensus.env
       APPRISE_TAG: ""
       APPRISE_URL: "${LANCENSUS_APPRISE_URL:?[lancensus] Apprise URL missing}"
       NOTIFY_EVENTS: "new,deleted,offline,returned,scanning"
@@ -148,7 +148,7 @@ services:
     hostname: lancensus-db
     cap_drop:
       - ALL
-    # Upstream's tuning for a small database written to at every scan (README "Performance Tuning"). SER's disk is an SSD
+    # Upstream's tuning for a small database written to at every scan (its README, "Performance Tuning"). SER's disk is an SSD
     command:
       - -ccheckpoint_timeout=15min
       - -ceffective_cache_size=192MB  # What the memory limit below leaves for caching

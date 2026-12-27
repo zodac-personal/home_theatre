@@ -43,8 +43,8 @@ The mechanism:
 `compose/traefik.yml`'s `traefik-provider` service is that Redis instance. `traefik` reads it on the plain port
 `6379` over the `traefik` Docker network, and only its mutual TLS port `6380` is published, bound to
 `REVERSE_PROXY_HOST_IP` (not `0.0.0.0`), because `traefik-kop` on Main needs to reach it over the LAN. That port needs
-a client certificate from the provider's private CA as well as the `requirepass` password (README "Valkey
-(traefik-provider) authentication"). `compose/traefik-kop.yml` is the client side: `BIND_IP` is the Main host's own
+a client certificate from the provider's private CA as well as the `requirepass` password ("Valkey
+(traefik-provider) authentication" in `doc/reverse-proxy.md`). `compose/traefik-kop.yml` is the client side: `BIND_IP` is the Main host's own
 IP, `REDIS_ADDR` points back at SER's `6380`.
 
 Practical implication: when adding a labelled service to `docker-compose.yml` (Main host), nothing extra is
@@ -63,8 +63,9 @@ health/logs on Main before assuming the label is wrong.
   services.
 - `env/` — per-include env files: gitignored `*.env` beside each tracked `*.env.template`, plus `env/secrets/` (one
   secret per file, beside its `.template`); see `secrets-and-env.md`.
-- `doc/` — architecture diagram (`home_theatre.drawio`/`.png`) and CI lint configs.
-- `.claude/` — AI-facing material: `CLAUDE.md` (index), `reference/` (this directory), `SECURITY_TODO.md`
+- `doc/` — the documentation: a page per app in `doc/apps/`, `backups.md`, `database-upgrades.md`, `reverse-proxy.md` and
+  `TODO.md`; also the architecture diagram (`home_theatre.drawio`/`.png`) and the markdownlint config.
+- `.claude/` — AI-facing material: `CLAUDE.md` (index), `reference/` (this directory), `security-register.md`
   (live security backlog).
 - `ai-sandbox/` (git submodule) + `ai-sandbox-configuration/` (repo root, not under `.claude/`) — a disposable
   Docker sandbox for running Claude Code itself against this repo with `--dangerously-skip-permissions`. It's
@@ -72,5 +73,5 @@ health/logs on Main before assuming the label is wrong.
   `.github/scripts/update_dependency_versions.sh` bumps the sandbox's pins only — never `compose/`.
 
 For the actual service catalogue, auth-integration tables (forward-auth / OIDC / none, and 1FA vs
-2FA, per app), and backup/DB-upgrade runbooks, see `README.md` — this doc is about structure, not the
+2FA, per app), and backup/DB-upgrade runbooks, see `README.md` and `doc/` — this doc is about structure, not the
 service list.

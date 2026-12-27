@@ -33,7 +33,7 @@ EXCEPTIONS = {
         ]
     },
     # tmpfs /tmp
-    "emby": {"tmpfs": "/tmp may be its transcode dir (SECURITY_TODO #25), and a tmpfs counts against its memory limit"},
+    "emby": {"tmpfs": "/tmp may be its transcode dir (security register #25), and a tmpfs counts against its memory limit"},
     # Root. Not every one has its reason beside its `user:` line yet (compose-hardening.md, "Explicit non-root user")
     "dash": {"user": "root, to read host metrics"},
     "dash-ser": {"user": "root, to read host metrics"},

@@ -29,7 +29,7 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
-      # Agent config: only a hub presenting this same certificate is accepted (README "Dozzle")
+      # Agent config: only a hub presenting this same certificate is accepted (doc/apps/dozzle.md)
       DOZZLE_CERT: "/certs/dozzle_cert.pem"
       DOZZLE_KEY: "/certs/dozzle_key.pem"
       DOCKER_HOST: "tcp://dozzle-agent-socket-proxy:2375"  # Filtered: reads and start/stop/restart only
@@ -62,7 +62,7 @@ services:
       - /data:size=16m,noexec,nosuid,nodev,uid=2005,gid=2005,mode=0700
     # Dedicated ID 2005 (same on every host, no host account); the Docker API comes through dozzle-agent-socket-proxy.
     # Host setup, from the repo root on Main:
-    #   One-off, and again whenever the agent certificate is regenerated (README "Dozzle"):
+    #   One-off, and again whenever the agent certificate is regenerated (doc/apps/dozzle.md):
     #     sudo chgrp 2005 docker/dozzle/certs/dozzle_key.pem && sudo chmod 640 docker/dozzle/certs/dozzle_key.pem
     user: "2005:2005"
     volumes:

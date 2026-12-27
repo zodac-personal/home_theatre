@@ -24,13 +24,13 @@ Values come from small env files under `env/`, one set per included compose file
   `$(cat ...)` wrappers all drop it).
   It also holds the Traefik provider's mutual TLS files (`traefik_provider_{ca,server,client}.{crt,key}`), which are
   bind-mounted rather than used as secrets and have no `.template`: they are
-  generated (and re-issued with `--reissue`) by `docker/traefik/scripts/issue-provider-certs.sh` on Main; README
-  "Valkey (traefik-provider) authentication" has the steps and the expiry date (2036-12-18).
+  generated (and re-issued with `--reissue`) by `docker/traefik/scripts/issue-provider-certs.sh` on Main; "Valkey
+  (traefik-provider) authentication" in `doc/reverse-proxy.md` has the steps and the expiry date (2036-12-18).
   LLDAP's LDAPS certificate and key (`lldap_ldaps.{crt,key}`, on SER, for Emby) have no `.template` either: the
   commands above `lldap`'s `user:` line generate them.
 
 One file belongs to no compose file: `env/backup.env` (with `env/secrets/restic_password`), read only by
-`scripts/backup/` on Main (README "Full backups"). It is sourced as bash, so it can hold arrays.
+`scripts/backup/` on Main (`doc/backups.md`). It is sourced as bash, so it can hold arrays.
 
 Each root compose file wires them up per include, with Compose's own `include:` → `env_file:`
 ([docs](https://docs.docker.com/reference/compose-file/include/)):
@@ -111,7 +111,7 @@ in this repo address that for the cases that matter most:
   the secret (`umask 077`) and then runs the image's own `docker-entrypoint.sh` with it. The same idea as the Traefik
   indirection above, but reading a secret file rather than an environment variable.
 - **What's not done, on purpose**: LLDAP's DB password stays inside `LLDAP_DATABASE_URL`, an accepted risk
-  (`.claude/SECURITY_TODO.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB
+  (`.claude/security-register.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB
   passwords as plain `environment:` values; move them to files when touching those stacks.
 
 ## User/group IDs

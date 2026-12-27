@@ -155,7 +155,7 @@ services:
     # Two ports: the plain 6379 for traefik, over the 'traefik' Docker network only (not published), and the TLS 6380,
     # published for traefik-kop on Main. 6380 requires a client certificate signed by the provider's private CA
     # (tls-auth-clients), so a LAN client without traefik-kop's certificate is dropped in the handshake, before it can
-    # try the password, and the password is encrypted on the wire. README "Valkey (traefik-provider) authentication".
+    # try the password, and the password is encrypted on the wire. doc/reverse-proxy.md, "Valkey (traefik-provider) authentication".
     # notify-keyspace-events KEA: Traefik's Redis provider sees changes only through keyspace notifications. It turns
     # them on itself with a runtime CONFIG SET, but only once, when it first connects, so a restart or recreate of
     # traefik-provider turned them off and Traefik stopped seeing traefik-kop's changes, with nothing in its log, until
@@ -212,7 +212,7 @@ services:
     #     (umask 077 && printf '%s\n' '<password>' > env/secrets/traefik_provider_password)
     #     sudo chown 2000:2000 env/secrets/traefik_provider_password && sudo chmod 400 env/secrets/traefik_provider_password
     #   One-off, and again whenever the certificates are re-issued (docker/traefik/scripts/issue-provider-certs.sh on
-    #   Main generates them and copies them here - README "Valkey (traefik-provider) authentication"):
+    #   Main generates them and copies them here - doc/reverse-proxy.md, "Valkey (traefik-provider) authentication"):
     #     sudo chown 2000:2000 env/secrets/traefik_provider_server.key && sudo chmod 400 env/secrets/traefik_provider_server.key
     #     chmod 644 env/secrets/traefik_provider_ca.crt env/secrets/traefik_provider_server.crt
     #     docker compose -f docker-compose-ser.yml up -d --force-recreate traefik-provider

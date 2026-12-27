@@ -34,10 +34,9 @@ services:
 
   # Network scanner and device inventory (https://github.com/zodac/LANCensus#readme). Based on the upstream example,
   # doc/docker-compose-example.yml, with these changes: the UI listens on a Docker bridge's gateway rather than every
-  # interface, the database is on an internal network rather than a port published on 127.0.0.1, secrets come from files,
-  # and sign-in is OIDC through Authelia only.
+  # interface (the example has this too, commented out), secrets come from files, and sign-in is OIDC through Authelia only.
   lancensus:
-    image: zodac/lancensus:1.0.0  # https://github.com/zodac/LANCensus/releases
+    image: zodac/lancensus:1.1.0  # https://github.com/zodac/LANCensus/releases
     container_name: lancensus
     hostname: lancensus
     cap_add:
@@ -132,7 +131,7 @@ services:
     tmpfs:
       - /tmp:size=64m,noexec,nosuid,nodev
     # Dedicated ID 2008, shared by lancensus and lancensus-db (one trust unit: the app holds the DB password anyway), so
-    # both read the same secret files. No host account. The image's own user is 10001; any UID works (checked on 1.0.0).
+    # both read the same secret files. No host account. The image's own user is 10001; any UID works (checked on 1.1.0).
     # Host setup, from the repo root on SER:
     #   One-off, before the first start:
     #     sudo install -d -o 2008 -g 2008 -m 700 storage/lancensus-db

@@ -74,5 +74,5 @@ On SER, from the repo root, after pulling this repo's changes (Authelia's new cl
     docker compose -f docker-compose-ser.yml logs lancensus
     ```
 
-    The log should show `oidc=true`, `The OIDC provider is ready`, `Listening address=172.16.82.1:8282`, the scan targets
+    The log should show `oidc=true`, `The OIDC provider is ready`, `"Started LANCensus" address=172.16.82.1:8282`, the scan targets
     (SER's LAN interface and subnet) and `Finished a scan`.

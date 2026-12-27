@@ -107,7 +107,8 @@ scan:
     - "title_screen"
     - "marquee"
   # Auto-export gamelist.xml (ES-DE/Batocera/RetroBat) after each scan
-  # Off: it can only write into the ROM library, which is mounted read-only (compose/romm.yml)
+  # Off: it can only write into the ROM library, which is mounted read-only (compose/romm.yml). A configurable
+  # output directory is requested upstream: https://github.com/rommapp/romm/issues/6143
   gamelist:
     export: false
 

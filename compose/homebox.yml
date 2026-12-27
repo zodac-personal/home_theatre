@@ -89,6 +89,8 @@ services:
     #     sudo install -d -o 2101 -g 2101 storage/homebox-db
     user: "2101:2101"
     volumes:
+      # Volume mounts from host system
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro  # The image has no timezone data, so TZ was ignored (reminders go out at 8am)
       # Persistent volumes: attachments (the database is in homebox-db)
       - ../storage/homebox/data/:/data/
 

@@ -93,6 +93,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro  # The image has no timezone data, so TZ was ignored
       - type: bind
         source: "${PODCAST_DIRECTORY}"
         target: /podcast

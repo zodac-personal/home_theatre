@@ -29,7 +29,7 @@ service to its table.
 `tracearr-db` is the exception: it is TimescaleDB, so the runbook has a section of its own for it, with checks to do first and a
 different restore step. It was tested in the sandbox on PostgreSQL 17 to 18 (TimescaleDB 2.32.3, Tracearr 3.3.3, 2026-12-28), as
 TimescaleDB has no PostgreSQL 19 image yet. A dump from another TimescaleDB version seems to restore, then fails in
-`timescaledb_post_restore()`; that applies to `restore.sh` too. Its image tag pins PostgreSQL and TimescaleDB together
+`timescaledb_post_restore()`, so `restore.sh` pauses on one (`check_db_versions`), as it does after any major upgrade. Its image tag pins PostgreSQL and TimescaleDB together
 (`pg18.7-ts2.32.3`); a TimescaleDB-only bump also needs `ALTER EXTENSION timescaledb UPDATE;` (see the comment above its `image:`).
 
 Two things that are easy to get wrong:

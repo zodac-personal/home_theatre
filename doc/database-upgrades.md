@@ -93,6 +93,9 @@ To upgrade several databases, repeat the steps for each one.
 
 ## Rolling back
 
+This is for an upgrade that went wrong. To restore a backup from before an upgrade, see
+[After a database upgrade](backups.md#after-a-database-upgrade).
+
 Until step 8, the old database is untouched. Put the old image version back in the compose file, then:
 
 ```bash

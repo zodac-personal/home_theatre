@@ -29,7 +29,7 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Changes not deployed yet:** if a running container doesn't match its compose or env files (edited or pulled, but no
   `docker compose up` since), the script lists it and asks whether to carry on, even with `-y`. The backup is of what is
   running, and starts the same containers again: it never deploys a change. Back up before changing the image version.
-- **Not backed up:** the raw PostgreSQL directories (the dumps restore on any version), Valkey caches, logs, caches,
+- **Not backed up:** the raw PostgreSQL directories (a restore fills them from the dumps), Valkey caches, logs, caches,
   `tmp`/`temp` folders, and Emby's live TV artwork, sync and dated database snapshots. These directories are kept,
   empty, so a restore recreates them with their owner.
 - **Uptime Kuma:** a maintenance window covering every monitor is on while it runs. With a second, Emby-only window,
@@ -95,6 +95,22 @@ database container starts empty and is filled from the dump.
 
 For Emby, try a recovery point of Emby's own Backup & Restore plugin first (the `emby-recover` Claude skill walks
 through it): a restore of the `emby` container group puts back the whole of Emby's storage as it was at the backup.
+
+### After a database upgrade
+
+If a database has had a [major upgrade](database-upgrades.md) since the snapshot, the restore pauses before it stops or changes anything,
+even with `-y`. For Tracearr, any change of TimescaleDB version counts, as its dumps only load into the version they came from. It
+shows both versions, and asks what to do:
+
+- **Skip:** nothing is restored. To restore only the files, run it again with `--no-db`.
+- **Roll back by hand:** the restore waits while you put the old version back, then checks again and carries on. The script never changes a
+  version itself.
+- **Ask an AI assistant:** it prints a request to paste, with the versions and the snapshot, and stays paused.
+
+To roll back by hand, follow [the upgrade's](database-upgrades.md#steps) steps 1, 2 and 4, which stop the app, dump the current database
+and set its storage aside. Then put the old image version in the compose file, and press Enter in the restore. Don't delete the
+`.old` storage until you're sure, as it's the database from before the restore. The restored database is then on the old version, so
+upgrade it again when you're ready.
 
 ## App exports
 

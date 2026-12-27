@@ -16,7 +16,7 @@
 #
 # What a group's snapshot holds comes from the host's own resolved compose config, so nothing here lists services:
 # every bind mount or Compose secret inside the checkout (storage/, env/, docker/*/certs/), the group's env files, and
-# a pg_dump of every '*-db' service. The raw PostgreSQL directories are kept empty (the dumps restore on any version).
+# a pg_dump of every '*-db' service. The raw PostgreSQL directories are kept empty: a restore fills them from the dumps.
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly REPO_ROOT
@@ -97,6 +97,19 @@ fi;
 exec pg_restore -U "$u" -d "$db" --exit-on-error'
 PG_RESTORE_SCRIPT="${PG_RESTORE_SCRIPT//$'\n'/ }"
 readonly PG_RESTORE_SCRIPT
+
+# Run in a throwaway container of a database's image, with a dump on stdin: the PostgreSQL (and TimescaleDB) version of
+# each, as 'image_pg 19.0', 'dump_pg 18.6', 'image_ts 2.32.3', 'dump_ts 2.31.2'. No '_ts' line without TimescaleDB, and
+# no 'dump_pg' if this image can't read the dump. pg_restore only prints SQL here: '-f -' connects to no database.
+# shellcheck disable=SC2016  # Expanded by the container's shell
+DB_VERSIONS_SCRIPT='
+echo "image_pg $(postgres --version | sed -E "s/^[^0-9]*([0-9.]+).*/\1/")";
+control="$(pg_config --sharedir)/extension/timescaledb.control";
+if [ -f "$control" ]; then echo "image_ts $(sed -nE "s/^default_version *= *.([0-9.]+).*/\1/p" "$control")"; fi;
+pg_restore -f - --data-only -n _timescaledb_catalog -t metadata |
+sed -nE -e "s/^-- Dumped from database version ([0-9.]+).*/dump_pg \1/p" -e "s/^timescaledb_version[[:space:]]+([0-9.]+).*/dump_ts \1/p"'
+DB_VERSIONS_SCRIPT="${DB_VERSIONS_SCRIPT//$'\n'/ }"
+readonly DB_VERSIONS_SCRIPT
 
 # --- Logging -----------------------------------------------------------------------------------------------------
 
@@ -608,6 +621,28 @@ undeployed_changes() {
     | ($config[0].services[.Service].image // .Image) as $image
     | if $image != .Image then "\(.Service): running \(.Image), but the compose file has \($image)"
       else "\(.Service): its settings in the compose or env files have changed" end' "$@" <<<"${containers}"
+}
+
+# 'db_version_conflict <host> <service> <image> <dump>': a line describing the difference if the dump is from another
+# PostgreSQL major version than the image, or any other TimescaleDB version (its dumps only load into the same one);
+# nothing if they match. Starts and changes none of the host's own containers.
+db_version_conflict() {
+  local host="$1" service="$2" image="$3" dump="$4" versions key value
+  local image_pg="" image_ts="" dump_pg="" dump_ts=""
+  versions="$(host_run "${host}" docker run --rm -i --network none --entrypoint sh "${image}" -c "${DB_VERSIONS_SCRIPT}" <"${dump}")" ||
+    return 1
+  while read -r key value; do
+    case "${key}" in
+      image_pg) image_pg="${value}" ;;
+      image_ts) image_ts="${value}" ;;
+      dump_pg) dump_pg="${value}" ;;
+      dump_ts) dump_ts="${value}" ;;
+    esac
+  done <<<"${versions}"
+  [[ -n "${image_pg}" ]] || return 1
+  if [[ "${dump_pg%%.*}" == "${image_pg%%.*}" && "${dump_ts}" == "${image_ts}" ]]; then return 0; fi
+  echo "${service}: the backup is from PostgreSQL ${dump_pg:-(unknown version)}${dump_ts:+ with TimescaleDB ${dump_ts}}," \
+    "but it now runs PostgreSQL ${image_pg}${image_ts:+ with TimescaleDB ${image_ts}} (${image})"
 }
 
 # --- restic ------------------------------------------------------------------------------------------------------

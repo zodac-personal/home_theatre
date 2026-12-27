@@ -11,6 +11,9 @@
 # storage), 'restore.sh ser config' (all of SER's env files, secrets and certificates). Nothing is deleted: files it
 # replaces are moved to backup_pre-restore_<time>/ in the host's checkout, and each database it replaces is dumped
 # first, to BACKUP_STAGING_DIR on Main.
+#
+# If a database has had a major upgrade since the snapshot, it pauses before stopping anything and asks what to do
+# (check_db_versions). It never changes a database's version itself: rolling one back is only ever done by hand.
 set -Eeuo pipefail
 
 # shellcheck source=lib.sh
@@ -33,7 +36,7 @@ Usage: $(basename "$0") --list [--host <host>] [--container-group <name>]
   --no-env            Don't restore env files, secrets or certificates
   --with-shared-env   Also restore the env files other container groups use too (env/base.env, env/shared/*)
   --no-start          Leave the services stopped afterwards
-  -y, --yes           Don't ask before starting
+  -y, --yes           Don't ask before starting (still asks if a database was upgraded since the snapshot)
   -h, --help          Show this help
 EOF
   exit "${1:-1}"
@@ -119,6 +122,91 @@ if [[ "${GROUP}" == "${EXTRAS_GROUP}" ]]; then
   exit 0
 fi
 
+# --- Databases upgraded since the snapshot ------------------------------------------------------------------------
+
+# 'manual_rollback_help': what to do by hand before the restore can carry on
+manual_rollback_help() {
+  cat >&2 <<EOF
+
+On ${NAME}, for each database listed:
+  1. Set its storage aside and give it an empty directory: doc/database-upgrades.md, steps 1, 2 and 4. Don't delete
+     the old storage: it's the database as it is now, and only the newer version can read it.
+  2. In compose/${GROUP}.yml, set its image to one with the versions that the backup is from.
+Don't start anything: the restore does that. More in doc/backups.md, "After a database upgrade".
+EOF
+}
+
+# 'ai_help <conflict>...': a request to paste into an AI assistant. No host names or secrets.
+ai_help() {
+  cat >&2 <<EOF
+
+Paste this into an AI assistant that can read this repo (e.g. Claude Code):
+
+----
+I'm restoring the '${GROUP}' container group on the '${HOST}' host with scripts/backup/restore.sh, from restic snapshot
+${SNAPSHOT:0:8} (${SNAPSHOT_TIME}), and it has paused: a database was upgraded after the backup was made.
+$(printf -- '- %s\n' "$@")
+The restore hasn't stopped or changed anything yet. Read "After a database upgrade" in doc/backups.md, and
+doc/database-upgrades.md. Then explain my options, with what each would lose, and give me the exact commands for the
+one I choose. Keep the current database's storage until I confirm that the restore worked, and don't change the
+backup scripts.
+----
+EOF
+}
+
+# Compares each database's dump with the image that its compose file has now. Until they match, the restore stays paused
+# here; the only ways on are to skip it, or to roll the version back by hand, after which it checks again.
+check_db_versions() {
+  local db config image conflict choice
+  local -a conflicts
+  while true; do
+    conflicts=()
+    log "Checking the database versions"
+    config="$(host_compose "${HOST}" config --format json)" || die "'docker compose config' failed on ${NAME}"
+    for db in "${DBS[@]}"; do
+      [[ -s "${TMP}/${WORK}/${db}.dump" ]] || die "The snapshot has no dump of ${db}"
+      image="$(jq -r --arg s "${db}" '.services[$s].image // empty' <<<"${config}")"
+      [[ -n "${image}" ]] || die "$(host_compose_file "${HOST}") no longer has ${db}"
+      conflict="$(db_version_conflict "${HOST}" "${db}" "${image}" "${TMP}/${WORK}/${db}.dump")" ||
+        die "Couldn't check the version of ${db} (${image})"
+      if [[ -n "${conflict}" ]]; then conflicts+=("${conflict}"); fi
+    done
+    if [[ ${#conflicts[@]} -eq 0 ]]; then return 0; fi
+
+    step "Paused: a database was upgraded since this snapshot"
+    printf '  %s\n' "${conflicts[@]}" >&2
+    echo "This restore hasn't stopped or changed anything." >&2
+    if [[ ! -t 0 ]]; then
+      rm -rf "${TMP:?}"
+      die "Stopped: this needs an answer at a terminal, and -y doesn't skip it"
+    fi
+    while true; do
+      cat >&2 <<EOF
+
+  s) Skip this restore
+  m) Roll the database's version back by hand, then carry on
+  a) Ask an AI assistant for help
+EOF
+      choice=s  # What the end of the input (Ctrl-D) means
+      read -r -p "What next? [s/m/a] " choice || choice=s
+      case "${choice,,}" in
+        s)
+          rm -rf "${TMP:?}"  # The snapshot's dumps
+          warn "Skipped: nothing was restored. To restore only its files, add --no-db"
+          exit 1
+          ;;
+        m)
+          manual_rollback_help
+          read -r -p "Press Enter once that's done, to check again " || true
+          break
+          ;;
+        a) ai_help "${conflicts[@]}" ;;
+        *) echo "Type s, m or a" >&2 ;;
+      esac
+    done
+  done
+}
+
 # --- What to restore ----------------------------------------------------------------------------------------------
 
 DIRS_ONLY=()  # Kept empty: only the directory, with its owner and mode (databases, caches, logs); a file is restored
@@ -165,6 +253,9 @@ else
   fi
   # Everything of the group that is running now is stopped, as its services depend on each other
   mapfile -t STOP < <(running_services "${HOST}" | grep -Fx -f <(printf '%s\n' "${ALL_SERVICES[@]}") || true)
+
+  # After STOP, so that whatever is stopped by hand to roll a version back is still started at the end
+  if [[ ${#DBS[@]} -gt 0 ]]; then check_db_versions; fi
 
   INCLUDES=()
   for path in "${PATHS[@]}" "${DIRS_ONLY[@]}"; do INCLUDES+=(--include "/${path}"); done
@@ -232,7 +323,6 @@ fi
 
 for db in "${DBS[@]}"; do
   dump="${TMP}/${WORK}/${db}.dump"
-  [[ -s "${dump}" ]] || die "The snapshot has no dump of ${db}"
   log "Starting ${db}"
   host_compose "${HOST}" up -d --no-deps --wait "${db}"
   mkdir -p "${SAFETY_DB_DIR}/${HOST}"

@@ -11,7 +11,6 @@ services:
 
   # Google Maps/Timeline Replacement
   reitti:
-    # TODO: Integrate with apprise
     image: dedicatedcode/reitti:5.13.4  # https://github.com/dedicatedcode/reitti/releases
     container_name: reitti
     hostname: reitti
@@ -32,7 +31,7 @@ services:
           pids: 512
     environment:
       # Application config
-      ADVERTISE_URI: "reitti.${DOMAIN_NAME}"
+      ADVERTISE_URI: "https://map.${DOMAIN_NAME}"  # Full public URL: the base of the links in notifications
       # Authentication config
       OIDC_ENABLED: "true"
       OIDC_CLIENT_ID: "1l1SLGQp6h0QeqvEO9IerJXhyo99KSqLTRBn0clz"  # Must match the 'Reitti OIDC' client in Authelia

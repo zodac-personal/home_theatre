@@ -4,7 +4,7 @@ A new major version of PostgreSQL can't read the files of an older one. So the d
 version with empty storage, and the dump is loaded into it. A minor version (e.g. 19.0 to 19.1) needs none of this: change the image's
 version and recreate the container.
 
-The steps are the same for every database except [Tracearr's](#exceptions).
+The steps are the same for every database, but [Tracearr's](#tracearr) needs a check first and its own step 6.
 
 ## Databases
 
@@ -21,6 +21,7 @@ The steps are the same for every database except [Tracearr's](#exceptions).
 | `romm-db`        | Main | 2215    | `storage/romm-db`        | `romm romm-cache`                                  |
 | `sonarqube-db`   | Main | 2108    | `storage/sonarqube-db`   | `sonarqube`                                        |
 | `tandoor-db`     | Main | 2100    | `storage/tandoor-db`     | `tandoor`                                          |
+| `tracearr-db`    | Main | 2216    | `storage/tracearr-db`    | `tracearr`                                         |
 
 The user ID is the one in the database's `user:` line in its compose file. If that ever changes, change it here too.
 
@@ -109,5 +110,48 @@ docker compose up -d "${APPS[@]}" --wait
 - **Reitti** uses PostGIS. If step 6 fails with `extension "..." is not available`, the new image has dropped an extension that the old
   database still lists. Roll back, remove the extension (`DROP EXTENSION`) if Reitti doesn't use it, and start again.
 - **SonarQube** must support the new version. It doesn't support PostgreSQL 19 yet, so it stays on 18.
-- **Tracearr** (`tracearr-db`) is TimescaleDB, whose dumps need extra steps. There is no tested upgrade for it yet
-  ([TODO list](TODO.md)). Before trying one, take a backup in Tracearr (**Settings** > **Backup**) and download it.
+- **Tracearr** is TimescaleDB, whose dumps need extra steps: see [below](#tracearr).
+
+## Tracearr
+
+`tracearr-db` is PostgreSQL with the TimescaleDB extension, and its image's tag has both versions (`pg18.7-ts2.32.3`). Only change
+PostgreSQL's here. The TimescaleDB version must be the same before and after, or the dump doesn't load properly.
+
+Before step 1:
+
+1. Check that there is an [image](https://hub.docker.com/r/timescale/timescaledb-ha/tags) with the new PostgreSQL version and the
+   TimescaleDB version already in use. If there's only one with a newer TimescaleDB, move to that TimescaleDB version on the current
+   PostgreSQL first. There was no image for PostgreSQL 19 on 2026-12-28.
+2. Check that Tracearr's image has the new version's `pg_dump`, or its own backups (**Settings** > **Backup**) stop working. The first
+   number must be at least the new PostgreSQL version:
+
+    ```bash
+    docker compose exec -T tracearr pg_dump --version
+    ```
+
+3. Update the extension inside the database, as a new image doesn't do that by itself. This can't be undone, but is harmless if it's
+   already up to date. The version it prints must be the one in the image's tag:
+
+    ```bash
+    docker compose exec -T tracearr-db sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER EXTENSION timescaledb UPDATE"'
+    docker compose exec -T tracearr-db sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dx timescaledb"'
+    ```
+
+Then follow the [steps](#steps). In step 2, `pg_dump` warns about circular foreign keys on `continuous_agg`, which is harmless. Replace
+step 6 with this, which is [TimescaleDB's method](https://www.tigerdata.com/docs/self-hosted/latest/migration/entire-database). Run the
+commands one at a time, and [roll back](#rolling-back) if one shows an error:
+
+```bash
+docker compose exec -T "$DB" sh -c 'dropdb -U "$POSTGRES_USER" --maintenance-db=postgres --force "$POSTGRES_DB" &&
+  createdb -U "$POSTGRES_USER" --maintenance-db=postgres "$POSTGRES_DB"'
+docker compose exec -T "$DB" sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "CREATE EXTENSION IF NOT EXISTS timescaledb" -c "SELECT timescaledb_pre_restore()"'
+docker compose exec -T "$DB" sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error' < "backup_$DB.dump"
+docker compose exec -T "$DB" sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "SELECT timescaledb_post_restore()" -c "ANALYZE"'
+```
+
+`catalog version mismatch` from the last command means that the TimescaleDB versions differ. Most of the history is then missing in
+Tracearr, even though `pg_restore` showed no error.
+
+Tracearr's history should look the same in step 7. Take a new full backup afterwards.

@@ -27,11 +27,6 @@ for an emergency copy, where cost matters more than speed. Check the prices agai
 - Add an [export script](backups.md#full-backups) for each other app with a backup or export in its API (e.g. Tracearr).
   Diurnal, LANCensus, the *arr apps and Bazarr have one.
 
-### Tracearr database upgrades
-
-Write and test a runbook for a major upgrade of `tracearr-db`. It's TimescaleDB, whose dumps need extra steps, which
-`PG_RESTORE_SCRIPT` in `scripts/backup/lib.sh` already does when restoring a backup. The [usual steps](database-upgrades.md) don't apply.
-
 ## Sign-in
 
 ### Avatars from LLDAP

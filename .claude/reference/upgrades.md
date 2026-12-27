@@ -26,9 +26,11 @@ all of them, with a table of each database's host, user ID, storage and app serv
 steps here. Its dump and restore steps were tested on PostgreSQL 18 to 19, and on PostGIS, in the sandbox (2026-12-27). Add a new `-db`
 service to its table.
 
-`tracearr-db` is the exception: it is TimescaleDB, whose dumps need extra restore steps, and there's no tested runbook
-for it yet. Its image tag pins PostgreSQL and TimescaleDB together (`pg18.7-ts2.32.3`); a TimescaleDB-only bump
-also needs `ALTER EXTENSION timescaledb UPDATE;` (see the comment above its `image:`).
+`tracearr-db` is the exception: it is TimescaleDB, so the runbook has a section of its own for it, with checks to do first and a
+different restore step. It was tested in the sandbox on PostgreSQL 17 to 18 (TimescaleDB 2.32.3, Tracearr 3.3.3, 2026-12-28), as
+TimescaleDB has no PostgreSQL 19 image yet. A dump from another TimescaleDB version seems to restore, then fails in
+`timescaledb_post_restore()`; that applies to `restore.sh` too. Its image tag pins PostgreSQL and TimescaleDB together
+(`pg18.7-ts2.32.3`); a TimescaleDB-only bump also needs `ALTER EXTENSION timescaledb UPDATE;` (see the comment above its `image:`).
 
 Two things that are easy to get wrong:
 

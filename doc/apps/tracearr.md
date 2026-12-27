@@ -64,7 +64,7 @@ never creates people from OIDC. To let someone else in:
 **Settings** > **Backup** > **Create Backup** writes to `storage/tracearr/backup/`. Anyone on the host can read those files, so keep that
 directory on a local disk.
 
-`tracearr-db` is TimescaleDB, so the usual [database upgrade](../database-upgrades.md) steps don't apply to it.
+`tracearr-db` is TimescaleDB, so a [database upgrade](../database-upgrades.md#tracearr) needs extra steps.
 
 ## Locked out
 

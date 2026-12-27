@@ -19,12 +19,12 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   snapshot taken, then everything that was running is started again before the next one. Emby goes last, on its own. One
   that fails is started again and reported at the end; the rest carry on.
 - **Exports:** a container group can also have the app's own export, taken through its API before anything is stopped,
-  by a script at `scripts/backup/exports/<name>.sh` (how to write one is in `scripts/backup/lib.sh`, "Exports"). The file
-  goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh` restores
-  from the dumps and files, not from it. If an export fails, the container group is still backed up without it. That is a
-  warning, listed again at the end of the run, or an error (and the run fails) if no container group in the run got past
-  it, e.g. the only one selected. Today `diurnal` ([Diurnal](apps/diurnal.md#backups)) and `lancensus`
-  ([LANCensus](apps/lancensus.md)) have one.
+  by a script at `scripts/backup/exports/<name>.sh` (how to write one is in `scripts/backup/lib.sh`, "Exports"). The
+  file goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh`
+  restores from the dumps and files, not from it. If an export fails and its container group is the only one in the
+  run, that is an error: nothing is stopped or backed up. With more than one, the container group is still backed up
+  without it, with a warning that is listed again at the end (or an error, if every one of them had its export fail).
+  Today `diurnal` ([Diurnal](apps/diurnal.md#backups)) and `lancensus` ([LANCensus](apps/lancensus.md)) have one.
 - **Changes not deployed yet:** if a running container doesn't match its compose or env files (edited or pulled, but no
   `docker compose up` since), the script lists it and asks whether to carry on, even with `-y`. The backup is of what is
   running, and starts the same containers again: it never deploys a change. Back up before changing the image version.

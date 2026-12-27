@@ -36,9 +36,9 @@ readonly EMBY_GROUP="emby"
 # at exports/<container-group>.sh, which backup.sh runs before it stops anything, as
 #   bash exports/<container-group>.sh <host> <output dir>
 # It writes its files into the output dir (the group's work dir, so they go into its snapshot beside the dumps), logs to
-# stderr, and exits non-zero on failure. It can source this file and call load_config for env/backup.env. After a failure
-# the group is still backed up, without it, and the run lists it at the end: as a warning, or as an error (and the run
-# fails) if every container group in the run had its export fail, e.g. the only one selected. restore.sh doesn't use exports: they
+# stderr, and exits non-zero on failure. It can source this file and call load_config for env/backup.env. If it fails
+# and its group is the only one in the run, that is an error and the group isn't backed up (nothing has been stopped yet).
+# With more groups, it is backed up without the export: a warning, listed at the end, or an error if every one's failed. restore.sh doesn't use exports: they
 # are in the snapshot, under backup_work/<container-group>/, for the app's own import.
 readonly EXPORTS_DIR="${REPO_ROOT}/scripts/backup/exports"
 readonly EXPORT_TIMEOUT=300  # Seconds an export may take

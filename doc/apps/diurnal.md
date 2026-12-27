@@ -34,7 +34,7 @@ Each user has to opt in, as an API key only opens its owner's diary:
 2. Add it to `BACKUP_DIURNAL_API_KEYS` in `env/backup.env` on Main, as `"<name>=<API key>"`.
 
 A key doesn't expire, and can change the diary as well as read it. Logging out everywhere, or removing the user from Authelia's groups,
-doesn't stop it: delete it in **Settings**. If a key is missing or no longer works, that export fails, and the rest is
-still backed up.
+doesn't stop it: delete it in **Settings**. If a key is missing or no longer works, that export fails: a
+full backup carries on without it, but a backup of only `diurnal` stops.
 
 To load an export, use the import in **Settings**. It replaces everything in that account.

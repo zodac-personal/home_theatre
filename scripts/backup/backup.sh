@@ -110,8 +110,15 @@ backup_group() {
   mkdir -p "${work}"
   chmod 700 "${root}/${WORK_DIR_NAME}"
 
-  # The app's own export, while it's still running
-  run_export "${host}" "${group}" "${work}"
+  # The app's own export, while it's still running. Nothing has been stopped yet, so giving up here leaves everything as it
+  # was: starting the containers that were running only matters if one went down during the export.
+  if ! run_export "${host}" "${group}" "${work}"; then
+    if [[ ${#running[@]} -gt 0 ]]; then
+      log "Making sure these are still running: ${running[*]}"
+      start_again "${host}" "${running[@]}" || error "Couldn't start them: check by hand"
+    fi
+    die "$(host_name "${host}")/${group} was not backed up, as its export failed"
+  fi
 
   # Stop the apps first, keeping their databases up for the dumps
   local apps=() service
@@ -186,17 +193,19 @@ backup_group() {
   success "$(host_name "${host}")/${group} backed up in $(elapsed "${start}")"
 }
 
-# 'run_export <host> <group> <work dir>': the group's export script (EXPORTS_DIR in lib.sh), if it has one. A failure
-# doesn't stop the backup, and is kept in RUN_DIR for the end of the run. It's a warning, or an error if this is the only
-# container group in the run.
+# 'run_export <host> <group> <work dir>': the group's export script (EXPORTS_DIR in lib.sh), if it has one. If this
+# is the only container group in the run, a failure is an error, returned so that it isn't backed up. Otherwise it's a
+# warning, kept in RUN_DIR for the end of the run, and the backup goes on without the export.
 run_export() {
   local host="$1" group="$2" work="$3" script="${EXPORTS_DIR}/$2.sh"
   [[ -f "${script}" ]] || return 0
   log "Exporting through the app's API (scripts/backup/exports/${group}.sh)"
   if ! timeout "${EXPORT_TIMEOUT}" bash "${script}" "${host}" "${work}"; then
-    local report=warn
-    if [[ "${TARGETS}" -eq 1 ]]; then report=error; fi
-    "${report}" "The export of $(host_name "${host}")/${group} failed: backing it up without it (its dumps and files still are)"
+    if [[ "${TARGETS}" -eq 1 ]]; then
+      error "The export of $(host_name "${host}")/${group} failed"
+      return 1
+    fi
+    warn "The export of $(host_name "${host}")/${group} failed: backing it up without it (its dumps and files still are)"
     echo "$(host_name "${host}")/${group}" >>"${RUN_DIR}/exports_failed"
   fi
 }
@@ -441,7 +450,9 @@ for host in "${HOSTS[@]}"; do
     esac
     if [[ "${LAST_RC}" -eq 130 ]]; then die "Cancelled during $(host_name "${host}")/${group}"; fi
     if [[ "${LAST_RC}" -ne 0 ]]; then
-      error "$(host_name "${host}")/${group} failed (exit code ${LAST_RC}); carrying on with the rest"
+      suffix=""
+      if [[ "${TARGETS}" -gt 1 ]]; then suffix="; carrying on with the rest"; fi
+      error "$(host_name "${host}")/${group} failed (exit code ${LAST_RC})${suffix}"
       FAILED+=("${host}/${group}")
     fi
   done
@@ -492,6 +503,7 @@ if [[ -s "${RUN_DIR}/exports_failed" ]]; then
   sed 's/^/  /' "${RUN_DIR}/exports_failed" >&2
 fi
 if [[ ${#FAILED[@]} -gt 0 ]]; then
+  if [[ ${#FAILED[@]} -eq "${TARGETS}" ]]; then die "Failed: ${FAILED[*]} (see the errors above)"; fi
   die "Failed: ${FAILED[*]} (the rest were backed up)"
 fi
 if [[ -s "${RUN_DIR}/exports_failed" && "$(wc -l <"${RUN_DIR}/exports_failed")" -eq "${TARGETS}" ]]; then

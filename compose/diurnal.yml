@@ -11,7 +11,7 @@ networks:
 services:
 
   diurnal:
-    image: zodac/diurnal:2.0.3  # https://github.com/zodac/diurnal/releases
+    image: zodac/diurnal:2.1.0  # https://github.com/zodac/diurnal/releases
     container_name: diurnal
     hostname: diurnal
     cap_drop:

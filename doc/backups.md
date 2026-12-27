@@ -23,8 +23,8 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh` restores
   from the dumps and files, not from it. If an export fails, the container group is still backed up without it. That is a
   warning, listed again at the end of the run, or an error (and the run fails) if no container group in the run got past
-  it, e.g. the only one selected. Today only `lancensus` has one
-  ([LANCensus](apps/lancensus.md)).
+  it, e.g. the only one selected. Today `diurnal` ([Diurnal](apps/diurnal.md#backups)) and `lancensus`
+  ([LANCensus](apps/lancensus.md)) have one.
 - **Changes not deployed yet:** if a running container doesn't match its compose or env files (edited or pulled, but no
   `docker compose up` since), the script lists it and asks whether to carry on, even with `-y`. The backup is of what is
   running, and starts the same containers again: it never deploys a change. Back up before changing the image version.
@@ -103,7 +103,7 @@ A full backup covers all of these apps too. Use an export to move an app's data 
 |--------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also taken every week                           |
 | [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/` |
-| [Diurnal](apps/diurnal.md)                             | **Settings**, for one user at a time                                                      |
+| [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                      |
 | [Emby](apps/emby.md#backups)                           | The Backup & Restore plugin, every night                                                  |
 | [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**                                        |
 | [LANCensus](apps/lancensus.md)                         | **Settings** > **Backup**. Also taken by each full backup                                 |

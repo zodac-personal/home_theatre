@@ -5,15 +5,15 @@
 Manages the torrent indexers in one place, and passes them on to Lidarr, Radarr, Readarr and Sonarr. FlareSolverr, in the same
 compose file, gets it past Cloudflare's browser checks.
 
-| Item             | Details                                                                                                                 |
-|------------------|-------------------------------------------------------------------------------------------------------------------------|
-| **Host**         | Main                                                                                                                    |
-| **Address**      | `prowlarr.<domain>`, LAN port `4016`                                                                                    |
-| **Compose file** | [`compose/prowlarr.yml`](../../compose/prowlarr.yml)                                                                    |
-| **Sign-in**      | Forward-auth, 2FA (`servarr_admins`); `/api` also takes the `nzb360` account                                            |
-| **Data**         | `storage/prowlarr/`, `storage/flaresolverr/`                                                                            |
-| **Backup**       | [Full backup](../backups.md#full-backups); **System** > **Backup** > **Backup Now** (also weekly)                       |
-| **Upstream**     | [Prowlarr/Prowlarr](https://github.com/Prowlarr/Prowlarr), [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) |
+| Item             | Details                                                                                                                                        |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Host**         | Main                                                                                                                                           |
+| **Address**      | `prowlarr.<domain>`, LAN port `4016`                                                                                                           |
+| **Compose file** | [`compose/prowlarr.yml`](../../compose/prowlarr.yml)                                                                                           |
+| **Sign-in**      | Forward-auth, 2FA (`servarr_admins`); `/api` also takes the `nzb360` account                                                                   |
+| **Data**         | `storage/prowlarr/`, `storage/flaresolverr/`                                                                                                   |
+| **Backup**       | [Full backup](../backups.md#full-backups), with an [export](../backups.md#arr-exports); **System** > **Backup** > **Backup Now** (also weekly) |
+| **Upstream**     | [Prowlarr/Prowlarr](https://github.com/Prowlarr/Prowlarr), [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr)                        |
 
 Its settings and history are in SQLite databases in its `/config` directory. The database clean-up and the
 app's own backups write a temporary copy there too (`SQLITE_TMPDIR`, `TMPDIR`), as it doesn't fit in the container's `/tmp` or `/run`.

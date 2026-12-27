@@ -24,8 +24,8 @@ for an emergency copy, where cost matters more than speed. Check the prices agai
 
 ### More app exports
 
-- Add an [export script](backups.md#full-backups) for each other app with a backup or export in its API (e.g. the *arr apps'
-  **Backup Now**). Diurnal and LANCensus have one.
+- Add an [export script](backups.md#full-backups) for each other app with a backup or export in its API (e.g. Tracearr).
+  Diurnal, LANCensus, the *arr apps and Bazarr have one.
 
 ### Tracearr database upgrades
 

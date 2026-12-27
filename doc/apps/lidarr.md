@@ -4,15 +4,15 @@
 
 Finds, downloads and organises music, for [Navidrome](navidrome.md) to play.
 
-| Item             | Details                                                                                           |
-|------------------|---------------------------------------------------------------------------------------------------|
-| **Host**         | Main                                                                                              |
-| **Address**      | `lidarr.<domain>`, LAN port `4002`                                                                |
-| **Compose file** | [`compose/servarr.yml`](../../compose/servarr.yml)                                                |
-| **Sign-in**      | Forward-auth, 2FA (`servarr_admins`); `/api` also takes the `nzb360` account                      |
-| **Data**         | `storage/lidarr/`; music on the NAS                                                               |
-| **Backup**       | [Full backup](../backups.md#full-backups); **System** > **Backup** > **Backup Now** (also weekly) |
-| **Upstream**     | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr)                                                 |
+| Item             | Details                                                                                                                                        |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Host**         | Main                                                                                                                                           |
+| **Address**      | `lidarr.<domain>`, LAN port `4002`                                                                                                             |
+| **Compose file** | [`compose/servarr.yml`](../../compose/servarr.yml)                                                                                             |
+| **Sign-in**      | Forward-auth, 2FA (`servarr_admins`); `/api` also takes the `nzb360` account                                                                   |
+| **Data**         | `storage/lidarr/`; music on the NAS                                                                                                            |
+| **Backup**       | [Full backup](../backups.md#full-backups), with an [export](../backups.md#arr-exports); **System** > **Backup** > **Backup Now** (also weekly) |
+| **Upstream**     | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr)                                                                                              |
 
 Its settings and history are in SQLite databases in its `/config` directory. The database clean-up and the
 app's own backups write a temporary copy there too (`SQLITE_TMPDIR`, `TMPDIR`), as it doesn't fit in the container's `/tmp` or `/run`.

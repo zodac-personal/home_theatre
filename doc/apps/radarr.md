@@ -4,15 +4,15 @@
 
 Finds, downloads and organises films, for [Emby](emby.md) to play. [Recyclarr](recyclarr.md) manages its quality settings.
 
-| Item             | Details                                                                                           |
-|------------------|---------------------------------------------------------------------------------------------------|
-| **Host**         | Main                                                                                              |
-| **Address**      | `radarr.<domain>`, LAN port `4000`                                                                |
-| **Compose file** | [`compose/servarr.yml`](../../compose/servarr.yml)                                                |
-| **Sign-in**      | OIDC, 2FA, one user only (`servarr_admins`); the API needs the API key                            |
-| **Data**         | `storage/radarr/`; media on the NAS                                                               |
-| **Backup**       | [Full backup](../backups.md#full-backups); **System** > **Backup** > **Backup Now** (also weekly) |
-| **Upstream**     | [Radarr/Radarr](https://github.com/Radarr/Radarr)                                                 |
+| Item             | Details                                                                                                                                        |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Host**         | Main                                                                                                                                           |
+| **Address**      | `radarr.<domain>`, LAN port `4000`                                                                                                             |
+| **Compose file** | [`compose/servarr.yml`](../../compose/servarr.yml)                                                                                             |
+| **Sign-in**      | OIDC, 2FA, one user only (`servarr_admins`); the API needs the API key                                                                         |
+| **Data**         | `storage/radarr/`; media on the NAS                                                                                                            |
+| **Backup**       | [Full backup](../backups.md#full-backups), with an [export](../backups.md#arr-exports); **System** > **Backup** > **Backup Now** (also weekly) |
+| **Upstream**     | [Radarr/Radarr](https://github.com/Radarr/Radarr)                                                                                              |
 
 Its settings and history are in SQLite databases in its `/config` directory. The database clean-up and the
 app's own backups write a temporary copy there too (`SQLITE_TMPDIR`, `TMPDIR`), as it doesn't fit in the container's `/tmp` or `/run`.

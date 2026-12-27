@@ -24,7 +24,8 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   restores from the dumps and files, not from it. If an export fails and its container group is the only one in the
   run, that is an error: nothing is stopped or backed up. With more than one, the container group is still backed up
   without it, with a warning that is listed again at the end (or an error, if every one of them had its export fail).
-  Today `diurnal` ([Diurnal](apps/diurnal.md#backups)) and `lancensus` ([LANCensus](apps/lancensus.md)) have one.
+  Today `diurnal` ([Diurnal](apps/diurnal.md#backups)), `lancensus` ([LANCensus](apps/lancensus.md)), and `servarr`,
+  `prowlarr` and `bazarr` ([*arr exports](#arr-exports)) have one.
 - **Changes not deployed yet:** if a running container doesn't match its compose or env files (edited or pulled, but no
   `docker compose up` since), the script lists it and asks whether to carry on, even with `-y`. The backup is of what is
   running, and starts the same containers again: it never deploys a change. Back up before changing the image version.
@@ -99,23 +100,35 @@ through it): a restore of the `emby` container group puts back the whole of Emby
 
 A full backup covers all of these apps too. Use an export to move an app's data elsewhere, or for a quick copy before a change.
 
-| App                                                    | How                                                                                       |
-|--------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also taken every week                           |
-| [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/` |
-| [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                      |
-| [Emby](apps/emby.md#backups)                           | The Backup & Restore plugin, every night                                                  |
-| [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**                                        |
-| [LANCensus](apps/lancensus.md)                         | **Settings** > **Backup**. Also taken by each full backup                                 |
-| [Speedtest Watcher](apps/speedtest-watcher.md#backups) | **Settings** > **Storage**, without the OIDC settings                                     |
-| [Tandoor](apps/tandoor.md#backups)                     | **Export** > **All recipes**                                                              |
-| [Tracearr](apps/tracearr.md#backups)                   | **Settings** > **Backup** > **Create Backup**. Also weekly                                |
+| App                                                    | How                                                                                            |
+|--------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also weekly, and by [each full backup](#arr-exports) |
+| [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/`      |
+| [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                           |
+| [Emby](apps/emby.md#backups)                           | The Backup & Restore plugin, every night                                                       |
+| [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**                                             |
+| [LANCensus](apps/lancensus.md)                         | **Settings** > **Backup**. Also taken by each full backup                                      |
+| [Speedtest Watcher](apps/speedtest-watcher.md#backups) | **Settings** > **Storage**, without the OIDC settings                                          |
+| [Tandoor](apps/tandoor.md#backups)                     | **Export** > **All recipes**                                                                   |
+| [Tracearr](apps/tracearr.md#backups)                   | **Settings** > **Backup** > **Create Backup**. Also weekly                                     |
 
 If an export stays inside the container, copy it out from the host:
 
 ```bash
 docker cp <container>:/path/to/backup.zip .
 ```
+
+### *arr exports
+
+Each full backup asks Radarr, Sonarr, Lidarr, Readarr, Prowlarr and Bazarr for a backup of their own, as **Backup Now** does. The
+zips go into the snapshot under the app's own file name, e.g. `backup_work/servarr/radarr_backup_v<version>_<time>.zip`, and are then
+deleted from the app, which never cleans up manual backups. Each holds the app's database and its config file, API key
+included.
+
+- **Loading one:** **System** > **Backup** > **Restore**, also on a new instance. Keep the file's name: Bazarr refuses any other.
+- **Setup:** none. The scripts read each app's API key from its config file in `storage/`.
+- **An app that is stopped** makes its container group's export fail. For `servarr`, the other apps' zips are still taken, but a backup
+  of only that container group then stops.
 
 ## What isn't covered
 

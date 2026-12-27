@@ -39,7 +39,8 @@ readonly EMBY_GROUP="emby"
 # stderr, and exits non-zero on failure. It can source this file and call load_config for env/backup.env. If it fails
 # and its group is the only one in the run, that is an error and the group isn't backed up (nothing has been stopped yet).
 # With more groups, it is backed up without the export: a warning, listed at the end, or an error if every one's failed. restore.sh doesn't use exports: they
-# are in the snapshot, under backup_work/<container-group>/, for the app's own import.
+# are in the snapshot, under backup_work/<container-group>/, for the app's own import. Code that several share is in
+# exports/lib/.
 readonly EXPORTS_DIR="${REPO_ROOT}/scripts/backup/exports"
 readonly EXPORT_TIMEOUT=300  # Seconds an export may take
 

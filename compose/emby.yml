@@ -372,6 +372,8 @@ services:
           memory: "1024M"
           pids: 128
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # No snapshots: it only holds Celery's queue and transient state, which Dispatcharr clears at startup anyway, and a
       # snapshot's fork can double memory use mid-import. Sized for a 200MB+ M3U import, which got 256M OOM-killed
       VALKEY_EXTRA_FLAGS: "--save '' --appendonly no --loglevel warning --timeout 300"

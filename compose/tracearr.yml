@@ -109,6 +109,8 @@ services:
           memory: "256M"
           pids: 128
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       VALKEY_EXTRA_FLAGS: "--appendonly yes --loglevel warning"  # Append-only, as upstream, so queued jobs survive a restart
     healthcheck:
       interval: 30s

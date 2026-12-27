@@ -19,6 +19,8 @@ services:
     cap_drop:
       - ALL
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # Application configuration
       APPRISE_ADMIN: "y"
       APPRISE_STATEFUL_MODE: "simple"

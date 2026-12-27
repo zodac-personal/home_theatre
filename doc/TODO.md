@@ -54,6 +54,9 @@ each person from [Tracearr's page](apps/tracearr.md#users).
 
 ## Apps
 
+- **AutoKuma:** upgrade once a release has [PR #198](https://github.com/BigBoot/AutoKuma/pull/198) (the maintainer was asked to look
+  at it on 2026-12-27). Until then, both AutoKumas log `Updating notification` on every sync. 2.0.0 takes the `applyExisting` key that
+  Uptime Kuma adds to a notification for a change, and saves the same settings again. It's harmless.
 - **Readarr:** replace it or rework it, as it's retired upstream. Its qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1
   sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
 - **Reitti:** send its notifications through Apprise.

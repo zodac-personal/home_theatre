@@ -27,6 +27,8 @@ services:
           memory: "4096M"
           pids: 1024
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # Database config
       SONAR_JDBC_URL: "jdbc:postgresql://sonarqube-db:${SONARQUBE_DB_PORT:?[sonarqube-db] Database port missing}/${SONARQUBE_DB_NAME:?[sonarqube] Database name missing}"
       SONAR_JDBC_USERNAME: "${SONARQUBE_DB_USER:?[sonarqube] Database user missing}"

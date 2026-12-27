@@ -20,6 +20,8 @@ services:
           memory: "256M"
           pids: 256
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # Variables used for Go template substitution in the dynamic config files
       DOMAIN_NAME: "${DOMAIN_NAME:?[traefik-oracle] Domain name missing}"
       UPTIME_KUMA_PORT: "${UPTIME_KUMA_PORT:?[traefik-oracle] Uptime Kuma port missing}"

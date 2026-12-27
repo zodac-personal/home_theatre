@@ -30,6 +30,8 @@ services:
           memory: "4G"
           pids: 512
     environment:
+      # No TZ on purpose: some database columns have no timezone and are read in the container's, so changing it from UTC would
+      # shift the dates already stored. Each user's timezone is a setting in the app
       # Application config
       ADVERTISE_URI: "https://map.${DOMAIN_NAME}"  # Full public URL: the base of the links in notifications
       # Authentication config
@@ -115,6 +117,8 @@ services:
           memory: "256M"
           pids: 128
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
     healthcheck:
       interval: 30s
@@ -200,6 +204,9 @@ services:
           cpus: "0.25"
           memory: "256M"
           pids: 1024
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
     logging:
       driver: json-file
       options:

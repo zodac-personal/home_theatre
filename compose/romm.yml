@@ -381,6 +381,8 @@ services:
           memory: "256M"
           pids: 128
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
     healthcheck:
       interval: 30s

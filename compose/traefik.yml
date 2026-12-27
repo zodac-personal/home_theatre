@@ -53,6 +53,8 @@ services:
           memory: "1024M"
           pids: 256
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # Variables used for Go template substitution in the config files
       DOMAIN_NAME: "${DOMAIN_NAME}"
       STATUS_URL: "${STATUS_URL}"
@@ -176,6 +178,8 @@ services:
         } > /tmp/valkey.conf
         exec docker-entrypoint.sh /tmp/valkey.conf
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       VALKEY_EXTRA_FLAGS: "--save 60 1 --loglevel warning"
     healthcheck:
       interval: 30s
@@ -255,6 +259,8 @@ services:
           memory: "64M"
           pids: 64  # HAProxy starts one thread per CPU
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
       # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
       CONTAINERS: "1"  # Docker provider: container list, inspect

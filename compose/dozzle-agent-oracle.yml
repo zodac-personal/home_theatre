@@ -87,6 +87,8 @@ services:
           memory: "64M"
           pids: 64  # HAProxy starts one thread per CPU
     environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
       # Only these sections of the API, plus the image's defaults (EVENTS, PING, VERSION). Everything but GET is refused
       # (POST is off), apart from any ALLOW_START/STOP/RESTARTS below
       CONTAINERS: "1"      # Container list, inspect, per-container CPU/memory stats

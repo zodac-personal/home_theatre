@@ -21,8 +21,13 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Exports:** a container group can also have the app's own export, taken through its API before anything is stopped,
   by a script at `scripts/backup/exports/<name>.sh` (how to write one is in `scripts/backup/lib.sh`, "Exports"). The file
   goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh` restores
-  from the dumps and files, not from it. A failed export is only a warning, listed again at the end of the run; the
-  container group is still backed up. Today only `lancensus` has one ([LANCensus](apps/lancensus.md)).
+  from the dumps and files, not from it. If an export fails, the container group is still backed up without it. That is a
+  warning, listed again at the end of the run, or an error (and the run fails) if no container group in the run got past
+  it, e.g. the only one selected. Today only `lancensus` has one
+  ([LANCensus](apps/lancensus.md)).
+- **Changes not deployed yet:** if a running container doesn't match its compose or env files (edited or pulled, but no
+  `docker compose up` since), the script lists it and asks whether to carry on, even with `-y`. The backup is of what is
+  running, and starts the same containers again: it never deploys a change. Back up before changing the image version.
 - **Not backed up:** the raw PostgreSQL directories (the dumps restore on any version), Valkey caches, logs, caches,
   `tmp`/`temp` folders, and Emby's live TV artwork, sync and dated database snapshots. These directories are kept,
   empty, so a restore recreates them with their owner.
@@ -56,7 +61,7 @@ Both scripts run themselves with `sudo` (root is needed to read every container'
 Closing the terminal doesn't stop a run: it carries on to the end, and the log has the rest.
 
 ```bash
-scripts/backup/backup.sh                          # Everything (asks first; -y doesn't)
+scripts/backup/backup.sh                          # Everything (asks first; -y mostly doesn't)
 scripts/backup/backup.sh --container-group romm   # One container group, e.g. before upgrading it
 scripts/backup/backup.sh --host ser               # One host
 ```

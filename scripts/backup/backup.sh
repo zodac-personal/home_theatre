@@ -22,7 +22,7 @@ usage() {
   cat >&2 <<EOF
 Usage: $(basename "$0") [options]
 
-  -y, --yes            Don't ask before starting
+  -y, --yes            Don't ask before starting (still asks if a compose or env file has changes not deployed yet)
   -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
   --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
   --container-group <name>
@@ -75,7 +75,7 @@ group_cleanup() {
   if [[ -n "${CURRENT_WORK}" ]]; then rm -rf "${CURRENT_WORK:?}"; fi
   [[ ${#STOPPED[@]} -gt 0 ]] || return 0
   warn "Starting the services stopped for this backup again: ${STOPPED[*]}"
-  host_compose "${CURRENT_HOST}" up -d --no-recreate "${STOPPED[@]}" || error "Couldn't start them: check by hand"
+  start_again "${CURRENT_HOST}" "${STOPPED[@]}" || error "Couldn't start them: check by hand"
 }
 
 # Only in a subshell (run_isolated): its EXIT trap starts anything it stopped if it fails.
@@ -179,20 +179,24 @@ backup_group() {
     log "Starting ${STOPPED[*]}"
     local started=("${STOPPED[@]}")
     STOPPED=()
-    host_compose "${host}" up -d --no-recreate --wait --wait-timeout 600 "${started[@]}" ||
+    start_again "${host}" "${started[@]}" || { error "Backed up, but couldn't start again: ${started[*]}"; exit 2; }
+    host_compose "${host}" start --wait --wait-timeout 600 "${started[@]}" ||
       { error "Backed up, but not healthy again within 10 minutes: ${started[*]}"; exit 2; }
   fi
   success "$(host_name "${host}")/${group} backed up in $(elapsed "${start}")"
 }
 
-# 'run_export <host> <group> <work dir>': the group's export script (EXPORTS_DIR in lib.sh), if it has one. A failure is
-# a warning, kept in RUN_DIR for the end of the run.
+# 'run_export <host> <group> <work dir>': the group's export script (EXPORTS_DIR in lib.sh), if it has one. A failure
+# doesn't stop the backup, and is kept in RUN_DIR for the end of the run. It's a warning, or an error if this is the only
+# container group in the run.
 run_export() {
   local host="$1" group="$2" work="$3" script="${EXPORTS_DIR}/$2.sh"
   [[ -f "${script}" ]] || return 0
   log "Exporting through the app's API (scripts/backup/exports/${group}.sh)"
   if ! timeout "${EXPORT_TIMEOUT}" bash "${script}" "${host}" "${work}"; then
-    warn "The export of $(host_name "${host}")/${group} failed: backing it up without it (its dumps and files still are)"
+    local report=warn
+    if [[ "${TARGETS}" -eq 1 ]]; then report=error; fi
+    "${report}" "The export of $(host_name "${host}")/${group} failed: backing it up without it (its dumps and files still are)"
     echo "$(host_name "${host}")/${group}" >>"${RUN_DIR}/exports_failed"
   fi
 }
@@ -343,6 +347,26 @@ for host in "${HOSTS[@]}"; do
   done
 done
 echo "Repository: ${RESTIC_REPOSITORY}" >&2
+TARGETS=0  # Container groups in this run, across the hosts
+for host in "${HOSTS[@]}"; do
+  read -ra list <<<"${HOST_GROUPS[${host}]}"
+  TARGETS=$((TARGETS + ${#list[@]}))
+done
+
+# Changes to the compose or env files that aren't deployed yet, for what is about to be backed up
+UNDEPLOYED=()
+for host in "${HOSTS[@]}"; do
+  services=()
+  for group in ${HOST_GROUPS[${host}]}; do
+    [[ "${group}" != "${CONFIG_GROUP}" && "${group}" != "${EXTRAS_GROUP}" ]] || continue
+    mapfile -t -O "${#services[@]}" services < <(plan_services "${RUN_DIR}/${host}.json" "${group}")
+  done
+  [[ ${#services[@]} -gt 0 ]] || continue
+  changes="$(undeployed_changes "${host}" "${services[@]}")" || die "Couldn't compare $(host_name "${host}")'s containers with its compose files"
+  while read -r line; do
+    [[ -z "${line}" ]] || UNDEPLOYED+=("$(host_name "${host}")/${line}")
+  done <<<"${changes}"
+done
 
 # What the scripts know by name that a compose file no longer has (see check_drift): flagged, never a reason to stop.
 # Only in a run of whole hosts (a full run, or --host): a --container-group run backs up only what it names, so
@@ -378,11 +402,19 @@ else
   echo "Uptime Kuma: no maintenance window (BACKUP_KUMA_CLI is empty in env/backup.env)" >&2
 fi
 
+if [[ ${#UNDEPLOYED[@]} -gt 0 ]]; then
+  step "Changes not deployed yet"
+  printf '  %s\n' "${UNDEPLOYED[@]}" >&2
+  warn "These containers don't match the compose files. The backup is of what is running now, and starts the same containers" \
+    "again afterwards: it doesn't deploy the changes. Rolling back later also means undoing them in the compose files."
+fi
+
 if [[ "${DRY_RUN}" == true ]]; then
   success "Dry run: nothing was changed"
   exit 0
 fi
 
+if [[ ${#UNDEPLOYED[@]} -gt 0 ]]; then confirm_always "Back up anyway, with changes not deployed yet?"; fi
 confirm "Back up the container groups above? Each is stopped only while it is copied."
 START="$(date +%s)"
 
@@ -461,6 +493,9 @@ if [[ -s "${RUN_DIR}/exports_failed" ]]; then
 fi
 if [[ ${#FAILED[@]} -gt 0 ]]; then
   die "Failed: ${FAILED[*]} (the rest were backed up)"
+fi
+if [[ -s "${RUN_DIR}/exports_failed" && "$(wc -l <"${RUN_DIR}/exports_failed")" -eq "${TARGETS}" ]]; then
+  die "Every export in this run failed. The snapshots were still saved, with the dumps and files, and can be restored"
 fi
 success "Every container group was backed up"
 cleanup_after_backup "${HOSTS[@]}"

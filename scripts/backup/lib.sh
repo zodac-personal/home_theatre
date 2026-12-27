@@ -36,8 +36,9 @@ readonly EMBY_GROUP="emby"
 # at exports/<container-group>.sh, which backup.sh runs before it stops anything, as
 #   bash exports/<container-group>.sh <host> <output dir>
 # It writes its files into the output dir (the group's work dir, so they go into its snapshot beside the dumps), logs to
-# stderr, and exits non-zero on failure. It can source this file and call load_config for env/backup.env. A failure is only
-# a warning: the group is backed up without it, and the run lists it at the end. restore.sh doesn't use exports: they
+# stderr, and exits non-zero on failure. It can source this file and call load_config for env/backup.env. After a failure
+# the group is still backed up, without it, and the run lists it at the end: as a warning, or as an error (and the run
+# fails) if every container group in the run had its export fail, e.g. the only one selected. restore.sh doesn't use exports: they
 # are in the snapshot, under backup_work/<container-group>/, for the app's own import.
 readonly EXPORTS_DIR="${REPO_ROOT}/scripts/backup/exports"
 readonly EXPORT_TIMEOUT=300  # Seconds an export may take
@@ -116,6 +117,15 @@ confirm() {
   local response
   read -r -p "$1 [Y/n] " response
   response="${response:-y}"
+  [[ "${response,,}" == y || "${response,,}" == yes ]] || die "Cancelled"
+}
+
+# 'confirm_always <question>': for what -y mustn't skip. Only a typed 'y' carries on (the default is no), and without a
+# terminal to ask on, it stops.
+confirm_always() {
+  local response=""
+  [[ -t 0 ]] || die "Stopped: this needs an answer at a terminal, and -y doesn't skip it"
+  read -r -p "$1 [y/N] " response || true
   [[ "${response,,}" == y || "${response,,}" == yes ]] || die "Cancelled"
 }
 
@@ -280,6 +290,7 @@ preflight_main() {
     command -v "${tool}" >/dev/null || die "'${tool}' is not installed on this host"
   done
   docker compose version >/dev/null || die "'docker compose' is not available"
+  docker compose start --help | grep -e --wait >/dev/null || die "'docker compose' is too old here ('start' has no --wait)"
   restic cat config >/dev/null || die "Can't open the restic repository (is the NAS mounted? has 'restic init' been run?)"
   mkdir -p "${BACKUP_STAGING_DIR}"
   chmod 700 "${BACKUP_STAGING_DIR}"
@@ -392,6 +403,8 @@ preflight_remote() {
   host_run "${host}" test -f "$(host_compose_file "${host}")" ||
     die "Can't reach ${host}'s checkout over SSH (BACKUP_${host^^}_SSH / BACKUP_${host^^}_REPO)"
   host_run "${host}" docker compose version >/dev/null || die "'docker compose' doesn't work on ${host} for the SSH user"
+  host_run "${host}" docker compose start --help | grep -e --wait >/dev/null ||
+    die "'docker compose' is too old on ${host} ('start' has no --wait)"
   host_run "${host}" sudo -n rsync --version >/dev/null ||
     die "'sudo rsync' needs a password on ${host}: allow it with NOPASSWD in sudoers (see env/backup.env.template)"
 }
@@ -566,6 +579,35 @@ check_exports() {
 
 # 'running_services <host>': services currently running on the host.
 running_services() { host_compose "$1" ps --services --status running; }
+
+# 'start_again <host> <service>...': starts containers the backup stopped, exactly as they were. Not with 'up', which first
+# pulls the image the compose file has now, even with --no-recreate: if that pull fails, everything stays down. 'up' is
+# only the fallback, for when 'start' refuses (e.g. the compose file has a new dependency with no container yet).
+start_again() {
+  local host="$1"
+  shift
+  host_compose "${host}" start "$@" || host_compose "${host}" up -d --no-recreate "$@"
+}
+
+# 'undeployed_changes <host> <service>...': a line for each of these services that is running with something other than
+# what the compose and env files say now (edited or pulled, but not deployed). Compares the hash Compose labels each
+# container with to the one it works out from the files, which is how 'up' decides what to recreate.
+undeployed_changes() {
+  local host="$1" config hashes containers
+  shift
+  config="$(host_compose "${host}" config --format json)" || return 1
+  hashes="$(host_compose "${host}" config --hash '*')" || return 1
+  containers="$(host_compose "${host}" ps --format json)" || return 1
+  # The config goes in as a file: it's too long for an argument, and holds secrets, which 'ps' would show
+  jq -rs --slurpfile config <(printf '%s' "${config}") --arg hashes "${hashes}" --args '
+    ($hashes | split("\n") | map(select(length > 0) | split(" ") | {key: .[0], value: .[1]}) | from_entries) as $want
+    | flatten | sort_by(.Service)[] | select(.Service | IN($ARGS.positional[]))
+    | ((.Labels | capture("com\\.docker\\.compose\\.config-hash=(?<h>[0-9a-f]+)").h) // "") as $have
+    | select($want[.Service] != null and $have != $want[.Service])
+    | ($config[0].services[.Service].image // .Image) as $image
+    | if $image != .Image then "\(.Service): running \(.Image), but the compose file has \($image)"
+      else "\(.Service): its settings in the compose or env files have changed" end' "$@" <<<"${containers}"
+}
 
 # --- restic ------------------------------------------------------------------------------------------------------
 

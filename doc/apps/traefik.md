@@ -17,12 +17,12 @@ app. SER's instance serves the apps on Main and SER; Oracle has its own, for the
 
 ## How it works
 
-| Container          | Host   | Role                                                                                |
-|--------------------|--------|-------------------------------------------------------------------------------------|
-| `traefik`          | SER    | The proxy for every app on Main and SER                                             |
-| `traefik-provider` | SER    | A Valkey instance that holds the routes of Main's apps                              |
+| Container          | Host   | Role                                                                                 |
+|--------------------|--------|--------------------------------------------------------------------------------------|
+| `traefik`          | SER    | The proxy for every app on Main and SER                                              |
+| `traefik-provider` | SER    | A Valkey instance that holds the routes of Main's apps                               |
 | `traefik-kop`      | Main   | Reads the labels of Main's containers, and writes their routes to `traefik-provider` |
-| `traefik-oracle`   | Oracle | A separate proxy for [Uptime Kuma](uptime-kuma.md), with its routes in files        |
+| `traefik-oracle`   | Oracle | A separate proxy for [Uptime Kuma](uptime-kuma.md), with its routes in files         |
 
 When an app is down, or a hostname doesn't exist, Traefik redirects to the status page.
 

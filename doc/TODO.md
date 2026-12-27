@@ -59,7 +59,6 @@ each person from [Tracearr's page](apps/tracearr.md#users).
   Uptime Kuma adds to a notification for a change, and saves the same settings again. It's harmless.
 - **Readarr:** replace it or rework it, as it's retired upstream. Its qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1
   sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
-- **Reitti:** send its notifications through Apprise.
 - **SonarQube:** move its database to PostgreSQL 19 once SonarQube supports it.
 
 ## Maintenance

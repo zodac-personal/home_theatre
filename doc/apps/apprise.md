@@ -39,6 +39,7 @@ works. After changing a key, send a test and check that it arrives in Discord.
 | [Uptime Kuma](uptime-kuma.md)             | `uptime-kuma_<random>` | `UPTIME_KUMA_APPRISE_URL` in `env/autokuma.env`                                                               | `format=markdown&fields=no`     |
 | [Speedtest Watcher](speedtest-watcher.md) | `speedtest_<random>`   | Its **Settings** > **Integrations** > **Apprise**                                                             | `format=markdown&fields=no`     |
 | [LANCensus](lancensus.md)                 | `lancensus_<random>`   | Its **Settings** > **Notifications** (`LANCENSUS_APPRISE_URL` in `env/lancensus.env` only for a new database) | `format=markdown`               |
+| [Reitti](reitti.md)                       | `reitti_<random>`      | Its **Settings** > **Notifications** > **Apprise**, for each user                                             | `format=markdown`               |
 
 Alerts about SER itself, Apprise included, skip Apprise and go straight to Discord (`UPTIME_KUMA_NOTIFICATION_CHANNEL` in
 `env/autokuma-ser.env`).

@@ -19,6 +19,18 @@ Location history on a map, in place of Google Maps Timeline. Phones send their l
 Reitti's own password login is off (`DISABLE_LOCAL_LOGIN`), so its login page only shows the Authelia button. API tokens, which
 OwnTracks uses, still work.
 
+## Notifications
+
+Sent to Discord through [Apprise](apprise.md), mainly to catch a phone that stops sending its location, as Uptime Kuma can't see
+that. They're set for each user, under **Settings** > **Notifications**, and each card there has its own **Save**:
+
+- **Notification Channels** > **Apprise**: enabled, with base URL `https://apprise.<domain>` and the key `reitti_<random>`
+  ([how to make one](apprise.md#configurations)). Use **Send test notification**, and check that it arrives in Discord.
+- **Notification Types**: only **Device inactivity** and **Failed jobs** are on. Inactivity is set for each device, at `168` hours
+  (7 days). Turn on **Notify** for a new phone, and leave it off for retired devices, which would alert straight away.
+
+It alerts once when a device goes quiet, and not when it's back.
+
 ## Behaviour to know about
 
 - The database is PostGIS, not plain PostgreSQL, and its directory is `storage/reitti-db/data/`. See

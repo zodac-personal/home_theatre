@@ -124,8 +124,9 @@ Notes from past review findings, worth checking against when writing a new rule:
   `one_factor`: Linkwarden (no admin role to protect) and Navidrome's `music` host (owner, 2026-12-24; security register
   accepted risk 28). Bazarr's `/api` bypass still skips Authelia altogether (#9), so `two_factor` there covers only
   its UI.
-  For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, DSM
-  included).
+  For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, except DSM).
+  DSM's stays on, as the way in by IP address on the LAN if Authelia is down, so its public route also has forward-auth
+  (`two_factor`) in front (owner, 2026-12-28; "Synology DSM" in `doc/reverse-proxy.md`).
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return
   to) is shown "Register your first device" after their password, even if nothing they use needs MFA. Authelia decides
   this instance-wide, and `default_redirection_url` doesn't help, as it only applies after the second factor

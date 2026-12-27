@@ -106,6 +106,30 @@ config. The other way round, Cloudflare presents no client certificate, every ha
 site behind the proxy goes down at once. To roll back, comment out the `clientAuth` block in
 `config_tls.yml` and restart Traefik.
 
+## Synology DSM
+
+DSM (the NAS's admin page) is at `synology.<domain>`. Its route is a file,
+`docker/traefik/config/dynamic_configs/service_synology.yml`, as the NAS runs no containers. There are two ways in:
+
+- **`https://synology.<domain>`**: Authelia first, with 2FA (`synology_admins`), then DSM's own Authelia button and Authelia's
+  consent page.
+- **`https://<nas-ip>:5001`**, on the LAN only: DSM's password login, for when Authelia, SER or the internet is down. The browser
+  warns about its self-signed certificate. DSM's Authelia button doesn't work from this address, as it returns to the hostname.
+
+DSM's password login stays on for the second one, so the route must keep forward-auth: without it, that login would be open to the
+internet. Synology's mobile and desktop apps can't sign in to Authelia, so they need the IP address. So do big uploads, as Cloudflare
+limits the size of a request (100 MB on its free plan).
+
+Setup:
+
+1. In Cloudflare, add a proxied DNS record for `synology`, the same as the other apps' (not needed with a wildcard record).
+2. On SER, set `SYNOLOGY_DSM_URL` in `env/traefik.env` to `https://<nas-ip>:5001`, then recreate `authelia` and `traefik`.
+3. In DSM, **Control Panel** > **Domain/LDAP** > **SSO Client**: set the OIDC profile's redirect URI to `https://synology.<domain>`,
+   with no `/` at the end. It must match the `Synology DSM OIDC` client in `docker/authelia/config/configuration.yml` exactly.
+   Also tick **Select SSO by default on the login page**.
+4. In DSM, **Control Panel** > **Security** > **Trusted Proxies**: add SER's LAN IP. DSM then sees each visitor's own address, and
+   its Auto Block can't block SER, and so the whole hostname, after a few wrong passwords.
+
 ## Country whitelist
 
 Requests from countries outside a whitelist are blocked by Cloudflare, before they reach the home connection or

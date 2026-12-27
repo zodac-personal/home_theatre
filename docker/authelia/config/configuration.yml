@@ -321,6 +321,11 @@ access_control:
       policy: 'two_factor'
       subject:
         - [ "group:dispatcharr_admins" ]
+    # Synology DSM: also an OIDC client below, but its password login stays on, so this keeps that off the internet
+    - domain: 'synology.{{ env "DOMAIN_NAME" }}'
+      policy: 'two_factor'
+      subject:
+        - [ "group:synology_admins" ]
 
 notifier:
   smtp:
@@ -742,7 +747,7 @@ identity_providers:
         grant_types:
           - 'authorization_code'
         redirect_uris:
-          - '{{ env "SYNOLOGY_DSM_REDIRECT_URI" }}'
+          - 'https://synology.{{ env "DOMAIN_NAME" }}'
         response_types:
           - 'code'
         scopes:

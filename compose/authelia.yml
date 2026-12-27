@@ -87,8 +87,6 @@ services:
       AUTHELIA_SESSION_SECRET_FILE: "/run/secrets/authelia_session_secret"
       AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: "/run/secrets/authelia_storage_encryption_key"
       AUTHELIA_STORAGE_POSTGRES_PASSWORD_FILE: "/run/secrets/authelia_db_password"
-      # URIs
-      SYNOLOGY_DSM_REDIRECT_URI: "${SYNOLOGY_DSM_REDIRECT_URI:?[authelia] Missing Synology DSM redirect URI}"
       # Healthcheck: Authelia writes /app/.healthcheck.env at start for the image's healthcheck.sh, which read_only refuses
       # (it then exits on 'Errors occurred performing startup checks', naming no check). This documented option skips the
       # file, which makes healthcheck.sh always pass, so the healthcheck below calls the same /api/health URL itself

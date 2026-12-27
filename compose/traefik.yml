@@ -59,6 +59,7 @@ services:
       DOMAIN_NAME: "${DOMAIN_NAME}"
       STATUS_URL: "${STATUS_URL}"
       # Non-docker service IPs
+      SYNOLOGY_DSM_URL: "${SYNOLOGY_DSM_URL:?[traefik] Synology DSM URL missing}"
       TORRENT_URL: "${TORRENT_URL}"
     healthcheck:
       interval: 30s

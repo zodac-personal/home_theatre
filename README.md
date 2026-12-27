@@ -148,7 +148,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | RomM                       | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | SonarQube                  | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | Speedtest Watcher          | SER        | OIDC                     | 1FA                   |                                                                                                 |
-| Synology DSM               | NAS        | OIDC                     | 2FA                   |                                                                                                 |
+| Synology DSM               | NAS        | Forward-auth, then OIDC  | 2FA                   | By IP address, DSM's own login; see [Synology DSM](doc/reverse-proxy.md#synology-dsm)           |
 | Tandoor                    | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | Tracearr                   | Main       | OIDC                     | 2FA                   | Set to single sign-on only in its settings                                                      |
 | Traefik dashboard (SER)    | SER        | Forward-auth             | 2FA                   | `/ping` has its own router, without Authelia                                                    |

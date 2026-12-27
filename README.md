@@ -787,7 +787,8 @@ Authelia (`dispatcharr_admins` LLDAP group).
 6. After matching, refresh each EPG source. Programme listings are only parsed for EPG entries mapped to a channel, so
    until a refresh the guide shows "no program data".
 7. Turn off the daily refresh of Dispatcharr's built-in `custom` account. It holds manually added streams, so it has no
-   M3U, but its refresh is on by default and logs "No M3U source available" every day. The UI can't edit this account:
+   M3U, but its refresh is on by default and logs "No M3U source available" every day. The UI can't edit this account
+   (raised upstream in [Dispatcharr#2151](https://github.com/Dispatcharr/Dispatcharr/issues/2151); drop this step once fixed):
 
    ```bash
    docker exec --user 2217:2217 -w /app dispatcharr python manage.py shell -c 'from apps.m3u.models import M3UAccount; a = M3UAccount.get_custom_account(); a.refresh_interval = 0; a.save(); a.refresh_from_db(); print(a.name, "refresh enabled:", a.refresh_task.enabled)'

@@ -14,8 +14,8 @@ Finds, downloads and organises films, for [Emby](emby.md) to play. [Recyclarr](r
 | **Backup**       | [Full backup](../backups.md#full-backups); **System** > **Backup** > **Backup Now** (also weekly) |
 | **Upstream**     | [Radarr/Radarr](https://github.com/Radarr/Radarr)                                                 |
 
-Its settings and history are in SQLite databases in its `/config` directory. The database clean-up writes a temporary copy there
-too (`SQLITE_TMPDIR`), as it doesn't fit in the container's `/tmp`.
+Its settings and history are in SQLite databases in its `/config` directory. The database clean-up and the
+app's own backups write a temporary copy there too (`SQLITE_TMPDIR`, `TMPDIR`), as it doesn't fit in the container's `/tmp` or `/run`.
 
 ## Sign-in
 

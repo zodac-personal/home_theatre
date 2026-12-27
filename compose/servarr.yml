@@ -27,6 +27,9 @@ services:
       # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
       # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
       SQLITE_TMPDIR: "/config"
+      # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
+      # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
+      TMPDIR: "/config/tmp"
       # Auth config
       RADARR__AUTH__METHOD: "Oidc"
       RADARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
@@ -116,6 +119,9 @@ services:
       # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
       # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
       SQLITE_TMPDIR: "/config"
+      # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
+      # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
+      TMPDIR: "/config/tmp"
       # Auth config
       SONARR__AUTH__METHOD: "Oidc"
       SONARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
@@ -267,6 +273,9 @@ services:
       # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
       # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
       SQLITE_TMPDIR: "/config"
+      # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
+      # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
+      TMPDIR: "/config/tmp"
     group_add:
       - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
@@ -348,6 +357,9 @@ services:
       # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
       # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
       SQLITE_TMPDIR: "/config"
+      # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
+      # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
+      TMPDIR: "/config/tmp"
     group_add:
       - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:

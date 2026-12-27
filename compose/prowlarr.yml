@@ -35,6 +35,9 @@ services:
       # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
       # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
       SQLITE_TMPDIR: "/config"
+      # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
+      # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
+      TMPDIR: "/config/tmp"
     healthcheck:
       interval: 30s
       retries: 3

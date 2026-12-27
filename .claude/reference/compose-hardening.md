@@ -33,6 +33,8 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   mode), so it needs nothing extra; for an image that doesn't, mount a `/run` tmpfs owned by that UID (`uid=`/`gid=`,
   `mode=755`, explicit `exec`: s6 runs its init from there). A `/tmp` tmpfs is too small for apps that cache large
   files there: RomM's `ROMM_TMP_PATH` points its download/conversion caches at a volume instead.
+  Check the image's own `TMPDIR` too (`docker image inspect`): linuxserver's *arr images set it to `/run/<app>-temp`, and the apps
+  copy their whole database there for each backup, which fills a small `/run`, so `TMPDIR` points at `/config/tmp` on disk.
 - **`deploy.resources.limits`** — set `cpus`, `memory`, and `pids` sized to what the service actually needs;
   copy from a comparable existing service rather than guessing generously.
 - **`logging: {driver: json-file, options: {max-size, max-file}}`** — no unbounded log growth. `10m`/`3` for

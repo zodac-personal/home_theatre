@@ -121,10 +121,12 @@ docker cp <container>:/path/to/backup.zip .
 ### *arr exports
 
 Each full backup asks Radarr, Sonarr, Lidarr, Readarr, Prowlarr and Bazarr for a backup of their own, as **Backup Now** does. The
-zips go into the snapshot under the app's own file name, e.g. `backup_work/servarr/radarr_backup_v<version>_<time>.zip`, and are then
-deleted from the app, which never cleans up manual backups. Each holds the app's database and its config file, API key
-included.
+zips go into the snapshot under the app's own file name, e.g. `backup_work/servarr/radarr_backup_v<version>_<time>.zip`. Each holds
+the app's database and its config file, API key included.
 
+- **What stays in the app:** only the zip made for the full backup is deleted from it. The weekly backups stay under **System** >
+  **Backup** for a quick rollback (for 28 days by default, except in Bazarr, which has its own setting), and so do any made with
+  **Backup Now**. Only Bazarr ever cleans those up, so delete old ones by hand in the others.
 - **Loading one:** **System** > **Backup** > **Restore**, also on a new instance. Keep the file's name: Bazarr refuses any other.
 - **Setup:** none. The scripts read each app's API key from its config file in `storage/`.
 - **An app that is stopped** makes its container group's export fail. For `servarr`, the other apps' zips are still taken, but a backup

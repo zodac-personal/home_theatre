@@ -135,7 +135,10 @@ Notes from past review findings, worth checking against when writing a new rule:
   ignore it. Logins that start from an app never show it. Revisit if either issue changes this.
 - Never set `consent_mode: 'implicit'` on an OIDC client (owner, 2026-12-28): Authelia
   [discourages it](https://www.authelia.com/configuration/identity-providers/openid-connect/clients/#consent_mode), as it can
-  be misused if a client secret leaks. Leave the option out, so that users confirm each sign-in on the consent page.
+  be misused if a client secret leaks. Every client gets `pre_configured_consent_duration: '1 month'` instead, which lets
+  users have the consent page remembered; there's no global setting, so add it to each new client. Authelia still asks
+  every time when an app requests `offline_access`
+  ([FAQ](https://www.authelia.com/integration/openid-connect/frequently-asked-questions/)).
 - Use a dedicated LDAP group per service (`<service>_admins`) rather than reusing an existing group, matching
   the existing one-group-per-service convention.
 

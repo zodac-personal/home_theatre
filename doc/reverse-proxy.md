@@ -112,7 +112,7 @@ DSM (the NAS's admin page) is at `synology.<domain>`. Its route is a file,
 `docker/traefik/config/dynamic_configs/service_synology.yml`, as the NAS runs no containers. There are two ways in:
 
 - **`https://synology.<domain>`**: Authelia first, with 2FA (`synology_admins`), then DSM's own Authelia button and Authelia's
-  consent page.
+  consent page, which can be remembered for a month.
 - **`https://<nas-ip>:5001`**, on the LAN only: DSM's password login, for when Authelia, SER or the internet is down. The browser
   warns about its self-signed certificate. DSM's Authelia button doesn't work from this address, as it returns to the hostname.
 

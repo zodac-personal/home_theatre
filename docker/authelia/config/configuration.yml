@@ -561,12 +561,15 @@ identity_providers:
       dozzle_roles:
         claims:
           - 'dozzle_roles'
+    # Every client needs its own pre_configured_consent_duration, as Authelia has no global setting: it lets users tick a box
+    # on the consent page to have it remembered. Clients that request 'offline_access' are asked every time regardless
     clients:
       - client_name: 'AudioBookShelf OIDC'
         client_id: '7sVXYwkuBWJ6iDtXlaDPf2R95d2cINSo6T1BIy9f'
         client_secret: '$pbkdf2-sha512$310000$8FrbVHuz2U1wejjAFqvrPg$CdYeXwNDmTa9S9857nQCbWYRNQyKIu.VImcNUmO6qH0/TYRzlr85t6E7QTJVmK9fNjO9ZlPshit3Vc7CAK.Qfw'
         authorization_policy: 'audiobookshelf'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Web and mobile flows always send PKCE (S256); the mobile apps must supply their own challenge
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -591,6 +594,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$BeYBOYmVe/MvWxI1/.SRfw$uU8VYu5.NTpjbZ9jUQCdQFLaHJJZ/iMZ1WZU8oAU720rIpXpQaLDjS2auJGjz5GJN5vCE7wDGHRPsrLEpoaOSw'
         authorization_policy: 'reitti'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Reitti's Spring Security client only sends PKCE for public clients (it never sets requireProofKey)
         require_pkce: 'false'
         grant_types:
@@ -612,6 +616,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$qAmmI2bjStxuvvx0jkskWw$Nnqj2VcIhpKVRYvVmppKD4c4Zvv5DfJRj2jbv4M2Cdy8rynGcEco5LjlcVCkXnJUgTeIBhNCVsTBVB3xSkojZw'
         authorization_policy: 'homarr'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         grant_types:
           - 'authorization_code'
           - 'refresh_token'
@@ -635,6 +640,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$9wMIGXvYLKwutM3zM56Xog$QgMeRz9S5RNK0nvELftjvSaDt9.ps2iXLnGwYXqO6MfmNrzATXzPTWijIzueYqbTDf9Qk1hMk5zCi.QhWCZXCw'
         authorization_policy: 'homebox'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Homebox always sends PKCE (S256)
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -657,6 +663,7 @@ identity_providers:
         authorization_policy: 'linkwarden'
         claims_policy: 'linkwarden'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Linkwarden's OIDC provider hard-codes checks: ['pkce', 'state']
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -678,6 +685,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$KtoKEF/Vp.7YF/cRnSu3oQ$Ujvhy1nPPfiqiRQOvuk98qfASvu0K3F7lbzi9TA7jOew3b4RVG5PbKMIyfLw6drIe3cjNNwfdZG13I3rhAv3cA'
         authorization_policy: 'sonarqube'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # The sonar-auth-oidc plugin doesn't send PKCE
         require_pkce: 'false'
         grant_types:
@@ -699,6 +707,7 @@ identity_providers:
         authorization_policy: 'romm'
         claims_policy: 'romm'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # RomM always sends PKCE (S256)
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -720,6 +729,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$yVXlfilW/SkHhsalGkF6qg$k/rwRboud/PRBNNn4Rpx3PkSvTwunaz7D4NQo8rWBT.yemP70UdKE51imMjm9GLYDtxV/aax4ANA3nKZvadoYA'
         authorization_policy: 'tandoor'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Needs "OAUTH_PKCE_ENABLED": true in SOCIALACCOUNT_PROVIDERS (compose/tandoor.yml): django-allauth defaults it to off
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -741,6 +751,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$PZDDO2zJWpNqxsXv5VtJdw$NAZnAkjuvKJUy/8ndzjQgqbqNyWMq5HJCxTHxTzYHuBU/EL.8r6zh7z8qUrUuGiU39IFayHbfj5DPcu74zQqHQ'
         authorization_policy: 'synology'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Synology doesn't document PKCE support for DSM's SSO client
         require_pkce: 'false'
         grant_types:
@@ -763,6 +774,7 @@ identity_providers:
         authorization_policy: 'ottrbox'
         claims_policy: 'ottrbox'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Ottrbox (a Pingvin Share fork) doesn't send PKCE: its OIDC provider sends only state and nonce
         require_pkce: 'false'
         grant_types:
@@ -785,6 +797,7 @@ identity_providers:
         authorization_policy: 'diurnal'
         claims_policy: 'diurnal'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Diurnal sends PKCE unless OIDC_PKCE_ENABLED=false (default true)
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -808,6 +821,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$Q3iSGly2660ysKgqc9uijw$2Nl3ZNOAIh3Bdh6o1vSUgTHM3vH9FW4Cxwz.2HC6F7XTXEFHoGLF4Y0GEe2o2pJZwHL7CK8Lv9tFnsQH9t/J7Q'
         authorization_policy: 'servarr'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
         grant_types:
@@ -828,6 +842,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$gTTLnemRTtPWzezXGVF8vg$J/3ww2pwg9RiRS/9z3HNSQq28W/1C1XladG.oDyH1tIRXq7Rp2a8IiDf8qY7a7p9AGrctSoiPLAKfjW7XLkujg'
         authorization_policy: 'servarr'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
         grant_types:
@@ -849,6 +864,7 @@ identity_providers:
         authorization_policy: 'filebrowser'
         claims_policy: 'filebrowser'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # FileBrowser Quantum doesn't send PKCE (no verifier in its OIDC code)
         require_pkce: 'false'
         grant_types:
@@ -871,6 +887,7 @@ identity_providers:
         authorization_policy: 'dozzle'
         claims_policy: 'dozzle'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         # Dozzle always sends PKCE (S256), though its docs don't mention it
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
@@ -896,6 +913,7 @@ identity_providers:
         authorization_policy: 'grafana'
         claims_policy: 'grafana'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
         grant_types:
@@ -918,6 +936,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$kdcfdVlPYmo2GPnqm/42gg$4DNKHuwmMd5xUcvTs/1wwdtFA..Z0ssym8uXoMSujliLxJhyQVPjKbOKpR.yOXA12AaXv32heB316t3aMpyvgg'
         authorization_policy: 'speedtest'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
         grant_types:
@@ -942,6 +961,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$9Sc8j78UFol1MpsTLhW4jQ$jDlnDbTeGu4heRTHIEEXN34MXPxHLfnBGnxNE7OopgPZah1CTAF8zZAk3PCGCMtI0cJC4jxyBdtFlUTWuduPHQ'
         authorization_policy: 'tracearr'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
         grant_types:
@@ -965,6 +985,7 @@ identity_providers:
         client_secret: '$pbkdf2-sha512$310000$sm/HJt4WjLa3yuLawhCGmg$uBVzMwezEUq8osFj5tiURDXpp0cChi8FJgeM3UfjDRsh/ZRvVyCy9MaYJtXxWfgxt0gYI/5hOrOOtZS0zq.S4Q'
         authorization_policy: 'lancensus'
         public: 'false'
+        pre_configured_consent_duration: '1 month'
         require_pkce: 'true'
         pkce_challenge_method: 'S256'
         grant_types:

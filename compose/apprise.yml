@@ -29,7 +29,7 @@ services:
       DEBUG: "no"
       LOG_LEVEL: "INFO"
       # Secrets configuration
-      SECRET_KEY: "${APPRISE_SECRET_KEY:-[apprise] Secret key missing}"
+      SECRET_KEY: "${APPRISE_SECRET_KEY:?[apprise] Secret key missing}"
     healthcheck:
       interval: 30s
       retries: 3

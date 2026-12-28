@@ -7,7 +7,7 @@ services:
 
   # Centralised notification manager
   apprise:
-    image: caronc/apprise:v1.5.4  # https://hub.docker.com/r/caronc/apprise/tags | https://github.com/caronc/apprise-api/releases
+    image: caronc/apprise:2.4.0  # https://hub.docker.com/r/caronc/apprise/tags | https://github.com/caronc/apprise-api/releases
     container_name: apprise
     hostname: apprise
     deploy:
@@ -24,6 +24,10 @@ services:
       # Application configuration
       APPRISE_ADMIN: "y"
       APPRISE_STATEFUL_MODE: "simple"
+      # Refuses POST /notify/ without a key, which would let anyone make this container send requests to any address they choose.
+      # Authelia's bypass for /notify/<key> leaves it out too
+      APPRISE_STATELESS_MODE: "disabled"
+      APPRISE_TRUSTED_ORIGINS: "https://apprise.${DOMAIN_NAME}"  # The only site whose pages may change anything
       APPRISE_WORKER_COUNT: "1"
       # Logging configuration
       DEBUG: "no"

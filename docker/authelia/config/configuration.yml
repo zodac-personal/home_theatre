@@ -125,7 +125,8 @@ access_control:
     # Supported client updates
     - domain: 'apprise.{{ env "DOMAIN_NAME" }}'
       resources:
-        - '^/notify/(.*)$'
+        # Must name a key: Apprise's bare '/notify/' would send to any address in the request (also off in compose/apprise.yml)
+        - '^/notify/[A-Za-z0-9_-]{1,128}/?$'
       policy: 'bypass'
       methods:
         - 'POST'

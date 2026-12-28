@@ -7,7 +7,7 @@ services:
 
   # Server performance monitor
   dash-ser:
-    image: mauricenino/dashdot:6.3.4  # https://github.com/MauriceNino/dashdot/releases
+    image: mauricenino/dashdot:8.0.0  # https://github.com/MauriceNino/dashdot/releases
     container_name: dash-ser
     hostname: dash-ser
     cap_add:
@@ -22,31 +22,28 @@ services:
           memory: "512M"
           pids: 256
     environment:
-      # General
-      DASHDOT_ALWAYS_SHOW_PERCENTAGES: "true"
-      DASHDOT_PAGE_TITLE: "${DOMAIN_NAME:-dash.} [SER]"
-      DASHDOT_ROUTING_PATH: "/ser"
-      DASHDOT_SHOW_DASH_VERSION: "bottom_right"
-      DASHDOT_WIDGET_LIST: 'os,cpu,ram,storage,network'
-      # CPU
-      DASHDOT_ENABLE_CPU_TEMPS: "true"
-      DASHDOT_CPU_WIDGET_MIN_WIDTH: "650"
-      # OS
-      DASHDOT_SHOW_HOST: "true"
-      DASHDOT_OS_WIDGET_MIN_WIDTH: "650"
-      # RAM: brand, type and speed come from env/dash-ser.env, as they can't be read without privileged mode (see 'privileged'
-      # below). Usage and total size come from /proc/meminfo, which needs nothing extra. Empty values show those labels blank.
-      DASHDOT_OVERRIDE_RAM_BRAND: "${DASH_RAM_BRAND:-}"
-      DASHDOT_OVERRIDE_RAM_TYPE: "${DASH_RAM_TYPE:-}"
-      DASHDOT_OVERRIDE_RAM_FREQUENCY: "${DASH_RAM_FREQUENCY:-}"
-      # Network
-      # The host's interface, set here because dashdot otherwise finds it with nsenter, which needs CAP_SYS_ADMIN (privileged)
-      DASHDOT_USE_NETWORK_INTERFACE: "${DASH_NETWORK_INTERFACE:?[dash-ser] Network interface missing}"
-      DASHDOT_NETWORK_LABEL_LIST: "type,interface_speed"  # Hides the speed test results
-      DASHDOT_SPEED_TEST_FROM_PATH: "/config/speedtest.json"  # Disables the built-in speed test, as Speedtest Watcher handles it
-      # Storage
-      DASHDOT_STORAGE_LABEL_LIST: "type,size"  # No brand is detected for the NVMe drive, so it is hidden
-      DASHDOT_STORAGE_WIDGET_ITEMS_PER_PAGE: "6"
+      # Only what differs on this host, as YAML: merged on top of docker/dash/config/dashdot.yaml, which has the settings that Main and
+      # SER share. An unknown or invalid option stops it from starting, with the reason in its log
+      DASHDOT_CONFIG: |
+        server:
+          routing_path: /ser
+        general:
+          page_title: "${DOMAIN_NAME:-dash.} [SER]"
+        # Brand, type and speed come from env/dash-ser.env, as they can't be read without privileged mode (see 'privileged' below).
+        # Usage and total size come from /proc/meminfo, which needs nothing extra. Empty values show those labels blank.
+        ram:
+          override:
+            brand: "${DASH_RAM_BRAND:-}"
+            type: "${DASH_RAM_TYPE:-}"
+            frequency: ${DASH_RAM_FREQUENCY:-null}
+        network:
+          # The host's interface, set here because dashdot otherwise finds it with nsenter, which needs CAP_SYS_ADMIN (privileged)
+          use_interface: "${DASH_NETWORK_INTERFACE:?[dash-ser] Network interface missing}"
+        storage:
+          labels:
+            brand: false  # None is detected for the NVMe drive
+            raid: false
+      DASHDOT_CONFIG_FILE: "/config/dashdot.yaml"
     healthcheck:
       interval: 30s
       retries: 3
@@ -87,6 +84,7 @@ services:
     user: "${PUID_ROOT:?User ID missing}:${PGID_ROOT:?Group ID missing}"
     volumes:
       # Config files
+      - ../docker/dash/config/dashdot.yaml:/config/dashdot.yaml:ro
       - ../docker/dash/config/speedtest.json:/config/speedtest.json:ro
       # Volume mounts from host system
       - "/:/mnt/host:ro"

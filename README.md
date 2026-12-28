@@ -124,7 +124,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 | App                        | Host       | Authelia                 | Factor                | Notes                                                                                           |
 |----------------------------|------------|--------------------------|-----------------------|-------------------------------------------------------------------------------------------------|
-| Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/*` is open, for the apps that send notifications                                  |
+| Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/<key>` is open, for the apps that send notifications                              |
 | AudioBookShelf             | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | Bazarr                     | Main       | Forward-auth             | 2FA                   | `/api` is open: only Bazarr's API key protects it                                               |
 | Dash                       | Main + SER | Forward-auth             | 2FA                   | `/main/info` and `/ser/info` are open                                                           |

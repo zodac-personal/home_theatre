@@ -62,9 +62,9 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   check in Compose; override it only when it doesn't fit the service as deployed here (a changed port, no egress,
   a missing tool). Check a new image with `docker image inspect --format '{{json .Config.Healthcheck}}' <image>`,
   and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
-  2026-12-26 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
+  2026-12-28 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
   `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `lancensus`, `linkwarden`, `lldap`, `ottrbox`,
-  `reitti-tile-cache`, `uptime-kuma`. `lldap`'s
+  `reitti-tile-cache`, `uptime-kuma`, `whisper`. `lldap`'s
   matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
   becomes "healthy", so its dependants never start).
 

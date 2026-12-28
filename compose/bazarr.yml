@@ -88,7 +88,7 @@ services:
 
   # Automated Speech Recognition tool for subtitles
   whisper:
-    image: onerahmet/openai-whisper-asr-webservice:v1.10.0  # https://github.com/ahmetoner/whisper-asr-webservice/releases
+    image: onerahmet/openai-whisper-asr-webservice:v2.0.1  # https://github.com/ahmetoner/whisper-asr-webservice/releases
     container_name: whisper
     hostname: whisper
     cap_drop:
@@ -101,17 +101,19 @@ services:
           pids: 256
     environment:
       # Model config
-      ASR_MODEL: "small.en"
-      ASR_ENGINE: "faster_whisper"
-      # Hides pyannote's "invalid escape sequence" warnings, printed at every start: the image ships no compiled .pyc, and
-      # read_only stops Python caching them. Only raised at compile time, so it can't hide a runtime problem
-      PYTHONWARNINGS: "ignore::SyntaxWarning"
-    healthcheck:
-      interval: 60s
-      retries: 3
-      start_period: 30s
-      test: [ "CMD", "whisper-asr-webservice", "--version" ]
-      timeout: 30s
+      # Not an English-only model (small.en): since 2.0.0, those answer /detect-language with an error 500 (checked in 2.0.1), and
+      # Bazarr calls that for every file whose audio has no language tag, which then gets no subtitles
+      ASR_MODEL: "small"
+      # Lines each word up with the audio, as faster_whisper's subtitles drift out of sync around music and silence. Slower, and audio in
+      # a language with no alignment model (41 have one) fails with an error 500
+      ASR_ENGINE: "whisperx"
+      # Without this, the memory of an unloaded model is mostly never given back to the host
+      MALLOC_TRIM_THRESHOLD_: "131072"
+      MODEL_IDLE_TIMEOUT: "300"  # Seconds. Unloads the model while idle; the next request loads it again
+      # Both need the word timings that only whisperx always has
+      SUBTITLE_MAX_LINE_COUNT: "2"
+      SUBTITLE_MAX_LINE_WIDTH: "42"
+    # healthcheck: the image's own (/health)
     logging:
       driver: json-file
       options:

@@ -18,5 +18,11 @@ recognition service in the same compose file, generates subtitles when none can 
 ## Behaviour to know about
 
 - Bazarr sees the media at the same paths as Radarr and Sonarr, so it needs no path mappings.
-- Whisper has no published port. It uses the `small.en` model, so it only handles English audio.
+- Whisper has no published port. It uses the `small` model, which handles other languages as well as English. Don't change it to an
+  English-only one (`small.en`): Bazarr asks Whisper for the language of any file whose audio has no language tag, and since Whisper
+  2.0.0 those models answer with an error, so such files would get no subtitles.
+- Whisper runs the `whisperx` engine, which lines each word up with the audio, as subtitles from `faster_whisper` drifted out of
+  sync around music and silence. It needs an alignment model for the language spoken, and downloads it the first time (360 MB for
+  English). It has one for 41 languages: for audio in any other, Whisper answers with an error and there are no subtitles.
+- Whisper unloads its model after 5 minutes without a request, to free memory. The next request takes a few seconds longer.
 - Bazarr has no login of its own turned on: Authelia is the only one. Its public API is protected by the API key alone.

@@ -73,13 +73,6 @@ A database's password is only worth moving if its app reads it from a file too, 
   replaced, remove `middleware_strip-content-encoding.yml` too, if nothing else uses it.
 - **Readarr:** replace it or rework it, as it's retired upstream. Its qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1
   sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
-- **SonarQube plugins (do next):** update these in `storage/sonarqube/extensions/plugins/`, removing each old JAR, then restart SonarQube
-  and check that an analysis still works. Versions checked on 2026-12-28:
-    - **ecoCode Java** 1.6.1: replace it with [Creedengo Java](https://github.com/green-code-initiative/creedengo-java/releases) 2.4.0, its
-      new name, or remove it if it's no longer used
-    - **Dependency-Check** 5.0.0: upgrade to [6.0.1](https://github.com/dependency-check/dependency-check-sonar-plugin/releases). It's a
-      major version, so read the release notes first
-    - **PMD** 4.1.0: upgrade to [4.2.1](https://github.com/jborgers/sonar-pmd/releases)
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
 
 ## Known-exploited CVEs with no fix

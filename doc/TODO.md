@@ -42,6 +42,21 @@ Manage Tracearr's roles through LLDAP groups, once it supports that: requested u
 the `groups` scope to the `Tracearr OIDC` client in Authelia, split `tracearr_admins` into admin and member groups, and drop the steps for
 each person from [Tracearr's page](apps/tracearr.md#users).
 
+## Secrets
+
+### More secrets from files
+
+Look for more services that can read their secrets from files (`*_FILE` variables), so that they don't show in `docker inspect`. Authelia,
+LLDAP, LANCensus and the Traefik provider already do, apart from LLDAP's database password
+([accepted risk 11](../.claude/security-register.md#accepted-risks)). Go through every password, key, token and client secret in `compose/`,
+and check each app's documentation for the pinned version. Likely first ones:
+
+- **PostgreSQL** (every `-db` service): `POSTGRES_PASSWORD_FILE`. The app must read the same password from a file too, or it still shows there
+- **Grafana:** any setting takes a `__FILE` suffix (two underscores), e.g. for its admin password and OIDC client secret
+- **geoipupdate:** `GEOIPUPDATE_LICENSE_KEY_FILE`
+
+[How secrets reach the containers](../.claude/reference/secrets-and-env.md) has the pattern, and what a `read_only` service needs.
+
 ## Apps
 
 - **AutoKuma:** upgrade once a release has [PR #198](https://github.com/BigBoot/AutoKuma/pull/198) (the maintainer was asked to look
@@ -57,3 +72,5 @@ each person from [Tracearr's page](apps/tracearr.md#users).
 
 - **Logs of every container:** repeat the review with the `log-review` Claude skill once the containers have run for a week. The first
   pass was on 2026-12-27, but most of them had been recreated a day or two before, so their logs were short.
+- **Access logs:** repeat the review with the `access-log-review` Claude skill in the week of 2027-01-04. Check that Dispatcharr's
+  page no longer floods Authelia with token refreshes (fixed 2026-12-28), and that no new secrets reach Loki unmasked.

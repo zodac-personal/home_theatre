@@ -5,7 +5,7 @@ deferred by the owner, and the risks accepted. It started as the to-do list of t
 configuration and of Docker practice (2026-09-17, against commit `cacb514`), and one of the whole repo (2026-12-19, against
 commit `1239e5a`, items 15-28). Items touched since carry their own dates, and line references may have drifted.
 
-- **A new finding** goes under [Open findings](#open-findings), with the next free number (29).
+- **A new finding** goes under [Open findings](#open-findings), with the next free number (30).
 - **A finding that is fixed** is removed: git history keeps the record. A lesson worth keeping belongs in the relevant
   `.claude/reference/` doc or a comment beside the config.
 - **A risk the owner accepts** moves to [Accepted risks](#accepted-risks), with its reasons and what would reopen it, so a later
@@ -147,3 +147,7 @@ Decided by the owner; revisit only if the stated condition changes.
   rotate, read by Alloy with `loki.source.docker`. It would mix one line per request into `docker logs` and Dozzle,
   keep only the last 250 MB of unfiltered history, and move the secrets into Docker's own log files and Dozzle rather
   than remove them. Revisit if SER's disk ever fills, or Traefik gains rotation or query-string redaction of its own.
+- **29. Homarr's board is public (2026-12-28).** Anyone can open it without logging in, and see the apps' addresses and the upcoming
+  shows and films in its calendar, which comes from the Radarr and Sonarr integrations. The owner wants it as the public way in to
+  the apps. Crawlers do find it and follow its links (2026-12-22 and 26), but reach only the apps' login pages. Revisit if the board
+  shows anything more sensitive, or an integration lets visitors who aren't signed in change something.

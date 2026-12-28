@@ -17,7 +17,7 @@ Values come from small env files under `env/`, one set per included compose file
 - `env/secrets/<name>`: one secret value per file, for a Compose `file:` secret (see "Keeping secrets out of
   `docker inspect`" below). For `read_only` services, which can't take an `environment:` secret: today LLDAP's admin
   password, JWT secret and key seed, Authelia's own secrets (`authelia_*`, its LDAP bind account's password included), and the Traefik
-  provider password (read by `traefik` and `traefik-provider` on SER), and LANCensus's DB password and OIDC client
+  provider password (read by `traefik` and `traefik-provider` on SER), and LANCensus's DB password, Homebox API key and OIDC client
   secret (`lancensus_*`, read by `lancensus` and `lancensus-db` on SER), and Grafana's admin password, OIDC client secret and
   MaxMind license key (`grafana_*`, read by `grafana` and `grafana-geoip` on SER). Other services use them too, by the rule below: AutoKuma, Dozzle
   and Homarr on SER, and AutoKuma, Diurnal, Navidrome, Radarr, Recyclarr, RomM, Sonarr, Tandoor, Tracearr and Unpackerr on Main (`<app>_*`). Each real file is gitignored beside its

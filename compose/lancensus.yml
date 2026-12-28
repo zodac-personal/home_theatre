@@ -27,6 +27,8 @@ networks:
 secrets:
   lancensus_db_password:
     file: ../env/secrets/lancensus_db_password
+  lancensus_homebox_api_key:
+    file: ../env/secrets/lancensus_homebox_api_key  # Made in Homebox, under Profile > API Keys (doc/apps/lancensus.md)
   lancensus_oidc_client_secret:
     file: ../env/secrets/lancensus_oidc_client_secret  # Its digest is in the 'LANCensus OIDC' client in Authelia
 
@@ -36,7 +38,7 @@ services:
   # doc/docker-compose-example.yml, with these changes: the UI listens on a Docker bridge's gateway rather than every
   # interface (the example has this too, commented out), secrets come from files, and sign-in is OIDC through Authelia only.
   lancensus:
-    image: zodac/lancensus:1.1.0  # https://github.com/zodac/LANCensus/releases
+    image: zodac/lancensus:1.3.0  # https://github.com/zodac/LANCensus/releases
     container_name: lancensus
     hostname: lancensus
     cap_add:
@@ -70,23 +72,25 @@ services:
       APP_URL: "https://lancensus.${DOMAIN_NAME:?[lancensus] Domain name missing}"
       HOST: "172.16.82.1"
       PORT: "8282"
-      # Scanning. Empty scans the network SER uses to reach the internet: the home LAN
-      ADDITIONAL_SUBNETS_TO_SCAN: "${LANCENSUS_ADDITIONAL_SUBNETS_TO_SCAN:-}"
+      # Scanning
       DEVICE_UPTIME_RETENTION_DAYS: "365"
-      NETWORK_INTERFACES_TO_SCAN: "${LANCENSUS_NETWORK_INTERFACES_TO_SCAN:-}"
-      OFFLINE_AFTER_MISSED_SCANS: "3"
+      ENABLE_MDNS_SCAN_FOR_DEVICE_NAMES: "true"  # "true" also asks each device for its own name, for those the DNS server has none for
+      MDNS_SCAN_DEVICES_AT_ONCE: "16"  # Devices to look names up for at once, using DNS (and mDNS if it's on)
       # Only read on the first start of a new database (and after a restore of none). After that, change these in the UI:
       # scanning and notifications under Settings, device types, owners and rooms under Labels
       SCAN_INTERVAL: "5m"
-      DEVICE_TYPES: "Desktop:monitor-pc,Laptop:laptop,Phone:smartphone,Router:router,Smart Hub:house-wifi,TV:tv"  # name:icon, https://lucide.dev/icons
+      DEVICE_TYPES: "Console:gamepad2,Desktop:monitor-pc,Dryer:washing-machine,eReader:book-open-text,Laptop:laptop,Mini PC:computer,Phone:smartphone,Router:router,Smart Hub:house-wifi,Smart Plug:house-plug,TV:tv,Washing Machine:washing-machine"  # name:icon, https://lucide.dev/icons
       OWNERS: "${LANCENSUS_OWNERS:-}"  # People's names, so in env/lancensus.env
       ROOMS: "${LANCENSUS_ROOMS:-}"
       # Apprise's public URL (as for Speedtest Watcher, so Apprise can move to another host), with a random key that holds
       # the Discord URL (doc/apps/lancensus.md). Authelia leaves POST /notify/* open, so the key is in env/lancensus.env
-      APPRISE_TAG: ""
       APPRISE_URL: "${LANCENSUS_APPRISE_URL:?[lancensus] Apprise URL missing}"
-      NOTIFY_EVENTS: "new,deleted,offline,returned,scanning"
-      NOTIFY_OFFLINE_HOURS: "24"
+      NOTIFY_EVENTS: "new"
+      # Homebox (on Main), to link devices to their items. LANCensus only reads, but Homebox has no read-only keys, so this one
+      # can also change its inventory. The URL is for the links in the browser too, so it's the public one
+      INVENTORY_API_KEY_FILE: "/run/secrets/lancensus_homebox_api_key"
+      INVENTORY_TOOL: "homebox"
+      INVENTORY_URL: "https://inventory.${DOMAIN_NAME:?[lancensus] Domain name missing}"
       # Sign-in: OIDC only. The password login stays off, so Authelia's second factor can't be skipped. If Authelia is
       # down there's no way in, but the scans and notifications carry on
       PASSWORD_AUTH_ENABLED: "false"
@@ -125,6 +129,7 @@ services:
     restart: unless-stopped
     secrets:  # Bind mounts: the host files' owner and mode apply (host setup above user:)
       - lancensus_db_password
+      - lancensus_homebox_api_key
       - lancensus_oidc_client_secret
     security_opt:
       - no-new-privileges=true
@@ -137,7 +142,7 @@ services:
     #     sudo install -d -o 2008 -g 2008 -m 700 storage/lancensus-db
     #     (umask 077 && openssl rand -hex 32 > env/secrets/lancensus_db_password)
     #   Secrets, whenever one is created or changed (the OIDC secret's digest is in docker/authelia/config/configuration.yml):
-    #     for s in db_password oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
+    #     for s in db_password homebox_api_key oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
     #   The DB password only counts when the database is created: to change it later, ALTER USER in lancensus-db first
     user: "2008:2008"
 

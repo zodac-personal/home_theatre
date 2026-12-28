@@ -14,6 +14,13 @@ Inventory of household belongings: where they are, what they cost, and their rec
 | **Backup**       | [Full backup](../backups.md#full-backups); **Collection settings** > **Backups** > **Export** |
 | **Upstream**     | [sysadminsmedia/homebox](https://github.com/sysadminsmedia/homebox)                           |
 
+## API keys
+
+Both of these expire on the date chosen when they were made, and have all of their user's access:
+
+- `BACKUP_HOMEBOX_API_KEY`, for the export in each [full backup](#backups)
+- [LANCensus](lancensus.md#linking-to-homebox)'s, which shows items beside the network's devices
+
 ## Backups
 
 **Collection settings** > **Backups** > **Export** makes a zip of the whole collection, attachments included. **Import** loads it

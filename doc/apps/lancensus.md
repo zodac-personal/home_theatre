@@ -28,6 +28,10 @@ Scans the home network with ARP every 5 minutes, keeps one entry per device with
   Its database is on the internal `lancensus-internal` network at a fixed address (`172.16.82.10`), with no published port.
 - **Settings in the UI win**: the scan interval, notifications, device types, owners and rooms in `compose/lancensus.yml`
   and `env/lancensus.env` are only read when the database is first created. Change them in the UI after that.
+- **Homebox**: a device can be linked to its item in [Homebox](homebox.md), which then shows the item's fields, photos and documents in
+  place of the device's notes. Everyone who can sign in to LANCensus sees the chosen fields and the photos, `lancensus_users` included,
+  without an account in Homebox. It keeps a copy of each linked item, and reads it again once that is over 7 days old. See
+  [Linking to Homebox](#linking-to-homebox).
 - **Backups**: the [full backup](../backups.md) dumps `lancensus-db` with the rest of the `lancensus` container group, which
   holds everything (the app itself stores nothing else). It also saves LANCensus's own export (devices and labels, as
   **Settings** > **Backup** downloads) in the snapshot as `backup_work/lancensus/lancensus-export_v<version>_<time>.json`
@@ -51,14 +55,15 @@ On SER, from the repo root, after pulling this repo's changes (Authelia's new cl
 
    To make a new one instead, run Authelia's `crypto hash generate` as in [Speedtest Watcher](speedtest-watcher.md), put the
    **Digest** in the client and the **Random Password** in that file.
-3. Create the env file, the database password and the storage, and give the secrets to the container's user (the commands
-   are also above `lancensus`'s `user:` line):
+3. Make the Homebox key and save it ([Linking to Homebox](#linking-to-homebox), step 1 and the first command of step 2), as LANCensus
+   doesn't start without its file. Then create the env file, the database password and the storage, and give the secrets to the
+   container's user (the commands are also above `lancensus`'s `user:` line):
 
     ```bash
     cp env/lancensus.env.template env/lancensus.env  # Then set the owners and rooms (or empty them), and see step 4
     (umask 077 && openssl rand -hex 32 > env/secrets/lancensus_db_password)
     sudo install -d -o 2008 -g 2008 -m 700 storage/lancensus-db
-    for s in db_password oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
+    for s in db_password homebox_api_key oidc_client_secret; do sudo chown 2008:2008 "env/secrets/lancensus_${s}"; sudo chmod 400 "env/secrets/lancensus_${s}"; done
     ```
 
 4. In Apprise, save a configuration under the key `lancensus_<random>` ([how to make one](apprise.md#configurations)) that holds
@@ -76,3 +81,25 @@ On SER, from the repo root, after pulling this repo's changes (Authelia's new cl
 
     The log should show `oidc=true`, `The OIDC provider is ready`, `"Started LANCensus" address=172.16.82.1:8282`, the scan targets
     (SER's LAN interface and subnet) and `Finished a scan`.
+
+## Linking to Homebox
+
+LANCensus reads Homebox through its public URL, with an API key in `env/secrets/lancensus_homebox_api_key` on SER. It only reads, but
+Homebox has no read-only keys: this one can do everything its user can, so don't use it for anything else.
+
+1. In Homebox, under **Profile** > **API Keys**, create a key called `LANCensus`. Tick **Set a custom expiration date** and pick one years
+   away, as it otherwise stops working after 30 days. The key opens its user's default collection, so make it as the user whose
+   default collection has the devices. A user made just for this wouldn't work, as signing in with OIDC gives them a default
+   collection of their own.
+2. On SER, from the repo root, save it (paste the key, then press Enter), and give it to the container's user:
+
+    ```bash
+    (umask 077 && read -rsp 'Homebox API key: ' key && printf '%s\n' "${key}" > env/secrets/lancensus_homebox_api_key)
+    sudo chown 2008:2008 env/secrets/lancensus_homebox_api_key && sudo chmod 400 env/secrets/lancensus_homebox_api_key
+    docker compose -f docker-compose-ser.yml up -d --force-recreate lancensus --wait
+    ```
+
+3. In LANCensus, choose the fields to show, and their order, under **Settings** > **Homebox**.
+4. Open a device, click **Link to an item…** and search for it.
+
+If the key expires or is deleted, the copies stay, but nothing can be linked or refreshed: replace it with the same steps.

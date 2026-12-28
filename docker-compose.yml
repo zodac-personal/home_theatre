@@ -37,6 +37,8 @@ include:
     env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/romm.env ]
   - path: ./compose/servarr.yml
     env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/servarr.env ]
+  - path: ./compose/shelfmark.yml
+    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
   - path: ./compose/sonarqube.yml
     env_file: [ ./env/base.env, ./env/sonarqube.env ]
   - path: ./compose/tandoor.yml

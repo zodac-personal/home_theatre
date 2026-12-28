@@ -64,7 +64,7 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
   2026-12-28 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
   `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `lancensus`, `linkwarden`, `lldap`, `ottrbox`,
-  `reitti-tile-cache`, `uptime-kuma`, `whisper`. `lldap`'s
+  `reitti-tile-cache`, `shelfmark`, `uptime-kuma`, `whisper`. `lldap`'s
   matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
   becomes "healthy", so its dependants never start).
 
@@ -146,6 +146,7 @@ Rules:
 | `2215`        | `romm`, `romm-db`, `romm-cache`, `romm-webstation`(`-retro`) (as `PUID`/`PGID`)   | done                                         |
 | `2216`        | `tracearr`, `tracearr-db`, `tracearr-cache`                                       | done                                         |
 | `2217`        | `dispatcharr` (as `PUID`/`PGID`), `dispatcharr-celery`, `-db`, `-cache`           | done                                         |
+| `2218`        | `shelfmark`                                                                       | done                                         |
 | `MEDIA_GID`   | DSM group **`media`** (GID assigned by DSM, in `env/shared/media-paths.env`)      | done                                         |
 
 ## Networking
@@ -228,7 +229,7 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 `read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), every socket proxy, Speedtest
 Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
-its backup and poster-cache volumes), the whole Authelia stack, the whole LANCensus stack (`lancensus` writes no files
+its backup and poster-cache volumes), Shelfmark, the whole Authelia stack, the whole LANCensus stack (`lancensus` writes no files
 at all), the whole Linkwarden stack (`linkwarden` only writes its data volume and `/tmp`), and every `*-db`/`*-cache` service (PostgreSQL and Valkey only write
 their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on `/var/run/postgresql` for its
 socket and lock file, with `uid=`/`gid=` set to its `user:` (as `romm-db`). A `read_only` service takes its secrets as `file:` sources only (`secrets-and-env.md`).

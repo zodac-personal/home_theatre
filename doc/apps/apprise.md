@@ -43,6 +43,7 @@ Requests must name a key: `POST /notify/` on its own, with the addresses to send
 | [Speedtest Watcher](speedtest-watcher.md) | `speedtest_<random>`   | Its **Settings** > **Integrations** > **Apprise**                                                             | `format=markdown&fields=no`     |
 | [LANCensus](lancensus.md)                 | `lancensus_<random>`   | Its **Settings** > **Notifications** (`LANCENSUS_APPRISE_URL` in `env/lancensus.env` only for a new database) | `format=markdown`               |
 | [Reitti](reitti.md)                       | `reitti_<random>`      | Its **Settings** > **Notifications** > **Apprise**, for each user                                             | `format=markdown`               |
+| [Shelfmark](shelfmark.md#notifications)   | `shelfmark_<random>`   | Its **Settings** > **Notifications**                                                                          | `format=markdown`               |
 
 Alerts about SER itself, Apprise included, skip Apprise and go straight to Discord (`UPTIME_KUMA_NOTIFICATION_CHANNEL` in
 `env/autokuma-ser.env`).

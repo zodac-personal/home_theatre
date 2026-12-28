@@ -16,7 +16,10 @@ Library, reader and player for ebooks and audiobooks.
 
 ## Setup
 
-- Books must be stored as `<BOOKS_DIRECTORY>/<author>/<book>.epub` (`env/shared/media-paths.env`).
+- [Shelfmark](shelfmark.md#library) stores books as `<BOOKS_DIRECTORY>/<person>/<author>/<title>/<title>.epub` (or `.m4b`), so an
+  ebook and its audiobook are one item here. Make one library per person, with the folder `/ebooks/<person>`, and choose who can open it
+  under **Settings** > **Users**.
+- It reads the covers in the books, and keeps author pictures itself. The books are mounted read-only.
 - OIDC is set up in AudioBookShelf's own settings, not in the compose file. The `AudioBookShelf OIDC` client is in
   `docker/authelia/config/configuration.yml`.
 

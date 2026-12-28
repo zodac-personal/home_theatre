@@ -56,6 +56,7 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | <img src="logos/radarr.png" alt="Radarr logo" width="24">           | [Radarr](doc/apps/radarr.md)           | Film manager                               | Main    | `radarr.<domain>`                          |
 | <img src="logos/readarr.png" alt="Readarr logo" width="24">         | [Readarr](doc/apps/readarr.md)         | Ebook manager (retired upstream)           | Main    | `readarr.<domain>`                         |
 | <img src="logos/recyclarr.png" alt="Recyclarr logo" width="24">     | [Recyclarr](doc/apps/recyclarr.md)     | Quality settings for Radarr and Sonarr     | Main    | -                                          |
+| <img src="logos/shelfmark.png" alt="Shelfmark logo" width="24">     | [Shelfmark](doc/apps/shelfmark.md)     | Ebook and audiobook downloads              | Main    | `shelfmark.<domain>`                       |
 | <img src="logos/sonarr.png" alt="Sonarr logo" width="24">           | [Sonarr](doc/apps/sonarr.md)           | Series manager                             | Main    | `sonarr.<domain>`                          |
 | <img src="logos/unpackerr.png" alt="Unpackerr logo" width="24">     | [Unpackerr](doc/apps/unpackerr.md)     | Extracts archived downloads                | Main    | -                                          |
 
@@ -116,7 +117,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both), Readarr. nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti, Shelfmark
 - **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
@@ -146,6 +147,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Radarr, Sonarr             | Main       | OIDC (a single user)     | 2FA                   | The API is protected by the app's API key                                                       |
 | Reitti                     | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off; API tokens (e.g. OwnTracks) still work                                      |
 | RomM                       | Main       | OIDC                     | 1FA                   |                                                                                                 |
+| Shelfmark                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off                                                                              |
 | SonarQube                  | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | Speedtest Watcher          | SER        | OIDC                     | 1FA                   |                                                                                                 |
 | Synology DSM               | NAS        | Forward-auth, then OIDC  | 2FA                   | By IP address, DSM's own login; see [Synology DSM](doc/reverse-proxy.md#synology-dsm)           |

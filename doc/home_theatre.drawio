@@ -801,6 +801,15 @@
           </Array>
         </mxGeometry>
       </mxCell>
+        <mxCell id="shelfmark-group" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="40" width="120" x="540" y="1040" as="geometry" />
+        </mxCell>
+        <mxCell id="shelfmark" parent="shelfmark-group" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;a href=&quot;https://github.com/calibrain/shelfmark&quot;&gt;Shelfmark&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;eBooks &amp;amp; Audiobooks&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="40" width="120" as="geometry" />
+        </mxCell>
+        <mxCell id="shelfmark-sso" parent="shelfmark-group" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
+          <mxGeometry height="10" width="10" x="110" as="geometry" />
+        </mxCell>
     </root>
     </mxGraphModel>
   </diagram>

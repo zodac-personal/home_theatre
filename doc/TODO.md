@@ -71,8 +71,13 @@ A database's password is only worth moving if its app reads it from a file too, 
 - **Ottrbox:** look for an alternative, as it seems unmaintained (the last commit was in January 2026) and has a known-exploited CVE with no
   fix (below). It needs share links that work without an account, with optional passwords and expiry dates, and OIDC sign-in. Once it's
   replaced, remove `middleware_strip-content-encoding.yml` too, if nothing else uses it.
-- **Readarr:** replace it or rework it, as it's retired upstream. Its qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1
-  sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
+- **Readarr:** remove it once [Shelfmark](apps/shelfmark.md), its replacement, has worked for a while. It's retired upstream, and its
+  qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1 sends an empty reply to a successful login, but Readarr only accepts
+  `Ok.`. Unpackerr, Prowlarr, Authelia, Homarr, nzb360 and the backup export all have settings for it too.
+- **Shelfmark:** look for a Discord bot that takes book requests, as Doplarr does for films. A quick search (2026-12-29) found none for
+  Shelfmark, only for Chaptarr and Bookshelf, and Seerr itself doesn't do books. Shelfmark has requests of its own, on its site.
+- **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
+  itself (a book's **Tools** tab), but its books folder is read-only.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
 
 ## Known-exploited CVEs with no fix

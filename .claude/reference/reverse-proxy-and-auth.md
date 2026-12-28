@@ -118,7 +118,8 @@ Notes from past review findings, worth checking against when writing a new rule:
   forward-auth `qbittorrent`, `torrent`, `lidarr`, `readarr`, `prowlarr`, `bazarr` and `dispatcharr` hosts;
   and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only);
   and (2026-12-26, when it was added) `lancensus_admins`, who can port-scan the LAN, whose `lancensus_users` stay on
-  `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off).
+  `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off); and (2026-12-29, when it was added) `shelfmark_admins`, whose
+  `shelfmark_users` stay on `one_factor` (Shelfmark's `DISABLE_LOCAL_AUTH` is on).
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
   matches): on the whole host for both qBittorrents, on `/api` only for the three *arrs. Kept by `user:`, not by an

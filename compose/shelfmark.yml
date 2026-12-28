@@ -1,0 +1,144 @@
+networks:
+  shelfmark:
+    name: shelfmark
+    driver: bridge
+
+# Bind-mounted from env/secrets/, so the host file's owner and mode decide who can read it: host setup is above the service's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  shelfmark_oidc_client_secret:
+    file: ../env/secrets/shelfmark_oidc_client_secret  # openssl rand -hex 32
+
+services:
+
+  # eBook & Audiobook downloader
+  shelfmark:
+    # 'lite' leaves out the browser for sites that need a Cloudflare bypass: only Prowlarr is searched
+    image: ghcr.io/calibrain/shelfmark-lite:v1.9.1  # https://github.com/calibrain/shelfmark/releases
+    container_name: shelfmark
+    hostname: shelfmark
+    cap_drop:
+      - ALL
+    # Shelfmark has no *_FILE variables (checked in v1.9.1), so the shell reads the secret file and then runs the image's
+    # own command. This keeps the secret out of 'docker inspect'
+    command:
+      - "/bin/sh"
+      - "-c"
+      - 'OIDC_CLIENT_SECRET="$$(cat /run/secrets/shelfmark_oidc_client_secret)" && export OIDC_CLIENT_SECRET && exec /app/entrypoint.sh'
+    depends_on:
+      prowlarr:
+        condition: service_healthy
+      qbittorrent:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "512M"
+          pids: 256
+    # A setting given here can't be changed in Shelfmark's own settings. The rest, API keys and passwords included, are
+    # set there: doc/apps/shelfmark.md
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      ENABLE_LOGGING: "false"  # No log files, only the container's log
+      ONBOARDING: "false"
+      TMP_DIR: "/config/tmp"  # Archives are unpacked here, and audiobooks don't fit in the /tmp tmpfs
+      CUSTOM_DNS: "system"  # The default sends lookups to public DNS servers instead
+      # Authentication config
+      AUTH_METHOD: "oidc"
+      DISABLE_LOCAL_AUTH: "true"
+      OIDC_ADMIN_GROUP: "shelfmark_admins"
+      OIDC_BUTTON_LABEL: "Authelia"
+      OIDC_CLIENT_ID: "DsEOIdxBtwAmd3EDEMH1aaVmGj163HgL3r9PKqj9"  # Must match the 'Shelfmark OIDC' client in Authelia
+      OIDC_DISCOVERY_URL: "https://auth.${DOMAIN_NAME}/.well-known/openid-configuration"
+      SESSION_COOKIE_SECURE: "true"
+      # Library config: <library>/<username>/<author>/<title>/<title>.<extension>, for both kinds of book.
+      # {User} is the user the book is for, by their name in Shelfmark (doc/apps/shelfmark.md): https://github.com/calibrain/shelfmark/blob/main/docs/environment-variables.md
+      INGEST_DIR: "/library/{User}"
+      FILE_ORGANIZATION: "organize"
+      FILE_ORGANIZATION_AUDIOBOOK: "organize"
+      TEMPLATE_ORGANIZE: "{FirstAuthor}/{Title}/{Title}"
+      TEMPLATE_AUDIOBOOK_ORGANIZE: "{FirstAuthor}/{Title}/{Title}{ - PartNumber}"  # The number is only for audiobooks in several files
+      # Always copies: the library is a separate mount, so it can't hold hardlinks to the downloads
+      HARDLINK_TORRENTS: "false"
+      HARDLINK_TORRENTS_AUDIOBOOK: "false"
+      SUPPORTED_FORMATS: "epub"
+      # M4B is the aim, but many audiobooks only come as MP3s. Its log says it "widened" these at each start, but it still uses this list
+      SUPPORTED_AUDIOBOOK_FORMATS: "m4b,mp3"
+      AUDIOBOOK_LIBRARY_URL: "https://book.${DOMAIN_NAME}"  # Link to AudioBookShelf
+      # Metadata config: Hardcover and Google Books also need an API key, set in the app
+      DATABAZEKNIH_ENABLED: "true"
+      DNB_ENABLED: "true"
+      GOOGLEBOOKS_ENABLED: "true"
+      HARDCOVER_ENABLED: "true"
+      MOLY_ENABLED: "true"
+      OPENLIBRARY_ENABLED: "true"
+      # In seconds. A failed lookup can be kept as 'no results' for this long too
+      METADATA_CACHE_BOOK_TTL: "1800"
+      METADATA_CACHE_SEARCH_TTL: "1800"
+      # Download config
+      PROWLARR_ENABLED: "true"
+      PROWLARR_URL: "http://prowlarr:9696"
+      PROWLARR_TORRENT_CLIENT: "qbittorrent"
+      QBITTORRENT_URL: "http://qbittorrent:9000"
+      QBITTORRENT_CATEGORY: "books"
+      QBITTORRENT_CATEGORY_AUDIOBOOK: "audiobooks"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.http.routers.shelfmark.rule: "Host(`shelfmark.${DOMAIN_NAME}`)"
+      traefik.http.routers.shelfmark.entrypoints: "websecure"
+      traefik.http.routers.shelfmark.tls: "true"
+      traefik.http.routers.shelfmark.middlewares: "no-forward-auth@file"
+      traefik.http.services.shelfmark.loadbalancer.server.port: "4008"
+      # Monitor config
+      kuma.shelfmark.http.name: "Shelfmark (eBook/Audiobook Downloader)"
+      kuma.shelfmark.http.url: "https://shelfmark.${DOMAIN_NAME}/api/health"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - prowlarr
+      - qbittorrent
+      - shelfmark
+    ports:
+      - "${MAIN_HOST_IP}:4008:8084"
+    read_only: true
+    # No healthcheck here: the image has its own, on /api/health
+    restart: unless-stopped
+    secrets:
+      - shelfmark_oidc_client_secret
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2218 (same on every host, no host account). Started with user:, the image skips its user switch and chowns.
+    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, before the first start:
+    #     sudo install -d -m 700 -o 2218 -g 2218 storage/shelfmark storage/shelfmark/config
+    #   After creating or changing the secret:
+    #     sudo chown 2218:2218 env/secrets/shelfmark_oidc_client_secret && sudo chmod 400 env/secrets/shelfmark_oidc_client_secret
+    user: "2218:2218"
+    volumes:
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      # Same path as in qBittorrent, as Shelfmark opens a finished download at the path qBittorrent gives. Only read
+      - type: bind
+        source: "${DATA_DIRECTORY:?Data directory missing}"
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BOOKS_DIRECTORY:?Books directory missing}"
+        target: /library
+        bind:
+          create_host_path: false
+      # Persistent volumes
+      - ../storage/shelfmark/config/:/config/

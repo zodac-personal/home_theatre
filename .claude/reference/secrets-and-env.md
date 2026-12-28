@@ -20,7 +20,7 @@ Values come from small env files under `env/`, one set per included compose file
   provider password (read by `traefik` and `traefik-provider` on SER), and LANCensus's DB password, Homebox API key and OIDC client
   secret (`lancensus_*`, read by `lancensus` and `lancensus-db` on SER), and Grafana's admin password, OIDC client secret and
   MaxMind license key (`grafana_*`, read by `grafana` and `grafana-geoip` on SER). Other services use them too, by the rule below: AutoKuma, Dozzle
-  and Homarr on SER, and AutoKuma, Diurnal, Navidrome, Radarr, Recyclarr, RomM, Sonarr, Tandoor, Tracearr and Unpackerr on Main (`<app>_*`). Each real file is gitignored beside its
+  and Homarr on SER, and AutoKuma, Diurnal, Navidrome, Radarr, Recyclarr, RomM, Shelfmark, Sonarr, Tandoor, Tracearr and Unpackerr on Main (`<app>_*`). Each real file is gitignored beside its
   `<name>.template`; create it owner-only (`umask 077`), then give it to the container's user with the commands above
   that service's `user:` line, and a trailing newline is fine (Authelia, LLDAP, Postgres's `_FILE` and the Valkey
   `$(cat ...)` wrappers all drop it). The exception is linuxserver's `FILE__*`, which keeps it: write `romm_streaming_broker_secret`,
@@ -129,6 +129,9 @@ avoid that:
   can only take its password from its command line or a config file, so its `command:` writes `/tmp/valkey.conf` from
   the secret (`umask 077`) and then runs the image's own `docker-entrypoint.sh` with it. The same idea as the Traefik
   indirection above, but reading a secret file rather than an environment variable.
+- **Secret file read by the container's shell, for apps that only take environment variables** (`shelfmark`): `command:` sets the
+  variable from the file (`$$(cat ...)`) and then `exec`s the image's own command. The value is in the process's environment, but not in
+  `docker inspect`.
 - **What's not done, on purpose**: LLDAP's DB password stays inside `LLDAP_DATABASE_URL`, an accepted risk
   (`.claude/security-register.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB
   passwords as plain `environment:` values: the rule above applies when one is next updated.

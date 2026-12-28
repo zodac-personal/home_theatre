@@ -29,6 +29,12 @@ Each [full backup](../backups.md#export-keys) makes one PDF of every recipe, to 
 contents (each line is a link) and the recipes with their photos. It goes in the snapshot, and a copy that opens without restic goes
 beside the restic repository on the NAS as `tandoor-recipes.pdf`, which each run replaces. It is only as new as the last backup.
 
+If the backup share [only lets root in](../backups.md#browsing-the-backup-share), copy it out from Main and send it to whoever needs it:
+
+```bash
+sudo install -m 644 <folder holding the restic repository>/tandoor-recipes.pdf ~/
+```
+
 - **Setup:** make a read-only token, as `env/backup.env.template` describes, and put it in `BACKUP_TANDOOR_API_TOKEN` in
   `env/backup.env` on Main.
 - **Not in it:** recipes that are themselves a file, files attached to a step (pictures are in it), pictures inside a step's text, and

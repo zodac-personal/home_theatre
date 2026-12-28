@@ -21,7 +21,8 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Exports:** a container group can also have the app's own export, taken through its API before anything is stopped,
   by a script at `scripts/backup/exports/<name>.sh` (how to write one is in `scripts/backup/lib.sh`, "Exports"). The
   file goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh`
-  restores from the dumps and files, not from it. If an export fails and its container group is the only one in the
+  restores from the dumps and files, not from it. (Tandoor's is a PDF to read, not to import.)
+  If an export fails and its container group is the only one in the
   run, that is an error: nothing is stopped or backed up. With more than one, the container group is still backed up
   without it, with a warning that is listed again at the end (or an error, if every one of them had its export fail).
   The container groups that have one are listed under [Export keys](#export-keys) and [*arr exports](#arr-exports).
@@ -65,6 +66,18 @@ scripts/backup/backup.sh                          # Everything (asks first; -y m
 scripts/backup/backup.sh --container-group romm   # One container group, e.g. before upgrading it
 scripts/backup/backup.sh --host ser               # One host
 ```
+
+### Browsing the backup share
+
+The share's folder on Main may say "Permission denied" to your own user, even if your NAS account can write to it: NFS sends the NAS
+your numeric user ID, not a login, and only Main's root is let in. Open it as root instead:
+
+- **GNOME Files:** press `Ctrl+L` and enter `admin://<path of the share on Main>`
+- **Terminal:** `sudo ls -l <path of the share on Main>`
+
+Don't `chmod` the folder or change the NFS rule's squash setting (on a Synology NAS, "No mapping") to get in: either could stop the
+backups working. As root nothing stops a mistake, so never delete, move or rename anything inside the restic repository by hand:
+snapshots share its files. The [recipe book](apps/tandoor.md#recipe-book) beside it is safe to delete: the next full backup makes a new one.
 
 ## Restoring
 

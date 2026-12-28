@@ -51,7 +51,7 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | <img src="logos/doplarr.png" alt="Doplarr logo" width="24">         | [Doplarr](doc/apps/doplarr.md)         | Discord bot for requests                   | Main    | Discord                                    |
 | <img src="logos/lidarr.png" alt="Lidarr logo" width="24">           | [Lidarr](doc/apps/lidarr.md)           | Music manager                              | Main    | `lidarr.<domain>`                          |
 | <img src="logos/nzb360.png" alt="nzb360 logo" width="24">           | [nzb360](doc/apps/nzb360.md)           | Manages the downloads from a phone         | Android | -                                          |
-| <img src="logos/prowlarr.png" alt="Prowlarr logo" width="24">       | [Prowlarr](doc/apps/prowlarr.md)       | Indexer manager, with FlareSolverr         | Main    | `prowlarr.<domain>`                        |
+| <img src="logos/prowlarr.png" alt="Prowlarr logo" width="24">       | [Prowlarr](doc/apps/prowlarr.md)       | Indexer manager                            | Main    | `prowlarr.<domain>`                        |
 | <img src="logos/qbittorrent.png" alt="qBittorrent logo" width="24"> | [qBittorrent](doc/apps/qbittorrent.md) | Torrent client (one in Docker, one native) | Main    | `qbittorrent.<domain>`, `torrent.<domain>` |
 | <img src="logos/radarr.png" alt="Radarr logo" width="24">           | [Radarr](doc/apps/radarr.md)           | Film manager                               | Main    | `radarr.<domain>`                          |
 | <img src="logos/readarr.png" alt="Readarr logo" width="24">         | [Readarr](doc/apps/readarr.md)         | Ebook manager (retired upstream)           | Main    | `readarr.<domain>`                         |

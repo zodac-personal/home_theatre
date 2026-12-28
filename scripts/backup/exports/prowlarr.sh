@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The 'prowlarr' container group's export: Prowlarr's own backup, through its API (how, and what is in it, is in
-# lib/arr.sh). FlareSolverr, in the same group, has nothing to export.
+# lib/arr.sh).
 #
 # Run by backup.sh while Prowlarr is still up (see "Exports" in lib.sh). By hand, as root, from anywhere:
 #   sudo scripts/backup/exports/prowlarr.sh main <output dir>

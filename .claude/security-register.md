@@ -109,12 +109,6 @@ Decided by the owner; revisit only if the stated condition changes.
   rewriting, which is what kop's own writes are). Still accepted: `docker inspect traefik-kop` on Main shows the
   password, as traefik-kop takes it only as `REDIS_PASS` (no file option in 0.22.0), and anything with kop's client key
   on Main can write routes. Revisit if traefik-kop gains a password file option.
-- **17. FlareSolverr runs as 1000, Main's login user (2026-12-23).** It's the image's fixed ID: FlareSolverr patches
-  `/app/chromedriver` in place at every start (a hard-coded path, owned by 1000, mode 755), so it exits with any other
-  UID (checked on v3.5.2), and it can't be `read_only` for the same reason. So an escape from its Chromium, which loads
-  untrusted sites, lands as the login account (sudo, docker). Declined: a custom Dockerfile re-owning `/app` to its own
-  ID (bespoke, and every version bump touches it). Revisit if FlareSolverr makes the chromedriver path configurable or
-  stops patching it, or if Main's login user moves off 1000.
 - **27. The *arr apps run pre-release builds (2026-12-24).** Radarr, Lidarr, Prowlarr and Readarr use the linuxserver
   `nightly` tags and Sonarr `develop`, all internet-facing. The owner chose these channels on purpose (Sonarr's OIDC,
   for one, exists only in v5). They're pinned, so a bump is still a deliberate, reviewable change. Keep each app on its

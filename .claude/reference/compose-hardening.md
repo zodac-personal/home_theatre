@@ -105,7 +105,6 @@ Rules:
 |---------------|-----------------------------------------------------------------------------------|----------------------------------------------|
 | `0`           | Only where the image needs root, with a reason (`dash`, `dash-ser`: host metrics) | —                                            |
 | `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                         |
-| `1000`        | `flaresolverr` (Main) — image-fixed, patches its own `/app/chromedriver`          | done (accepted risk 17)                      |
 | **2000–2099** | **Platform**                                                                      |                                              |
 | `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                         |
 | `2001`        | `authelia`, `authelia-db`, `authelia-cache`                                       | done                                         |
@@ -130,7 +129,7 @@ Rules:
 | `2107`        | `ottrbox`                                                                         | done                                         |
 | `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done                                         |
 | `2109`        | `whisper`                                                                         | done                                         |
-| `2110`        | *(free: was `flaresolverr`, which needs the image's `1000`)*                      | -                                            |
+| `2110`        | *(free: was `flaresolverr`, removed)*                                             | -                                            |
 | **2200–2299** | **Media** (plus the DSM group `media` for the NAS, `MEDIA_GID`)                   |                                              |
 | `2200`        | `qbittorrent`                                                                     | done                                         |
 | `2201`–`2204` | `radarr`, `sonarr`, `lidarr`, `readarr`                                           | done                                         |
@@ -237,8 +236,7 @@ socket and lock file, with `uid=`/`gid=` set to its `user:` (as `romm-db`). A `r
 It works well for any stateless service: if you're adding one, set it there rather than waiting for a follow-up pass.
 Test it first: run the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real
 workload (for a database: a fresh init, a write, a restart), and check `docker diff` shows nothing outside its mounts.
-Not every image can take it, and those keep a comment with the reason beside their config: FlareSolverr patches its
-bundled chromedriver in place at every start. A single file the entrypoint rewrites can be mounted on its own instead:
+Not every image can take it, and those keep a comment with the reason beside their config. A single file the entrypoint rewrites can be mounted on its own instead:
 `reitti-tile-cache` renders `/etc/nginx/nginx.conf` at every start, so that file is a host bind mount owned by its UID. A
 failed startup may not name the path: Authelia only logged "Errors occurred performing startup checks" when it couldn't
 write `/app/.healthcheck.env` (fixed with its documented `server.disable_healthcheck` and a compose healthcheck), so

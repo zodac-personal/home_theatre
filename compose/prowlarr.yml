@@ -13,8 +13,6 @@ services:
     cap_drop:
       - ALL
     depends_on:
-      flaresolverr:
-        condition: service_healthy
       lidarr:
         condition: service_healthy
       radarr:
@@ -85,55 +83,3 @@ services:
     volumes:
       # Persistent volumes
       - ../storage/prowlarr/config/:/config/
-
-  # Cloudflare rate-limiter solver
-  flaresolverr:
-    image: flaresolverr/flaresolverr:v3.5.2  # https://hub.docker.com/r/flaresolverr/flaresolverr/tags
-    container_name: flaresolverr
-    hostname: flaresolverr
-    cap_drop:
-      - ALL
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: "1024M"  # Chromium; /tmp tmpfs usage below also counts against this
-          pids: 512
-    environment:
-      # Base config
-      TZ: "${TIMEZONE:?Timezone missing}"
-      # Logging config
-      LOG_LEVEL: "info"
-    healthcheck:
-      interval: 30s
-      retries: 3
-      start_period: 30s
-      test: [ "CMD", "curl", "--silent", "--fail", "http://127.0.0.1:8191/" ] # wget not installed
-      timeout: 5s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - prowlarr
-    # No read_only: its undetected-chromedriver patches /app/chromedriver (a path FlareSolverr hard-codes) in place at
-    # every start, and Chromium writes under /app (checked on v3.5.2). Working round it would mean a bespoke writable copy
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges=true
-    tmpfs:
-      # Chromium runs with --disable-dev-shm-usage, so its shared memory lives in /tmp (64m is too small for it)
-      - /tmp:size=512m,noexec,nosuid,nodev
-    # Image's fixed 'flaresolverr' user (1000), not an ID of its own: it patches /app/chromedriver in place at every start
-    # (a hard-coded path, shipped owned by 1000 with mode 755), so any other UID exits with "Permission denied:
-    # '/app/chromedriver'" (checked on v3.5.2). 1000 is also the login user on Main: accepted risk 17 in
-    # .claude/security-register.md.
-    # Host setup, from the repo root on Main:
-    #   One-off (new host, or restored storage):
-    #     sudo install -d -o 1000 -g 1000 storage/flaresolverr storage/flaresolverr/config
-    #     sudo chown -R 1000:1000 storage/flaresolverr/config
-    user: "1000:1000"
-    volumes:
-      # Persistent volumes
-      - ../storage/flaresolverr/config/:/config/

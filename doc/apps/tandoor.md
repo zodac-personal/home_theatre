@@ -22,3 +22,23 @@ to your own domain. There is no environment variable for this.
 ## Backups
 
 To export only the recipes, click the toolbox icon in the toolbar, then **Export** > **All recipes** > **Export**.
+
+### Recipe book
+
+Each [full backup](../backups.md#export-keys) makes one PDF of every recipe, to read while Tandoor is down. It has a title page, the
+contents (each line is a link) and the recipes with their photos. It goes in the snapshot, and a copy that opens without restic goes
+beside the restic repository on the NAS as `tandoor-recipes.pdf`, which each run replaces. It is only as new as the last backup.
+
+- **Setup:** make a read-only token, as `env/backup.env.template` describes, and put it in `BACKUP_TANDOOR_API_TOKEN` in
+  `env/backup.env` on Main.
+- **Not in it:** recipes that are themselves a file, files attached to a step (pictures are in it), pictures inside a step's text, and
+  other people's private recipes. The backup's log lists the first two by name.
+- **Not for restoring:** Tandoor can't import it. Restore the `tandoor` container group instead.
+
+To make one without a backup, run from the repo root on Main:
+
+```bash
+mkdir -p backup_export && sudo scripts/backup/exports/tandoor.sh main backup_export
+```
+
+The layout is in `docker/tandoor-recipe-book/`. Its image is built on Main the first time, which needs the internet.

@@ -3,7 +3,7 @@
 Load this when: editing `README.md` or `doc/`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
 scan failed.
 
-Four workflows in `.github/workflows/`. All are path-triggered (only run when relevant files change) on pushes to
+Five workflows in `.github/workflows/`. All are path-triggered (only run when relevant files change) on pushes to
 `master`; the CVE scan also runs daily, and the Cloudflare check weekly:
 
 - **`doc.yml`** — triggers on changes to `README.md`, any Markdown file in `doc/`, `doc/.markdownlint.json`, or itself. Runs
@@ -14,6 +14,10 @@ Four workflows in `.github/workflows/`. All are path-triggered (only run when re
 
 If you're editing these files by hand, match the rules rather than writing freely and fixing lint failures
 afterward — the line-length and heading-style rules in particular are easy to violate accidentally in prose.
+
+- **`docker.yml`**: triggers on changes to any `docker/**/Dockerfile`, `doc/.hadolint.yaml`, or itself. Runs `hadolint` on every
+  Dockerfile in `docker/`. The only one is `docker/tandoor-recipe-book/`, built on Main by `scripts/backup/exports/tandoor.sh`, not by a
+  compose file: the CVE scan doesn't see it, and its pins (Python, WeasyPrint) are bumped by hand. It runs with no network.
 
 - **`compose.yml`**: triggers on changes to `compose/**`, the root `docker-compose*.yml`, `env/**/*.template`,
   `.github/scripts/check_compose_baseline.py`, or itself. It copies each `env/**/*.template` to its real name, runs
@@ -56,6 +60,3 @@ Every action is pinned by full commit SHA with its release tag as a comment (`us
 as GitHub's security hardening guide recommends: a tag can be moved to other code, a commit can't. Keep that form when
 adding or bumping one, and take the SHA from the release's tag (`git ls-remote https://github.com/<owner>/<repo>
 refs/tags/<tag>`, the peeled `^{}` line if there is one). Bumped by hand, like the images.
-
-The `docker.yml` workflow (Hadolint and a SonarQube scan of `docker/`) was removed on 2026-12-17, as the stack has no
-custom Dockerfiles left. If one is added, restore the lint from git history.

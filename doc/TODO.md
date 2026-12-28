@@ -22,11 +22,6 @@ for an emergency copy, where cost matters more than speed. Check the prices agai
   the snapshots to a second repository created with `--copy-chunker-params`, back the other files up straight to it (so they
   take no NAS space), and test a restore before relying on it
 
-### Tandoor's export
-
-- Decide how to add an [export script](backups.md#full-backups) for [Tandoor](apps/tandoor.md): its API token can start an export of
-  the recipes, but not download it.
-
 ## Sign-in
 
 ### Avatars from LLDAP

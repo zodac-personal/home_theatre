@@ -1,0 +1,3 @@
+failure-threshold: warning
+ignored:
+  - DL3018  # Alpine deletes old package versions, so pinning them breaks the build

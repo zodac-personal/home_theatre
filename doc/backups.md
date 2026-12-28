@@ -118,19 +118,19 @@ upgrade it again when you're ready.
 
 A full backup covers all of these apps too. Use an export to move an app's data elsewhere, or for a quick copy before a change.
 
-| App                                                    | How                                                                                            |
-|--------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also weekly, and by [each full backup](#arr-exports) |
-| [AudioBookShelf](apps/audiobookshelf.md#backups)       | **Settings** > **Backups** > **Create Backup**. Also taken by each full backup                 |
-| [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/`      |
-| [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                           |
-| [Emby](apps/emby.md#backups)                           | The Backup & Restore plugin, every night                                                       |
-| [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**. Also taken by each full backup             |
-| [LANCensus](apps/lancensus.md)                         | **Settings** > **Backup**. Also taken by each full backup                                      |
-| [Linkwarden](apps/linkwarden.md#backups)               | **Settings** > **Account** > **Export Data**, for one user. Also taken by each full backup     |
-| [Speedtest Watcher](apps/speedtest-watcher.md#backups) | **Settings** > **Storage**, without the OIDC settings. Also taken by each full backup          |
-| [Tandoor](apps/tandoor.md#backups)                     | **Export** > **All recipes**                                                                   |
-| [Tracearr](apps/tracearr.md#backups)                   | **Settings** > **Backup** > **Create Backup**. Also weekly, and by each full backup            |
+| App                                                    | How                                                                                                       |
+|--------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also weekly, and by [each full backup](#arr-exports)            |
+| [AudioBookShelf](apps/audiobookshelf.md#backups)       | **Settings** > **Backups** > **Create Backup**. Also taken by each full backup                            |
+| [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/`                 |
+| [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                                      |
+| [Emby](apps/emby.md#backups)                           | The Backup & Restore plugin, every night                                                                  |
+| [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**. Also taken by each full backup                        |
+| [LANCensus](apps/lancensus.md)                         | **Settings** > **Backup**. Also taken by each full backup                                                 |
+| [Linkwarden](apps/linkwarden.md#backups)               | **Settings** > **Account** > **Export Data**, for one user. Also taken by each full backup                |
+| [Speedtest Watcher](apps/speedtest-watcher.md#backups) | **Settings** > **Storage**, without the OIDC settings. Also taken by each full backup                     |
+| [Tandoor](apps/tandoor.md#backups)                     | **Export** > **All recipes**. Each full backup makes a [PDF of them](apps/tandoor.md#recipe-book) instead |
+| [Tracearr](apps/tracearr.md#backups)                   | **Settings** > **Backup** > **Create Backup**. Also weekly, and by each full backup                       |
 
 If an export stays inside the container, copy it out from the host:
 
@@ -152,6 +152,7 @@ group stops**.
 | `lancensus`      | `BACKUP_LANCENSUS_API_KEY`      | `lancensus-export_v<version>_<time>.json`                               |
 | `linkwarden`     | `BACKUP_LINKWARDEN_TOKENS`      | `linkwarden-export_<name>_v<version>_<time>.json`, one per user         |
 | `speedtest`      | `BACKUP_SPEEDTEST_API_TOKEN`    | `speedtest-watcher-<data or settings>_v<version>_<time>.json`           |
+| `tandoor`        | `BACKUP_TANDOOR_API_TOKEN`      | `tandoor-recipes_v<version>_<time>.pdf`, for reading only               |
 | `tracearr`       | None needed                     | `tracearr-backup-<time>.zip`                                            |
 
 They are in the snapshot beside the database dumps. `restore.sh` doesn't take them out, so use restic, from the repo root on Main:

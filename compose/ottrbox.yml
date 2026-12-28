@@ -33,7 +33,8 @@ services:
       traefik.http.routers.ottrbox.rule: "Host(`ftp.${DOMAIN_NAME}`)"
       traefik.http.routers.ottrbox.entrypoints: "websecure"
       traefik.http.routers.ottrbox.tls: "true"
-      traefik.http.routers.ottrbox.middlewares: "no-forward-auth@file"
+      # Without strip-content-encoding, anyone can reach a known-exploited bug in its Node.js: see that middleware's file
+      traefik.http.routers.ottrbox.middlewares: "strip-content-encoding@file,no-forward-auth@file"
       traefik.http.services.ottrbox.loadbalancer.server.port: "4020"
       # Monitor config
       kuma.ottrbox.http.name: "Ottrbox (File Share)"

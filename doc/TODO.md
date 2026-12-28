@@ -73,6 +73,16 @@ A database's password is only worth moving if its app reads it from a file too, 
   sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
 - **SonarQube:** move its database to PostgreSQL 19 once SonarQube supports it.
 
+## Known-exploited CVEs with no fix
+
+The daily image scan found these on 2026-12-28. An attacker could reach them, and the latest release of each app still has them. They are
+suppressed in [`.github/cve-ignore.yml`](../.github/cve-ignore.yml), so the scan stays quiet about them until the image is bumped:
+
+- **Ottrbox:** CVE-2026-111497, a memory bug in brotli decompression. Its Node.js decompresses request bodies before anyone signs in, so
+  anyone who can open the site can reach it. Its last commit was in January 2026. Look for an alternative; until then, Traefik removes the
+  `Content-Encoding` request header (`middleware_strip-content-encoding.yml`), which stops it except on LAN port `4020`.
+- **Readarr:** CVE-2026-111497, in its bundled .NET 6, which decompresses replies from the sites it queries. See Readarr under "Apps".
+
 ## Maintenance
 
 - **Logs of every container:** repeat the review with the `log-review` Claude skill once the containers have run for a week. The first

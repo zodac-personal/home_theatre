@@ -31,13 +31,17 @@ The same two settings help if OIDC ever breaks.
 
 ## Integrations
 
-Homarr can only send an API key, and the public `/api` of Lidarr, Prowlarr and Readarr also needs an Authelia login. Their
-integration URLs must therefore be the LAN ones:
+Homarr reaches the *arr apps at their LAN addresses. Lidarr, Prowlarr and Readarr need this, as Homarr can only send an API key and
+their public `/api` also needs an Authelia login. Radarr and Sonarr would work through their public hostnames, but the LAN address
+keeps their keys away from Cloudflare, and works without the internet:
 
 | App                     | Integration URL              |
 |-------------------------|------------------------------|
+| [Radarr](radarr.md)     | `http://<MAIN_HOST_IP>:4000` |
+| [Sonarr](sonarr.md)     | `http://<MAIN_HOST_IP>:4001` |
 | [Lidarr](lidarr.md)     | `http://<MAIN_HOST_IP>:4002` |
 | [Readarr](readarr.md)   | `http://<MAIN_HOST_IP>:4004` |
 | [Prowlarr](prowlarr.md) | `http://<MAIN_HOST_IP>:4016` |
 
-The links that you click can stay on the public hostnames. Update an integration whenever its app's API key changes.
+Set each integration's external URL to the app's public hostname (`https://sonarr.<domain>`). Without it, Homarr builds its links from
+the integration URL, so the public board would show visitors Main's LAN IP. Update an integration whenever its app's API key changes.

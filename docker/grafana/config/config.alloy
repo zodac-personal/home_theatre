@@ -184,7 +184,7 @@ loki.process "traefik_access" {
 	// here if an app uses another one. Only what goes to Loki is masked: access.log on disk keeps the full URLs.
 	// Traefik's JSON writes '&' as \u0026; %3F, %26 and %3D are '?', '&' and '=' in a URL nested in another (Authelia's rd=)
 	stage.replace {
-		expression = `(?i)(?:[?&]|\\u0026|%3F|%26)(?:api_?key|(?:access_|refresh_|id_|auth_?|x-emby-|x-plex-)?token|jwt|password|passwd|pwd|secret|client_secret|code|state)(?:=|%3D)((?:[^&"\\]|\\["\\/bfnrt]|\\u00(?:[013-9a-f][0-9a-f]|2[0-57-9a-f]))+)`
+		expression = `(?i)(?:[?&]|\\u0026|%3F|%26)(?:api_?key|(?:access_?|refresh_?|id_|auth_?|set|x-emby-|x-plex-)?token|jwt|password|passwd|pwd|secret|client_secret|code|state)(?:=|%3D)((?:[^&"\\]|\\["\\/bfnrt]|\\u00(?:[013-9a-f][0-9a-f]|2[0-57-9a-f]))+)`
 		replace    = "***"
 	}
 

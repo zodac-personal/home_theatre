@@ -72,7 +72,7 @@ done < "${work}/ids"
 rm -f "${work}/ids"
 
 # App log files: *.log, *.log.N, *.log-*, and *.txt in a logs directory (Emby, the *arr apps). Not Traefik's access log
-# (one line per request, already in Loki for SER), nor databases' own directories.
+# (one line per request: the access-log-review skill collects it), nor databases' own directories.
 if sudo -n true 2>/dev/null; then
   if cd "${repo}"; then
     sudo -n find storage -xdev \( -path '*/access/access.log*' -o -path 'storage/*-db/*' \) -prune -o \

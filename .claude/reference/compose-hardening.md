@@ -35,6 +35,9 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   files there: RomM's `ROMM_TMP_PATH` points its download/conversion caches at a volume instead.
   Check the image's own `TMPDIR` too (`docker image inspect`): linuxserver's *arr images set it to `/run/<app>-temp`, and the apps
   copy their whole database there for each backup, which fills a small `/run`, so `TMPDIR` points at `/config/tmp` on disk.
+- **Secrets from files**: every password, key, token and client secret goes through the app's `*_FILE` variable wherever it has one,
+  and another way only if there is none. The CI script doesn't check this. The rule and the pattern are in
+  [`secrets-and-env.md`](secrets-and-env.md).
 - **`deploy.resources.limits`** — set `cpus`, `memory`, and `pids` sized to what the service actually needs;
   copy from a comparable existing service rather than guessing generously.
 - **`logging: {driver: json-file, options: {max-size, max-file}}`** — no unbounded log growth. `10m`/`3` for

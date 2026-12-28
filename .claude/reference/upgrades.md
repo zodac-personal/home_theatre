@@ -12,9 +12,11 @@ Load this when: bumping an image version, or performing a DB major-version upgra
 4. Remove the old tag's entries from `.github/cve-ignore.yml` in the same commit (the daily CVE scan fails on a
    suppression for an image that's no longer deployed). If the new version still has the CVE, the scan reports it
    again, to suppress afresh or not. See `cve-scan.yml` in [`ci-and-linting.md`](ci-and-linting.md).
-5. `docker compose up --build -d <service> --wait` to apply, then check the healthcheck goes green and check
+5. If the service still has secrets in `environment:`, check whether the new version can read them from a `*_FILE` variable, and move
+   them if so: the rule is in [`secrets-and-env.md`](secrets-and-env.md).
+6. `docker compose up --build -d <service> --wait` to apply, then check the healthcheck goes green and check
    logs before considering it done.
-6. Some release notes are worth watching for a specific feature:
+7. Some release notes are worth watching for a specific feature:
    - **Tracearr**: mapping OIDC groups to roles, and creating people from OIDC (asked for in
      [discussion #1564](https://github.com/connorgallopo/Tracearr/discussions/1564)). If it ships, tell the owner: roles could
      then be managed in LLDAP (`doc/TODO.md` has the steps).

@@ -68,18 +68,33 @@ Rules:
 Compose files use `${VAR:?[service] message}` (not a plain `${VAR}`) for anything that must be set:
 
 ```yaml
-POSTGRES_PASSWORD: "${TANDOOR_DB_PASSWORD:?[tandoor] Database password missing}"
+POSTGRES_DB: "${TANDOOR_DB_NAME:?[tandoor-db] Database name missing}"
 ```
 
 This fails `docker compose up` fast with a clear error instead of starting the container misconfigured
-(e.g. Postgres with an empty password). Follow this pattern for any new required variable — the `[service]`
-prefix matters when several services fail at once. Variables with a sensible default use `${VAR:-default}`
-instead (e.g. `AUTHELIA_INTERNAL_PORT:-9091`).
+(e.g. Postgres with the wrong database name). Follow this pattern for any new required variable — the `[service]`
+prefix matters when several services fail at once. Secrets go in files instead, where the app allows it (next
+section). Variables with a sensible default use `${VAR:-default}` instead (e.g. `AUTHELIA_INTERNAL_PORT:-9091`).
 
 ## Keeping secrets out of `docker inspect` / process listings
 
-`environment:` values are visible via `docker inspect`, `/proc/<pid>/environ`, and crash dumps. Two patterns
-in this repo address that for the cases that matter most:
+**The rule (owner, 2026-12-28): every secret of a new or updated service goes through the app's `*_FILE` variable wherever it has one.**
+A secret is any password, key, token, client secret, or URL containing one. Use another option only if no `*_FILE` variable exists.
+"Updated" includes an image bump: check then whether the new version has gained one, and move the secrets it covers.
+
+1. **Check for one** in the docs and the source at the pinned version, the image's entrypoint script included: some images take the
+   suffix on any variable without documenting it well. Names vary: `*_FILE`, Grafana's `GF_*__FILE`, linuxserver's `FILE__*`.
+2. **If it exists**, use it with a Compose `file:` secret from `env/secrets/<name>` (below), mounted only into the containers that need it.
+   For a database, move the app's copy of the password and the `-db` service's `POSTGRES_PASSWORD_FILE` together.
+3. **If it doesn't**, use another documented way to read the secret from a file (such as Unpackerr's `filepath:` values, or a config
+   file), and only then a plain `environment:` value with the `:?` guard above. Say in a comment beside it that the app has no file
+   option, and in which version that was checked.
+
+An existing service that doesn't follow this yet is in `doc/TODO.md` ("More secrets from files"), with what each app supports: update that
+list when one moves.
+
+`environment:` values are visible via `docker inspect`, `/proc/<pid>/environ`, and crash dumps. The patterns in this repo that
+avoid that:
 
 - **Redis/Valkey password indirection** (`compose/traefik.yml`): the static Traefik config file carries a
   `__REDIS_PASSWORD__` placeholder; at container start, a shell command substitutes the real value from a
@@ -112,7 +127,7 @@ in this repo address that for the cases that matter most:
   indirection above, but reading a secret file rather than an environment variable.
 - **What's not done, on purpose**: LLDAP's DB password stays inside `LLDAP_DATABASE_URL`, an accepted risk
   (`.claude/security-register.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB
-  passwords as plain `environment:` values; move them to files when touching those stacks.
+  passwords as plain `environment:` values: the rule above applies when one is next updated.
 
 ## User/group IDs
 

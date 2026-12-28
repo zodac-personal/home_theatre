@@ -54,6 +54,9 @@ config, so most changes need no edit, but check:
 - **Storage or databases that change shape:** data outside `storage/`, a database that isn't a `*-db` service, or one
   that needs special restore steps (as TimescaleDB does in `PG_RESTORE_SCRIPT`). Check `--dry-run`'s plan for it.
 
+Its secrets go through the app's `*_FILE` variables wherever they exist, and another way only if there is none. This covers version bumps
+too: [`secrets-and-env.md`](reference/secrets-and-env.md) has the rule and the pattern.
+
 The documentation changes in the same piece of work too: the app's page in `doc/apps/` (same layout as the others; `logos/<page
 name>.png` as its logo, which the owner reviews before it's committed), its rows in the README's app and sign-in tables, and, for a new `-db`
 service, the table in `doc/database-upgrades.md`. A page's facts table says where its data is and how it signs in, so keep it true.

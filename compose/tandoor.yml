@@ -7,6 +7,16 @@ networks:
     driver: bridge
     internal: true  # No egress: backing services talk only to their application
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above tandoor's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  tandoor_db_password:
+    file: ../env/secrets/tandoor_db_password
+  tandoor_secret_key:
+    file: ../env/secrets/tandoor_secret_key
+  tandoor_socialaccount_providers:
+    file: ../env/secrets/tandoor_socialaccount_providers  # JSON with the OIDC client's settings and secret: see its .template
+
 services:
 
   # Recipe Manager
@@ -32,36 +42,19 @@ services:
       # Login rate limits are per client IP; this many proxies (Cloudflare, Traefik, Tandoor's own nginx) are skipped to find it
       ALLAUTH_TRUSTED_PROXY_COUNT: "3"
       SOCIAL_PROVIDERS: "allauth.socialaccount.providers.openid_connect"
-      # 'client_id' must match the 'Tandoor OIDC' client in Authelia
+      # The whole JSON is a file, as it holds the client secret. In it, 'client_id' must match the 'Tandoor OIDC' client in Authelia.
       # django-allauth's 'APPS' format (https://docs.allauth.org/en/latest/socialaccount/providers/openid_connect.html).
       # Not the legacy 'SERVERS' format: allauth converts that to 'APPS' and drops every other key, OAUTH_PKCE_ENABLED included
-      SOCIALACCOUNT_PROVIDERS: |
-        {
-          "openid_connect": {
-            "OAUTH_PKCE_ENABLED": true,
-            "APPS": [
-              {
-                "provider_id": "authelia",
-                "name": "Authelia",
-                "client_id": "wiVnb3bpNGXQrKLXksSMN5yxGUOW2NLmByxEQGAE",
-                "secret": "${TANDOOR_OIDC_CLIENT_SECRET:?[tandoor] OIDC client secret missing}",
-                "settings": {
-                  "server_url": "${TANDOOR_OIDC_WELLKNOWN_URL:?[tandoor] OIDC URL missing}",
-                  "token_auth_method": "client_secret_basic"
-                }
-              }
-            ]
-          }
-        }
+      SOCIALACCOUNT_PROVIDERS_FILE: "/run/secrets/tandoor_socialaccount_providers"
       # Database config
       DB_ENGINE: "django.db.backends.postgresql"
       POSTGRES_HOST: "tandoor-db"
       POSTGRES_PORT: "${TANDOOR_DB_PORT:?[tandoor] Database port missing}"
       POSTGRES_DB: "${TANDOOR_DB_NAME:?[tandoor] Database name missing}"
-      POSTGRES_PASSWORD: "${TANDOOR_DB_PASSWORD:?[tandoor] Database password missing}"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/tandoor_db_password"
       POSTGRES_USER: "${TANDOOR_DB_USER:?[tandoor] Database user missing}"
       # Secrets config
-      SECRET_KEY: "${TANDOOR_SECRET_KEY:?[tandoor] Tandoor secret key missing}"
+      SECRET_KEY_FILE: "/run/secrets/tandoor_secret_key"
       # System config
       ALLOWED_HOSTS: "127.0.0.1,recipe.${DOMAIN_NAME}"
       DEBUG: "0"
@@ -99,6 +92,10 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4014:8080"
     restart: unless-stopped
+    secrets:
+      - tandoor_db_password
+      - tandoor_secret_key
+      - tandoor_socialaccount_providers
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -110,6 +107,9 @@ services:
     #     sudo chown -R 2100:2100 storage/tandoor storage/tandoor-db
     #   Whenever storage/tandoor-db is deleted (PostgreSQL major upgrade), recreate it before starting tandoor-db:
     #     sudo install -d -o 2100 -g 2100 storage/tandoor-db
+    #   Secrets, whenever one is created or changed:
+    #     for s in db_password secret_key socialaccount_providers; do sudo chown 2100:2100 "env/secrets/tandoor_${s}"; sudo chmod 400 "env/secrets/tandoor_${s}"; done
+    #   The DB password only counts when the database is created: to change it later, ALTER USER in tandoor-db first
     user: "2100:2100"
     volumes:
       # Persistent volumes
@@ -137,7 +137,7 @@ services:
       # Database config
       PGPORT: "${TANDOOR_DB_PORT:?[tandoor-db] Database port missing}"
       POSTGRES_DB: "${TANDOOR_DB_NAME:?[tandoor-db] Database name missing}"
-      POSTGRES_PASSWORD: "${TANDOOR_DB_PASSWORD:?[tandoor-db] Database password missing}"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/tandoor_db_password"  # https://hub.docker.com/_/postgres (Docker Secrets)
       POSTGRES_USER: "${TANDOOR_DB_USER:?[tandoor-db] Database user missing}"
       PGDATA: /var/lib/postgresql/data/pgdata
     expose:
@@ -157,6 +157,8 @@ services:
       - tandoor-internal
     read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
+    secrets:
+      - tandoor_db_password
     security_opt:
       - no-new-privileges=true
     tmpfs:

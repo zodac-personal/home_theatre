@@ -3,6 +3,14 @@ networks:
     name: homarr
     driver: bridge
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above homarr's volumes.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  homarr_oidc_client_secret:
+    file: ../env/secrets/homarr_oidc_client_secret  # Its digest is in the 'Homarr OIDC' client in Authelia
+  homarr_secret_key:
+    file: ../env/secrets/homarr_secret_key  # openssl rand -hex 32. Encrypts the integrations' credentials in its database: never change it
+
 services:
 
   # Homepage
@@ -34,7 +42,7 @@ services:
       AUTH_OIDC_AUTO_LOGIN: "true"
       AUTH_OIDC_CLIENT_ID: "XWHZppH34u95U2pJmTsDkQwrU5g8824h9PHICa9g"  # Must match the 'Homarr OIDC' client in Authelia
       AUTH_OIDC_CLIENT_NAME: "Authelia"
-      AUTH_OIDC_CLIENT_SECRET: "${HOMARR_OIDC_CLIENT_SECRET:?[homarr] OIDC client secret missing}"
+      AUTH_OIDC_CLIENT_SECRET_FILE: "/run/secrets/homarr_oidc_client_secret"  # Its entrypoint takes _FILE on any variable
       AUTH_OIDC_FORCE_USERINFO: "true"
       AUTH_OIDC_GROUPS_ATTRIBUTE: "groups"
       AUTH_OIDC_ISSUER: "${HOMARR_OIDC_URI:?[homarr] OIDC URI missing}"
@@ -44,7 +52,7 @@ services:
       # AUTH_OIDC_AUTO_LOGIN: "false"
       BASE_URL: "${HOMARR_BASE_URL:?[homarr] Base URL missing}"
       # Secrets config
-      SECRET_ENCRYPTION_KEY: "${HOMARR_SECRET_KEY:?[homarr] Secret key missing}"
+      SECRET_ENCRYPTION_KEY_FILE: "/run/secrets/homarr_secret_key"
     healthcheck:
       interval: 30s
       retries: 3
@@ -73,6 +81,9 @@ services:
     ports:
       - "${REVERSE_PROXY_HOST_IP}:5000:7575"
     restart: unless-stopped
+    secrets:
+      - homarr_oidc_client_secret
+      - homarr_secret_key
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -83,7 +94,10 @@ services:
     # Dedicated ID 2006 (same on every host, no host account), as Homarr's own PUID/PGID rather than user:. Under user:
     # its run.sh can't write the root-owned /etc/nginx/nginx.conf, /run/nginx or Next.js cache it renders at every start;
     # with PUID/PGID its entrypoint re-owns exactly those and /appdata, then runs everything as 2006 (checked on v2.16.0).
-    # No host setup: the entrypoint re-owns storage/homarr/data itself at every start.
+    # The entrypoint re-owns storage/homarr/data itself at every start, so only the secrets need host setup, from the repo
+    # root on SER, whenever one is created or changed. Owned by root, not 2006: the entrypoint reads them before it drops
+    # to 2006, and as root without DAC_OVERRIDE it can't read another user's files:
+    #     for s in oidc_client_secret secret_key; do sudo chown 0:0 "env/secrets/homarr_${s}"; sudo chmod 400 "env/secrets/homarr_${s}"; done
     volumes:
       # Persistent volumes
       - ../storage/homarr/data/:/appdata/

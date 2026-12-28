@@ -3,6 +3,18 @@ networks:
     name: servarr
     driver: bridge
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above unpackerr's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  unpackerr_lidarr_api_key:
+    file: ../env/secrets/unpackerr_lidarr_api_key
+  unpackerr_radarr_api_key:
+    file: ../env/secrets/unpackerr_radarr_api_key
+  unpackerr_readarr_api_key:
+    file: ../env/secrets/unpackerr_readarr_api_key
+  unpackerr_sonarr_api_key:
+    file: ../env/secrets/unpackerr_sonarr_api_key
+
 services:
 
   # Movie Manager
@@ -443,23 +455,24 @@ services:
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
+      # API keys: unpackerr has no *_FILE variables, but reads the file named after "filepath:" (examples/unpackerr.conf.example)
       # Lidarr config
-      UN_LIDARR_0_API_KEY: "${LIDARR_API_KEY:?[unpackerr] Lidarr API key missing}"
+      UN_LIDARR_0_API_KEY: "filepath:/run/secrets/unpackerr_lidarr_api_key"
       UN_LIDARR_0_PATHS_0: "/data/torrents/complete/lidarr"
       UN_LIDARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_LIDARR_0_URL: "http://lidarr:8686"
       # Radarr config
-      UN_RADARR_0_API_KEY: "${RADARR_API_KEY:?[unpackerr] Radarr API key missing}"
+      UN_RADARR_0_API_KEY: "filepath:/run/secrets/unpackerr_radarr_api_key"
       UN_RADARR_0_PATHS_0: "/data/torrents/complete/radarr"
       UN_RADARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_RADARR_0_URL: "http://radarr:7878"
       # Readarr config
-      UN_READARR_0_API_KEY: "${READARR_API_KEY:?[unpackerr] Readarr API key missing}"
+      UN_READARR_0_API_KEY: "filepath:/run/secrets/unpackerr_readarr_api_key"
       UN_READARR_0_PATHS_0: "/data/torrents/complete/readarr"
       UN_READARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_READARR_0_URL: "http://readarr:8787"
       # Sonarr config
-      UN_SONARR_0_API_KEY: "${SONARR_API_KEY:?[unpackerr] Sonarr API key missing}"
+      UN_SONARR_0_API_KEY: "filepath:/run/secrets/unpackerr_sonarr_api_key"
       UN_SONARR_0_PATHS_0: "/data/torrents/complete/sonarr"
       UN_SONARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_SONARR_0_URL: "http://sonarr:8989"
@@ -483,6 +496,11 @@ services:
     networks:
       - servarr
     restart: unless-stopped
+    secrets:
+      - unpackerr_lidarr_api_key
+      - unpackerr_radarr_api_key
+      - unpackerr_readarr_api_key
+      - unpackerr_sonarr_api_key
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -494,6 +512,8 @@ services:
     #     docker compose stop unpackerr
     #     sudo chown -R 2208:2208 storage/unpackerr
     #     docker compose up -d unpackerr
+    #   Secrets, whenever one is created or changed:
+    #     for a in lidarr radarr readarr sonarr; do sudo chown 2208:2208 "env/secrets/unpackerr_${a}_api_key"; sudo chmod 400 "env/secrets/unpackerr_${a}_api_key"; done
     user: "2208:2208"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the

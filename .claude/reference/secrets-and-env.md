@@ -18,10 +18,13 @@ Values come from small env files under `env/`, one set per included compose file
   `docker inspect`" below). For `read_only` services, which can't take an `environment:` secret: today LLDAP's admin
   password, JWT secret and key seed, Authelia's own secrets (`authelia_*`, its LDAP bind account's password included), and the Traefik
   provider password (read by `traefik` and `traefik-provider` on SER), and LANCensus's DB password and OIDC client
-  secret (`lancensus_*`, read by `lancensus` and `lancensus-db` on SER). Each real file is gitignored beside its
+  secret (`lancensus_*`, read by `lancensus` and `lancensus-db` on SER), and Grafana's admin password, OIDC client secret and
+  MaxMind license key (`grafana_*`, read by `grafana` and `grafana-geoip` on SER). Other services use them too, by the rule below: Dozzle
+  and Homarr on SER, and Tandoor, RomM and Unpackerr on Main (`<app>_*`). Each real file is gitignored beside its
   `<name>.template`; create it owner-only (`umask 077`), then give it to the container's user with the commands above
   that service's `user:` line, and a trailing newline is fine (Authelia, LLDAP, Postgres's `_FILE` and the Valkey
-  `$(cat ...)` wrappers all drop it).
+  `$(cat ...)` wrappers all drop it). The exception is linuxserver's `FILE__*`, which keeps it: write `romm_streaming_broker_secret`
+  without one (`openssl rand -hex 32 | tr -d '\n'`).
   It also holds the Traefik provider's mutual TLS files (`traefik_provider_{ca,server,client}.{crt,key}`), which are
   bind-mounted rather than used as secrets and have no `.template`: they are
   generated (and re-issued with `--reissue`) by `docker/traefik/scripts/issue-provider-certs.sh` on Main; "Valkey
@@ -118,7 +121,8 @@ avoid that:
   needs a group (owned by one container's user, group of the other, mode `440`), but first ask whether the second
   container should hold that secret at all: Authelia read LLDAP's admin password this way until it got a bind account of
   its own (2026-12-23). The app
-  reads each through its `*_FILE` variable (Authelia's `AUTHELIA_*_FILE`, Postgres's `POSTGRES_PASSWORD_FILE`).
+  reads each through its `*_FILE` variable (Authelia's `AUTHELIA_*_FILE`, Postgres's `POSTGRES_PASSWORD_FILE`, Grafana's
+  `GF_*__FILE` with two underscores).
   Authelia refuses to start if a secret is set in `configuration.yml` as well as through its `_FILE` variable, so its
   config leaves those keys out.
 - **Config file written to tmpfs, for apps with no `*_FILE` option** (`authelia-cache`, `traefik-provider`): Valkey

@@ -7,6 +7,30 @@ networks:
     driver: bridge
     internal: true  # No egress: backing services talk only to their application
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above romm's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  romm_db_password:
+    file: ../env/secrets/romm_db_password
+  romm_demozoo_api_key:
+    file: ../env/secrets/romm_demozoo_api_key  # Setting it is what enables Demozoo (since 5.5.0)
+  romm_igdb_client_secret:
+    file: ../env/secrets/romm_igdb_client_secret  # Twitch's, as TWITCH_CLIENT_ID in env/romm.env
+  romm_mobygames_api_key:
+    file: ../env/secrets/romm_mobygames_api_key  # Optional (may be empty)
+  romm_oidc_client_secret:
+    file: ../env/secrets/romm_oidc_client_secret  # Its digest is in the 'RomM OIDC' client in Authelia
+  romm_retroachievements_api_key:
+    file: ../env/secrets/romm_retroachievements_api_key  # Optional (may be empty)
+  romm_screenscraper_password:
+    file: ../env/secrets/romm_screenscraper_password  # Optional (may be empty)
+  romm_secret_key:
+    file: ../env/secrets/romm_secret_key
+  romm_steamgriddb_api_key:
+    file: ../env/secrets/romm_steamgriddb_api_key  # Optional (may be empty)
+  romm_streaming_broker_secret:
+    file: ../env/secrets/romm_streaming_broker_secret  # Shared with both webstations, which keep a trailing newline: openssl rand -hex 32 | tr -d '\n'
+
 services:
 
   # Video Game ROM Manager
@@ -37,7 +61,7 @@ services:
       OIDC_AUTOLOGIN: "true"
       OIDC_CLAIM_ROLES: "groups"
       OIDC_CLIENT_ID: "nzuvgxuOuMvycZqS5I1tPGMS92L9xmDXaPfJTH4m"  # Must match the 'RomM OIDC' client in Authelia
-      OIDC_CLIENT_SECRET: "${ROMM_OIDC_CLIENT_SECRET:?[romm] OIDC client secret missing}"
+      OIDC_CLIENT_SECRET_FILE: "/run/secrets/romm_oidc_client_secret"
       OIDC_ENABLED: "true"
       OIDC_END_SESSION_ENDPOINT: "${ROMM_OIDC_LOGOUT_URL:?[romm] RomM logout URL missing}"
       OIDC_PROVIDER: "Authelia"
@@ -67,7 +91,7 @@ services:
       DB_HOST: "romm-db"
       DB_NAME: "${ROMM_DB_NAME:?[romm] Database name missing}"
       DB_PORT: "${ROMM_DB_PORT:?[romm] Database port missing}"
-      DB_PASSWD: "${ROMM_DB_PASSWORD:?[romm] Database password missing}"
+      DB_PASSWD_FILE: "/run/secrets/romm_db_password"
       DB_USER: "${ROMM_DB_USER:?[romm] Database user missing}"
       # External systems config (https://docs.romm.app/latest/Getting-Started/Metadata-Providers/)
       CSDB_API_ENABLED: "false"
@@ -80,23 +104,23 @@ services:
       STEAM_API_ENABLED: "true"   # PC platforms only
       TGDB_API_ENABLED: "true"
       # External systems credentials
-      DEMOZOO_API_KEY: "${DEMOZOO_API_KEY:?[romm] Demozoo API key missing}"  # Setting the key is what enables Demozoo (since 5.5.0)
+      DEMOZOO_API_KEY_FILE: "/run/secrets/romm_demozoo_api_key"
       IGDB_CLIENT_ID: "${TWITCH_CLIENT_ID:?[romm] Twitch client ID missing}"
-      IGDB_CLIENT_SECRET: "${TWITCH_CLIENT_SECRET:?[romm] Twitch client secret missing}"
-      MOBYGAMES_API_KEY: "${MOBYGAMES_API_KEY:-}"
-      RETROACHIEVEMENTS_API_KEY: "${RETROACHIEVEMENTS_API_KEY:-}"
+      IGDB_CLIENT_SECRET_FILE: "/run/secrets/romm_igdb_client_secret"
+      MOBYGAMES_API_KEY_FILE: "/run/secrets/romm_mobygames_api_key"
+      RETROACHIEVEMENTS_API_KEY_FILE: "/run/secrets/romm_retroachievements_api_key"
       SCREENSCRAPER_USER: "${SCREENSCRAPER_USER:-}"
-      SCREENSCRAPER_PASSWORD: "${SCREENSCRAPER_PASSWORD:-}"
-      STEAMGRIDDB_API_KEY: "${STEAMGRIDDB_API_KEY:-}"  # Not picked up in scanners, only for manual image searches
+      SCREENSCRAPER_PASSWORD_FILE: "/run/secrets/romm_screenscraper_password"
+      STEAMGRIDDB_API_KEY_FILE: "/run/secrets/romm_steamgriddb_api_key"  # Not picked up in scanners, only for manual image searches
       # Emulator streaming config (the containers themselves are defined in docker/romm/config/config.yml)
-      STREAMING_BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm] Streaming broker secret missing}"
+      STREAMING_BROKER_SECRET_FILE: "/run/secrets/romm_streaming_broker_secret"
       # Logging config
       FORCE_COLOR: "true"
       LOGLEVEL: "INFO"
       # Network config
       IPV4_ONLY: "true"
       # Secrets config
-      ROMM_AUTH_SECRET_KEY: "${ROMM_SECRET_KEY:?[romm] Authentication secret key missing}"
+      ROMM_AUTH_SECRET_KEY_FILE: "/run/secrets/romm_secret_key"
     group_add:
       - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
     healthcheck:
@@ -135,6 +159,17 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4006:8080"
     restart: unless-stopped
+    secrets:
+      - romm_db_password
+      - romm_demozoo_api_key
+      - romm_igdb_client_secret
+      - romm_mobygames_api_key
+      - romm_oidc_client_secret
+      - romm_retroachievements_api_key
+      - romm_screenscraper_password
+      - romm_secret_key
+      - romm_steamgriddb_api_key
+      - romm_streaming_broker_secret
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -155,6 +190,9 @@ services:
     #     docker run --rm --user 2215:2215 --group-add "${MEDIA_GID}" -v "${ROM_GAMES_AND_BIOS_PARENT_DIRECTORY}:/library:ro" alpine sh -c 'find /library -type f ! -exec test -r {} \; -print 2>&1 | wc -l'
     #   Whenever storage/romm-db is deleted (PostgreSQL major upgrade), recreate it before starting romm-db:
     #     sudo install -d -o 2215 -g 2215 storage/romm-db
+    #   Secrets, whenever one is created or changed (the webstations read theirs as root, with DAC_OVERRIDE):
+    #     for f in env/secrets/romm_*; do case "${f}" in *.template) ;; *) sudo chown 2215:2215 "${f}"; sudo chmod 400 "${f}";; esac; done
+    #   The DB password only counts when the database is created: to change it later, ALTER USER in romm-db first
     user: "2215:2215"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
@@ -207,7 +245,7 @@ services:
       PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Streaming config
       SUBFOLDER: "/streaming/"  # Must match the Traefik PathPrefix and this container's entry in config.yml
-      BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm-webstation] Streaming broker secret missing}"
+      FILE__BROKER_SECRET: "/run/secrets/romm_streaming_broker_secret"
       BROKER_CSP_ENFORCE: "true"
       BROKER_FRAME_ANCESTORS: "'self'"  # Only RomM (same origin) may embed the player
       # GPU config (the same render node for rendering and encoding gives zero-copy encoding)
@@ -256,6 +294,8 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4015:3000"  # HTTP for Traefik only; 3001 (self-signed HTTPS) is deliberately not published
     restart: unless-stopped
+    secrets:
+      - romm_streaming_broker_secret
     security_opt:
       - no-new-privileges=true
     shm_size: "1gb"
@@ -303,7 +343,7 @@ services:
       PGID: "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
       # Streaming config
       SUBFOLDER: "/streaming-retro/"  # Must match the Traefik PathPrefix and this container's entry in config.yml
-      BROKER_SECRET: "${ROMM_STREAMING_BROKER_SECRET:?[romm-webstation-retro] Streaming broker secret missing}"
+      FILE__BROKER_SECRET: "/run/secrets/romm_streaming_broker_secret"
       BROKER_CSP_ENFORCE: "true"
       BROKER_FRAME_ANCESTORS: "'self'"  # Only RomM (same origin) may embed the player
       # GPU config (the same render node for rendering and encoding gives zero-copy encoding)
@@ -349,6 +389,8 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4022:3000"  # HTTP for Traefik only; 3001 (self-signed HTTPS) is deliberately not published
     restart: unless-stopped
+    secrets:
+      - romm_streaming_broker_secret
     security_opt:
       - no-new-privileges=true
     shm_size: "1gb"
@@ -430,7 +472,7 @@ services:
       # Database config
       PGPORT: "${ROMM_DB_PORT:?[romm-db] Database port missing}"
       POSTGRES_DB: "${ROMM_DB_NAME:?[romm-db] Database name missing}"
-      POSTGRES_PASSWORD: "${ROMM_DB_PASSWORD:?[romm-db] Database password missing}"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/romm_db_password"  # https://hub.docker.com/_/postgres (Docker Secrets)
       POSTGRES_USER: "${ROMM_DB_USER:?[romm-db] Database user missing}"
       PGDATA: /var/lib/postgresql/data/pgdata
     expose:
@@ -450,6 +492,8 @@ services:
       - romm-internal
     read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
+    secrets:
+      - romm_db_password
     security_opt:
       - no-new-privileges=true
     tmpfs:

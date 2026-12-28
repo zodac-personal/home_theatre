@@ -11,6 +11,12 @@ networks:
     driver: bridge
     internal: true  # No egress: only dozzle-agent-ser and its socket proxy
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above dozzle's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  dozzle_oidc_client_secret:
+    file: ../env/secrets/dozzle_oidc_client_secret  # Its digest is in the 'Dozzle OIDC' client in Authelia
+
 services:
 
   # Docker log viewer (hub). Reads no Docker socket itself: every host, SER included, is reached through a Dozzle agent
@@ -39,7 +45,7 @@ services:
       DOZZLE_AUTH_PROVIDER: "oidc"
       DOZZLE_AUTH_OIDC_ISSUER: "${DOZZLE_OIDC_ISSUER_URL:?[dozzle] OIDC issuer URL missing}"
       DOZZLE_AUTH_OIDC_CLIENT_ID: "OICPb6f0uosfFecyzqQUPWQ8vMXRLbCIPb2phbsp"  # Must match the 'Dozzle OIDC' client in Authelia
-      DOZZLE_AUTH_OIDC_CLIENT_SECRET: "${DOZZLE_OIDC_CLIENT_SECRET:?[dozzle] OIDC client secret missing}"
+      DOZZLE_AUTH_OIDC_CLIENT_SECRET_FILE: "/run/secrets/dozzle_oidc_client_secret"
       DOZZLE_AUTH_OIDC_SCOPES: "dozzle_roles"  # Added to openid/profile/email; carries the 'dozzle_roles' claim
       DOZZLE_AUTH_LOGOUT_URL: "${DOZZLE_LOGOUT_URL}"  # Also ends the Authelia session on logout
       # Agent config: 'address|name|group' - one group so all hosts can be merged into a single log view
@@ -90,6 +96,8 @@ services:
       - "${REVERSE_PROXY_HOST_IP}:5005:8080"
     read_only: true
     restart: unless-stopped
+    secrets:
+      - dozzle_oidc_client_secret
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -100,6 +108,8 @@ services:
     #     sudo mkdir -p storage/dozzle/data && sudo chown -R 2005:2005 storage/dozzle/data
     #   One-off, and again whenever the agent certificate is regenerated (doc/apps/dozzle.md):
     #     sudo chgrp 2005 docker/dozzle/certs/dozzle_key.pem && sudo chmod 640 docker/dozzle/certs/dozzle_key.pem
+    #   Secrets, whenever one is created or changed:
+    #     sudo chown 2005:2005 env/secrets/dozzle_oidc_client_secret && sudo chmod 400 env/secrets/dozzle_oidc_client_secret
     user: "2005:2005"
     volumes:
       # Volume mounts from host system

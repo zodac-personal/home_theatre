@@ -46,14 +46,19 @@ each person from [Tracearr's page](apps/tracearr.md#users).
 
 ### More secrets from files
 
-Look for more services that can read their secrets from files (`*_FILE` variables), so that they don't show in `docker inspect`. Authelia,
-LLDAP, LANCensus and the Traefik provider already do, apart from LLDAP's database password
-([accepted risk 11](../.claude/security-register.md#accepted-risks)). Go through every password, key, token and client secret in `compose/`,
-and check each app's documentation for the pinned version. Likely first ones:
+Move more secrets out of `environment:`, so that they don't show in `docker inspect`. Done: Authelia, Dozzle, Grafana's stack, Homarr,
+LANCensus, LLDAP, RomM, Tandoor, the Traefik provider and Unpackerr, apart from LLDAP's database password
+([accepted risk 11](../.claude/security-register.md#accepted-risks)). What the other apps support, from their source at the pinned
+versions (2026-12-28; only read, not tested):
 
-- **PostgreSQL** (every `-db` service): `POSTGRES_PASSWORD_FILE`. The app must read the same password from a file too, or it still shows there
-- **Grafana:** any setting takes a `__FILE` suffix (two underscores), e.g. for its admin password and OIDC client secret
-- **geoipupdate:** `GEOIPUPDATE_LICENSE_KEY_FILE`
+- **Some of them:** Tracearr (`DATABASE_URL`, `JWT_SECRET` and `COOKIE_SECRET`, but not its OIDC or Better Auth secrets) and Recyclarr
+  (`RECYCLARR_API_KEY_FILE`; the Radarr and Sonarr keys would need its `secrets.yml`). Until then, those two keys still show in Recyclarr's environment
+- **Only through a config file or a framework feature, to look into:** AutoKuma, FileBrowser, Navidrome, Reitti (Spring's `configtree:`),
+  and Radarr and Sonarr (linuxserver's `FILE__`, which must work without root)
+- **No option found:** Apprise, Diurnal, Dispatcharr, Homebox, Linkwarden and traefik-kop. Diurnal could gain `*_FILE` variables upstream,
+  as LANCensus has. SonarQube is still to be checked
+
+A database's password is only worth moving if its app reads it from a file too, or it still shows there.
 
 [How secrets reach the containers](../.claude/reference/secrets-and-env.md) has the pattern, and what a `read_only` service needs.
 

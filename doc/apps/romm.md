@@ -16,7 +16,8 @@ streamed from Main.
 | **Upstream**     | [rommapp/romm](https://github.com/rommapp/romm)                                  |
 
 The configuration is `docker/romm/config/config.yml`, mounted read-only: edit it there, not in RomM's UI. The library has one folder per
-console, each with a `roms` and a `bios` folder. The metadata providers' API keys are in `env/romm.env`.
+console, each with a `roms` and a `bios` folder. The metadata providers' API keys are in
+`env/secrets/romm_*`.
 
 ## Emulator streaming
 
@@ -36,7 +37,7 @@ RomM streams real emulators into its player from two
 - The browser reaches them on RomM's own origin through Traefik, with the same middleware as RomM itself (rate-limit
   and secure headers, no forward-auth: RomM shows them in a frame, where Authelia's login page can't load). Access is
   gated by RomM: it signs users in, then hands the browser a per-session token, and only admins can open a desktop.
-  RomM talks to them directly over the `romm` network with the shared `ROMM_STREAMING_BROKER_SECRET`, not through
+  RomM talks to them directly over the `romm` network with the shared `env/secrets/romm_streaming_broker_secret`, not through
   Traefik. Access logs are off for these paths, as the session tokens are in the URL.
 - Sessions are solo: the room's **Player Invite Link** / **Viewer Invite Link** can't seat anyone
   (`BROKER_MAX_ROOM_VIEWERS: "0"`), and Selkies' own view-only sharing links are off. The room still shows the invite
@@ -149,6 +150,7 @@ docker compose stop romm romm-webstation romm-webstation-retro romm-cache romm-d
 sudo tar -czpf "${BACKUP}/storage.tar.gz" --exclude=storage/romm/data/tmp storage/romm*  # tmp: RomM's rebuildable caches
 sudo tar -czpf "${BACKUP}/saves.tar.gz" -C "$(dirname "${ROM_SAVES_DIRECTORY}")" "$(basename "${ROM_SAVES_DIRECTORY}")"
 cp docker/romm/config/config.yml env/base.env env/shared/media-paths.env env/romm.env "${BACKUP}/"
+sudo cp env/secrets/romm_* "${BACKUP}/"  # Owned by the container's user
 sudo chown -R "$(id -u):$(id -g)" "${BACKUP}"
 
 # Check the backup is complete and readable before going any further
@@ -162,7 +164,7 @@ tar -tzf "${BACKUP}/saves.tar.gz" | wc -l
 docker compose start romm-db romm-cache romm
 ```
 
-The backup holds RomM's env files, so it contains secrets: keep it off shared storage, and delete it once it's no longer needed.
+The backup holds RomM's env and secret files, so it contains secrets: keep it off shared storage, and delete it once it's no longer needed.
 
 To roll back to a backup, stop the stack, put the files back, check out the compose/config files from the commit that
 matches the backup, then start it again:

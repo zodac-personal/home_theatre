@@ -42,10 +42,12 @@ Failed requests to these apps are stored, and Traefik's `access.log` has everyth
 
 ## Setup
 
-- Create a free MaxMind GeoLite account and license key, and set `GEOIPUPDATE_ACCOUNT_ID`/`GEOIPUPDATE_LICENSE_KEY`
-  in `env/grafana.env`.
+- Create a free MaxMind GeoLite account and license key. Set `GEOIPUPDATE_ACCOUNT_ID` in `env/grafana.env`, and put the key in
+  `env/secrets/grafana_geoip_license_key`.
+- Put the OIDC client secret in `env/secrets/grafana_oidc_client_secret`, and a password for Grafana's own `admin` account in
+  `env/secrets/grafana_admin_password`. That account is only for emergencies, as the login form is turned off.
 - Create the `grafana_admins` and `grafana_users` groups in LLDAP.
-- Run the one-off host setup at the top of `compose/grafana.yml`.
+- Run the host setup at the top of `compose/grafana.yml`, which also makes the secret files readable by the containers.
 
 ## Maintenance
 

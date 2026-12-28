@@ -7,6 +7,18 @@ networks:
     driver: bridge
     internal: true  # No egress: backing services talk only to their application
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above tracearr's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  tracearr_cookie_secret:
+    file: ../env/secrets/tracearr_cookie_secret  # openssl rand -hex 32
+  tracearr_database_url:
+    file: ../env/secrets/tracearr_database_url  # Holds the database password, so change it with tracearr_db_password: see its .template
+  tracearr_db_password:
+    file: ../env/secrets/tracearr_db_password  # Part of a URL too, so no special characters: openssl rand -hex 32
+  tracearr_jwt_secret:
+    file: ../env/secrets/tracearr_jwt_secret  # openssl rand -hex 32
+
 services:
 
   # Statistics and monitoring for Emby (https://docs.tracearr.com/)
@@ -39,16 +51,17 @@ services:
       CLAIM_CODE: "${TRACEARR_CLAIM_CODE:?[tracearr] Claim code missing}"
       OIDC_ISSUER_URL: "${TRACEARR_OIDC_ISSUER_URL:?[tracearr] OIDC issuer URL missing}"
       OIDC_CLIENT_ID: "xahJbJwaDtUfgSfIA3TgPYM22ymsqIPhX69MZYuU"  # Must match the 'Tracearr OIDC' client in Authelia
+      # No file option (3.3.3: docker/entrypoint.sh only takes _FILE for the variables below)
       OIDC_CLIENT_SECRET: "${TRACEARR_OIDC_CLIENT_SECRET:?[tracearr] OIDC client secret missing}"
       OIDC_PROVIDER_NAME: "Authelia"
       # Cache config
       REDIS_URL: "redis://tracearr-cache:6379"
       # Database config
-      DATABASE_URL: "postgres://${TRACEARR_DB_USER:?[tracearr] Database user missing}:${TRACEARR_DB_PASSWORD:?[tracearr] Database password missing}@tracearr-db:${TRACEARR_DB_PORT:?[tracearr] Database port missing}/${TRACEARR_DB_NAME:?[tracearr] Database name missing}"
+      DATABASE_URL_FILE: "/run/secrets/tracearr_database_url"
       # Secrets config
-      JWT_SECRET: "${TRACEARR_JWT_SECRET:?[tracearr] JWT secret missing}"
-      COOKIE_SECRET: "${TRACEARR_COOKIE_SECRET:?[tracearr] Cookie secret missing}"
-      BETTER_AUTH_SECRET: "${TRACEARR_BETTER_AUTH_SECRET:?[tracearr] Better Auth secret missing}"  # Upstream will require it once JWT_SECRET is retired
+      JWT_SECRET_FILE: "/run/secrets/tracearr_jwt_secret"
+      COOKIE_SECRET_FILE: "/run/secrets/tracearr_cookie_secret"
+      BETTER_AUTH_SECRET: "${TRACEARR_BETTER_AUTH_SECRET:?[tracearr] Better Auth secret missing}"  # No file option (3.3.3). Upstream will require it once JWT_SECRET is retired
     healthcheck:
       interval: 30s
       retries: 3
@@ -78,6 +91,10 @@ services:
       - "${MAIN_HOST_IP}:4023:3000"
     read_only: true  # Only writes are the poster cache, the backups (both volumes) and /tmp
     restart: unless-stopped
+    secrets:
+      - tracearr_cookie_secret
+      - tracearr_database_url
+      - tracearr_jwt_secret
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -89,6 +106,9 @@ services:
     #     sudo install -d -o 2216 -g 2216 storage/tracearr storage/tracearr/backup storage/tracearr/image-cache storage/tracearr-cache storage/tracearr-cache/data
     #   Whenever storage/tracearr-db is deleted (PostgreSQL major upgrade), recreate it before starting tracearr-db:
     #     sudo install -d -o 2216 -g 2216 storage/tracearr-db
+    #   Secrets, whenever one is created or changed:
+    #     for s in cookie_secret database_url db_password jwt_secret; do sudo chown 2216:2216 "env/secrets/tracearr_${s}"; sudo chmod 400 "env/secrets/tracearr_${s}"; done
+    #   The DB password only counts when the database is created: to change it later, ALTER USER in tracearr-db first
     user: "2216:2216"
     volumes:
       # Persistent volumes
@@ -169,7 +189,7 @@ services:
       # Database config
       PGPORT: "${TRACEARR_DB_PORT:?[tracearr-db] Database port missing}"
       POSTGRES_DB: "${TRACEARR_DB_NAME:?[tracearr-db] Database name missing}"
-      POSTGRES_PASSWORD: "${TRACEARR_DB_PASSWORD:?[tracearr-db] Database password missing}"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/tracearr_db_password"
       POSTGRES_USER: "${TRACEARR_DB_USER:?[tracearr-db] Database user missing}"
       PGDATA: /var/lib/postgresql/data/pgdata  # Same layout as the other databases, rather than the image's default
     expose:
@@ -189,6 +209,8 @@ services:
       - tracearr-internal
     read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
+    secrets:
+      - tracearr_db_password
     security_opt:
       - no-new-privileges=true
     shm_size: "512mb"  # Upstream: PostgreSQL's shared memory (raise it for very large imports)

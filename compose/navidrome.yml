@@ -3,6 +3,12 @@ networks:
     name: navidrome
     driver: bridge
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above navidrome's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  navidrome_config:
+    file: ../env/secrets/navidrome_config  # Navidrome's own config file, holding only the LastFM keys: see its .template
+
 services:
 
   # Music Player
@@ -27,8 +33,8 @@ services:
       ND_EXTAUTH_LOGOUTURL: "${NAVIDROME_OIDC_LOGOUT_URL?:[navidrome] OIDC logout URL missing}"
       ND_SESSIONTIMEOUT: "672h"  # 4 weeks
       # External services config
-      ND_LASTFM_APIKEY: "${LASTFM_API_KEY:?[navidrome] LastFM API key missing}"
-      ND_LASTFM_SECRET: "${LASTFM_SECRET:?[navidrome] LastFM secret missing}"
+      # The LastFM keys are in this config file, as 0.65.0 has no *_FILE variables. Every other setting is a variable here
+      ND_CONFIGFILE: "/run/secrets/navidrome.toml"
       # Scheduling config
       ND_SCANNER_SCHEDULE: "@every 24h"
       # Metadata config
@@ -72,6 +78,9 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4003:4533"
     restart: unless-stopped
+    secrets:
+      - source: navidrome_config
+        target: navidrome.toml  # The extension sets the format
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -83,6 +92,8 @@ services:
     #     docker compose stop navidrome
     #     sudo chown -R 2212:2212 storage/navidrome
     #     docker compose up -d navidrome
+    #   Secrets, whenever one is created or changed:
+    #     sudo chown 2212:2212 env/secrets/navidrome_config && sudo chmod 400 env/secrets/navidrome_config
     user: "2212:2212"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the

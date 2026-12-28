@@ -7,6 +7,12 @@ networks:
     driver: bridge
     internal: true  # No egress: only autokuma-ser and its socket proxy
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above autokuma-ser's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  autokuma_config:
+    file: ../env/secrets/autokuma_config  # AutoKuma's own config file, holding only the password: see its .template
+
 services:
 
   # Automatic Uptime-Kuma monitor generator
@@ -43,7 +49,7 @@ services:
         http.timeout: 30
       AUTOKUMA__KUMA__URL: "${UPTIME_KUMA_URL:?[autokuma] uptime-kuma URL missing}"
       AUTOKUMA__KUMA__USERNAME: "${UPTIME_KUMA_USERNAME:?[autokuma] uptime-kuma username missing}"
-      AUTOKUMA__KUMA__PASSWORD: "${UPTIME_KUMA_PASSWORD:?[autokuma] uptime-kuma password missing}"
+      # The password is in the config file, /autokuma.toml (secrets: below), as 2.0.0 has no *_FILE variables. These override it
       AUTOKUMA__ON_DELETE: "keep" # Keep monitors even if the service goes down
       AUTOKUMA__SYNC_INTERVAL: "3600" # Sync every 1 hour
     healthcheck:
@@ -78,6 +84,9 @@ services:
       - autokuma-ser  # Needs egress, to reach Uptime Kuma on Oracle
       - autokuma-ser-socket-proxy
     restart: unless-stopped
+    secrets:
+      - source: autokuma_config
+        target: /autokuma.toml  # Read from the current directory, / (upstream README, "Configuration")
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -88,6 +97,8 @@ services:
     #   One-off, with autokuma-ser stopped (it was 1000:1000):
     #     sudo install -d -o 2003 -g 2003 storage/autokuma-ser storage/autokuma-ser/data
     #     sudo chown -R 2003:2003 storage/autokuma-ser/data
+    #   Secrets, whenever one is created or changed:
+    #     sudo chown 2003:2003 env/secrets/autokuma_config && sudo chmod 400 env/secrets/autokuma_config
     user: "2003:2003"
     volumes:
       # Persistent volumes

@@ -3,9 +3,17 @@ networks:
     name: servarr
     driver: bridge
 
-# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above unpackerr's user: line.
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above each service's user: line.
 # https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
 secrets:
+  radarr_oidc_client_secret:
+    file: ../env/secrets/radarr_oidc_client_secret  # No trailing newline (linuxserver's FILE__ keeps it): openssl rand -hex 32 | tr -d '\n'
+  recyclarr_api_key:
+    file: ../env/secrets/recyclarr_api_key  # At least 32 characters: openssl rand -hex 32
+  recyclarr_secrets:
+    file: ../env/secrets/recyclarr_secrets  # Recyclarr's secrets.yml, with Radarr's and Sonarr's API keys: see its .template
+  sonarr_oidc_client_secret:
+    file: ../env/secrets/sonarr_oidc_client_secret  # No trailing newline, as for Radarr
   unpackerr_lidarr_api_key:
     file: ../env/secrets/unpackerr_lidarr_api_key
   unpackerr_radarr_api_key:
@@ -47,7 +55,7 @@ services:
       RADARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
       RADARR__AUTH__OIDCAUTHORITY: "${RADARR_OIDC_AUTHORITY:?[radarr] OIDC authority missing}"
       RADARR__AUTH__OIDCCLIENTID: "O6PlHQQyL7T4BRb0ZdosEEYzBCTKcstIBxh2NGGT"  # Must match the 'Radarr OIDC' client in Authelia
-      RADARR__AUTH__OIDCCLIENTSECRET: "${RADARR_OIDC_CLIENT_SECRET:?[radarr] OIDC client secret missing}"
+      FILE__RADARR__AUTH__OIDCCLIENTSECRET: "/run/secrets/radarr_oidc_client_secret"
       RADARR__AUTH__OIDCUSERIDENTIFIER: "${RADARR_OIDC_USER_IDENTIFIER:?[radarr] OIDC user identifier missing}"  # Single user only
       RADARR__AUTH__OIDCSCOPES: "openid profile email"
       # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
@@ -82,6 +90,8 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4000:7878"
     restart: unless-stopped
+    secrets:
+      - radarr_oidc_client_secret
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -96,6 +106,8 @@ services:
     #     docker compose stop radarr
     #     sudo chown -R 2201:2201 storage/radarr
     #     docker compose up -d radarr
+    #   Secrets, whenever one is created or changed:
+    #     sudo chown 2201:2201 env/secrets/radarr_oidc_client_secret && sudo chmod 400 env/secrets/radarr_oidc_client_secret
     user: "2201:2201"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
@@ -139,7 +151,7 @@ services:
       SONARR__AUTH__REQUIRED: "Enabled"  # Never 'DisabledForLocalAddresses': Traefik's LAN IP would count as local
       SONARR__AUTH__OIDCAUTHORITY: "${SONARR_OIDC_AUTHORITY:?[sonarr] OIDC authority missing}"
       SONARR__AUTH__OIDCCLIENTID: "MwYS7XwjPIpsqFUaHAxSzSYYduUPJUqhZ2mxcxHd"  # Must match the 'Sonarr OIDC' client in Authelia
-      SONARR__AUTH__OIDCCLIENTSECRET: "${SONARR_OIDC_CLIENT_SECRET:?[sonarr] OIDC client secret missing}"
+      FILE__SONARR__AUTH__OIDCCLIENTSECRET: "/run/secrets/sonarr_oidc_client_secret"
       SONARR__AUTH__OIDCUSERIDENTIFIER: "${SONARR_OIDC_USER_IDENTIFIER:?[sonarr] OIDC user identifier missing}"  # Single user only
       SONARR__AUTH__OIDCSCOPES: "openid profile email"
       # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
@@ -174,6 +186,8 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4001:8989"
     restart: unless-stopped
+    secrets:
+      - sonarr_oidc_client_secret
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -188,6 +202,8 @@ services:
     #     docker compose stop sonarr
     #     sudo chown -R 2202:2202 storage/sonarr
     #     docker compose up -d sonarr
+    #   Secrets, whenever one is created or changed:
+    #     sudo chown 2202:2202 env/secrets/sonarr_oidc_client_secret && sudo chmod 400 env/secrets/sonarr_oidc_client_secret
     user: "2202:2202"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
@@ -223,12 +239,10 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       # Server config (syncs daily at midnight by default, override with 'server.schedule.cron' in settings.yml)
-      RECYCLARR_API_KEY: "${RECYCLARR_API_KEY:?[recyclarr] API key missing}"
-      # Radarr Config
-      RADARR_API_KEY: "${RADARR_API_KEY}"
+      RECYCLARR_API_KEY_FILE: "/run/secrets/recyclarr_api_key"
+      # Radarr Config (its API key, and Sonarr's, are in secrets.yml)
       RADARR_URL: "http://radarr:7878"
       # Sonarr Config
-      SONARR_API_KEY: "${SONARR_API_KEY}"
       SONARR_URL: "http://sonarr:8989"
     healthcheck:
       interval: 30s
@@ -244,6 +258,10 @@ services:
     networks:
       - servarr
     restart: unless-stopped
+    secrets:
+      - recyclarr_api_key
+      - source: recyclarr_secrets
+        target: /config/secrets.yml  # https://recyclarr.dev/reference/secrets-reference/
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -254,6 +272,8 @@ services:
     #     docker compose stop recyclarr
     #     sudo chown -R 2209:2209 storage/recyclarr
     #     docker compose up -d recyclarr
+    #   Secrets, whenever one is created or changed:
+    #     for s in api_key secrets; do sudo chown 2209:2209 "env/secrets/recyclarr_${s}"; sudo chmod 400 "env/secrets/recyclarr_${s}"; done
     user: "2209:2209"
     volumes:
       # Volume mounts from host system

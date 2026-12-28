@@ -26,4 +26,4 @@ The music directories are mounted from the NAS, and the library is scanned every
 playlists, ratings and play counts. If it's lost without a backup, creating the admin user again and rescanning brings back
 everything but those.
 
-`env/navidrome.env` holds the Last.fm API key and secret, for artist information and scrobbling.
+`env/secrets/navidrome_config` holds the Last.fm API key and secret, for artist information and scrobbling.

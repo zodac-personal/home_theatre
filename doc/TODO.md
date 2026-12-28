@@ -46,17 +46,16 @@ each person from [Tracearr's page](apps/tracearr.md#users).
 
 ### More secrets from files
 
-Move more secrets out of `environment:`, so that they don't show in `docker inspect`. Done: Authelia, Dozzle, Grafana's stack, Homarr,
-LANCensus, LLDAP, RomM, Tandoor, the Traefik provider and Unpackerr, apart from LLDAP's database password
-([accepted risk 11](../.claude/security-register.md#accepted-risks)). What the other apps support, from their source at the pinned
-versions (2026-12-28; only read, not tested):
+Move more secrets out of `environment:`, so that they don't show in `docker inspect`. The apps below still have some there; every other
+app's come from files, apart from LLDAP's database password ([accepted risk 11](../.claude/security-register.md#accepted-risks)) and the
+Discord webhook in `autokuma-ser`'s labels, which AutoKuma has no other place for. Checked in the source at the pinned versions (2026-12-28):
 
-- **Some of them:** Tracearr (`DATABASE_URL`, `JWT_SECRET` and `COOKIE_SECRET`, but not its OIDC or Better Auth secrets) and Recyclarr
-  (`RECYCLARR_API_KEY_FILE`; the Radarr and Sonarr keys would need its `secrets.yml`). Until then, those two keys still show in Recyclarr's environment
-- **Only through a config file or a framework feature, to look into:** AutoKuma, FileBrowser, Navidrome, Reitti (Spring's `configtree:`),
-  and Radarr and Sonarr (linuxserver's `FILE__`, which must work without root)
-- **No option found:** Apprise, Diurnal, Dispatcharr, Homebox, Linkwarden and traefik-kop. Diurnal could gain `*_FILE` variables upstream,
-  as LANCensus has. SonarQube is still to be checked
+- **Possible, but not tested:** Reitti (Spring's `configtree:`, which its documentation doesn't mention) and SonarQube (its database password
+  in a mounted `sonar.properties`)
+- **Tracearr:** its OIDC and Better Auth secrets have no `_FILE` variable in 3.3.3, unlike its others
+- **No file option:** Apprise, Dispatcharr, Homebox, Linkwarden and traefik-kop. FileBrowser's would mean making its whole `config.yaml`
+  a secret, so it stays as it is
+- **Diurnal:** `*_FILE` variables were requested on 2026-12-28 (it's the owner's own project). Use them once a release has them
 
 A database's password is only worth moving if its app reads it from a file too, or it still shows there.
 

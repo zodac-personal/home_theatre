@@ -37,8 +37,9 @@ never creates people from OIDC. To let someone else in:
       --variant sha512 --random --random.length 72 --random.charset rfc3986
     ```
 
-3. Fill in the other `TRACEARR_*` values in `env/tracearr.env` (see `env/tracearr.env.template`).
-4. Create the storage directories with the command above the `user:` line in `compose/tracearr.yml`.
+3. Fill in the other `TRACEARR_*` values in `env/tracearr.env` (see `env/tracearr.env.template`), and create the secret files
+   `env/secrets/tracearr_*` from their `.template` files. The password in `tracearr_database_url` must match `tracearr_db_password`.
+4. Create the storage directories, and set the secret files' owner, with the commands above the `user:` line in `compose/tracearr.yml`.
 5. Start the app, then open `https://tracearr.<domain>` and do step 6 straight away:
 
     ```bash

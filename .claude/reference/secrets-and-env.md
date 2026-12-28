@@ -19,12 +19,12 @@ Values come from small env files under `env/`, one set per included compose file
   password, JWT secret and key seed, Authelia's own secrets (`authelia_*`, its LDAP bind account's password included), and the Traefik
   provider password (read by `traefik` and `traefik-provider` on SER), and LANCensus's DB password and OIDC client
   secret (`lancensus_*`, read by `lancensus` and `lancensus-db` on SER), and Grafana's admin password, OIDC client secret and
-  MaxMind license key (`grafana_*`, read by `grafana` and `grafana-geoip` on SER). Other services use them too, by the rule below: Dozzle
-  and Homarr on SER, and Tandoor, RomM and Unpackerr on Main (`<app>_*`). Each real file is gitignored beside its
+  MaxMind license key (`grafana_*`, read by `grafana` and `grafana-geoip` on SER). Other services use them too, by the rule below: AutoKuma, Dozzle
+  and Homarr on SER, and AutoKuma, Navidrome, Radarr, Recyclarr, RomM, Sonarr, Tandoor, Tracearr and Unpackerr on Main (`<app>_*`). Each real file is gitignored beside its
   `<name>.template`; create it owner-only (`umask 077`), then give it to the container's user with the commands above
   that service's `user:` line, and a trailing newline is fine (Authelia, LLDAP, Postgres's `_FILE` and the Valkey
-  `$(cat ...)` wrappers all drop it). The exception is linuxserver's `FILE__*`, which keeps it: write `romm_streaming_broker_secret`
-  without one (`openssl rand -hex 32 | tr -d '\n'`).
+  `$(cat ...)` wrappers all drop it). The exception is linuxserver's `FILE__*`, which keeps it: write `romm_streaming_broker_secret`,
+  `radarr_oidc_client_secret` and `sonarr_oidc_client_secret` without one (`openssl rand -hex 32 | tr -d '\n'`).
   It also holds the Traefik provider's mutual TLS files (`traefik_provider_{ca,server,client}.{crt,key}`), which are
   bind-mounted rather than used as secrets and have no `.template`: they are
   generated (and re-issued with `--reissue`) by `docker/traefik/scripts/issue-provider-certs.sh` on Main; "Valkey
@@ -90,7 +90,7 @@ A secret is any password, key, token, client secret, or URL containing one. Use 
 2. **If it exists**, use it with a Compose `file:` secret from `env/secrets/<name>` (below), mounted only into the containers that need it.
    For a database, move the app's copy of the password and the `-db` service's `POSTGRES_PASSWORD_FILE` together.
 3. **If it doesn't**, use another documented way to read the secret from a file (such as Unpackerr's `filepath:` values, or a config
-   file), and only then a plain `environment:` value with the `:?` guard above. Say in a comment beside it that the app has no file
+   file holding only the secrets, mounted with the secret's `target:`, as for AutoKuma, Navidrome and Recyclarr), and only then a plain `environment:` value with the `:?` guard above. Say in a comment beside it that the app has no file
    option, and in which version that was checked.
 
 An existing service that doesn't follow this yet is in `doc/TODO.md` ("More secrets from files"), with what each app supports: update that

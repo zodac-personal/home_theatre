@@ -63,7 +63,8 @@ and check each app's documentation for the pinned version. Likely first ones:
   at it on 2026-12-27). Until then, both AutoKumas log `Updating notification` on every sync. 2.0.0 takes the `applyExisting` key that
   Uptime Kuma adds to a notification for a change, and saves the same settings again. It's harmless.
 - **Dispatcharr:** once a release stops its page from refreshing its token forever, remove the `dispatcharr-api` router from
-  `compose/emby.yml`, and `middleware_script-request.yml` if nothing else uses it. Still in 0.35.1; report drafted (2026-12-28).
+  `compose/emby.yml`, and `middleware_script-request.yml` if nothing else uses it. Still in 0.35.1, and not reported
+  upstream (owner, 2026-12-28), so check `logout()` in its `frontend/src/store/auth.jsx` on each upgrade.
 - **Readarr:** replace it or rework it, as it's retired upstream. Its qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1
   sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
 - **SonarQube:** move its database to PostgreSQL 19 once SonarQube supports it.

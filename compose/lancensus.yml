@@ -68,7 +68,7 @@ services:
       # unreachable, though: containers on SER can reach it (as any port on the host), and so could a LAN device that
       # adds a route to 172.16.82.0/29 via SER, as Linux accepts packets for the host's addresses on any interface. So
       # the sign-in below is what protects it: every request but /healthz needs one
-      APP_UPDATE_CHECK_ENABLED: "false"  # No call to GitHub at each start: versions are bumped here, in image: above
+      APP_UPDATE_CHECK_ENABLED: "true"  # No call to GitHub at each start: versions are bumped here, in image: above
       APP_URL: "https://lancensus.${DOMAIN_NAME:?[lancensus] Domain name missing}"
       HOST: "172.16.82.1"
       PORT: "8282"

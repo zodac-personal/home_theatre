@@ -200,6 +200,14 @@ services:
       traefik.http.routers.dispatcharr.tls: "true"
       traefik.http.routers.dispatcharr.middlewares: "authelia-forward-auth@file"
       traefik.http.services.dispatcharr.loadbalancer.server.port: "9191"
+      # Its API gets a 401 from Authelia once the session has ended, not a redirect to the login page. Dispatcharr's page only
+      # stops refreshing its token on a 401: on anything else it retries at once, forever, so a tab left open for 30 minutes sent
+      # about 80 requests a second (v0.34.1, and still in v0.35.1). The longer rule gives this router priority over 'dispatcharr'.
+      traefik.http.routers.dispatcharr-api.rule: "Host(`dispatcharr.${DOMAIN_NAME}`) && PathPrefix(`/api/`)"
+      traefik.http.routers.dispatcharr-api.entrypoints: "websecure"
+      traefik.http.routers.dispatcharr-api.tls: "true"
+      traefik.http.routers.dispatcharr-api.middlewares: "script-request@file,authelia-forward-auth@file"
+      traefik.http.routers.dispatcharr-api.service: "dispatcharr"
       # Monitor config
       kuma.dispatcharr.http.name: "Dispatcharr (IPTV Channel Manager)"
       kuma.dispatcharr.http.url: "https://dispatcharr.${DOMAIN_NAME}/api/core/version/"

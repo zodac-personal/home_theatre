@@ -1,0 +1,14 @@
+# Marks every request as made by a script, so that Authelia answers 401 when nobody is signed in, instead of redirecting to
+# its login page. A browser follows that redirect by itself, so the app's own code gets the login page with a 200 in answer
+# to an API call, and can't tell that the session has ended. Authelia only does this for requests with this header, or
+# whose Accept header rules out HTML ('fetch' accepts anything).
+#
+# Goes before authelia-forward-auth@file, on a router for an app's API paths only: a page opened in the browser needs the
+# redirect. It decides nothing about who gets in. Used by dispatcharr-api (compose/emby.yml), which says what goes wrong
+# without it.
+http:
+  middlewares:
+    script-request:
+      headers:
+        customRequestHeaders:
+          X-Requested-With: "XMLHttpRequest"

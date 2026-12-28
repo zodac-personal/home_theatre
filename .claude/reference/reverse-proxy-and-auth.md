@@ -67,6 +67,11 @@ Both chains already include the rate limit and security headers. A router that u
 `rate-limit@file,secure-headers@file` itself, or `secure-headers-app-policy@file` if the app sends its own CSP (as the
 `authelia` router does).
 
+An app whose own page calls its API can break when the Authelia session ends: Authelia redirects the call to its login page, so the
+page gets HTML with a 200 instead of a 401 (Dispatcharr then retried forever, about 80 requests a second). If an app does, give its API
+paths a router of their own with `script-request@file,authelia-forward-auth@file`, which makes Authelia answer 401 there
+(`dispatcharr-api` in `compose/emby.yml`).
+
 Never change `authelia@file` back to `/api/verify` or `trustForwardHeader: true`: either one lets a client skip the
 login with a request header. That bypass was live on every forward-auth host until 2026-12-17, and every
 credential stored in those apps had to be rotated.

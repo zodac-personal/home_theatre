@@ -21,3 +21,14 @@ Bookmark manager that also saves a screenshot, a PDF and a readable copy of each
   [linkwarden#1972](https://github.com/linkwarden/linkwarden/issues/1972)).
 - Saving pages runs Chromium inside the container. If pages show every format as unavailable, check that the container isn't
   at its memory limit.
+
+## Backups
+
+**Settings** > **Account** > **Export Data** downloads your collections, links and tags as JSON. **Import Links** > **From
+Linkwarden** loads it, also on a new server. It has limits:
+
+- The saved pages (screenshots, PDFs and readable copies) aren't in it. They are in a full backup.
+- It only holds the collections of the user who exports it.
+- Linkwarden refuses to import a file over 10 MB, unless `IMPORT_LIMIT` (in MB) is set in its compose file.
+
+Each [full backup](../backups.md#export-keys) takes one too, for each user in `BACKUP_LINKWARDEN_TOKENS`.

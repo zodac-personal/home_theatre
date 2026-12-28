@@ -64,6 +64,11 @@ never creates people from OIDC. To let someone else in:
 **Settings** > **Backup** > **Create Backup** writes to `storage/tracearr/backup/`. Anyone on the host can read those files, so keep that
 directory on a local disk.
 
+Each [full backup](../backups.md#export-keys) makes one too, puts it in the snapshot and deletes it from Tracearr.
+
+Tracearr's own restore, on the same page, can load a backup made on an older TimescaleDB version, which `restore.sh`
+[can't](../backups.md#after-a-database-upgrade). It replaces everything in Tracearr's database.
+
 `tracearr-db` is TimescaleDB, so a [database upgrade](../database-upgrades.md#tracearr) needs extra steps.
 
 ## Locked out

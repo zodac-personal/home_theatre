@@ -24,8 +24,7 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   restores from the dumps and files, not from it. If an export fails and its container group is the only one in the
   run, that is an error: nothing is stopped or backed up. With more than one, the container group is still backed up
   without it, with a warning that is listed again at the end (or an error, if every one of them had its export fail).
-  Today `diurnal` ([Diurnal](apps/diurnal.md#backups)), `lancensus` ([LANCensus](apps/lancensus.md)), and `servarr`,
-  `prowlarr` and `bazarr` ([*arr exports](#arr-exports)) have one.
+  The container groups that have one are listed under [Export keys](#export-keys) and [*arr exports](#arr-exports).
 - **Changes not deployed yet:** if a running container doesn't match its compose or env files (edited or pulled, but no
   `docker compose up` since), the script lists it and asks whether to carry on, even with `-y`. The backup is of what is
   running, and starts the same containers again: it never deploys a change. Back up before changing the image version.
@@ -107,6 +106,9 @@ shows both versions, and asks what to do:
   version itself.
 - **Ask an AI assistant:** it prints a request to paste, with the versions and the snapshot, and stays paused.
 
+For Tracearr there is another way, which works across TimescaleDB versions: choose **Skip**, take [its export](#export-keys) out of the
+snapshot, and load it in Tracearr under **Settings** > **Backup**.
+
 To roll back by hand, follow [the upgrade's](database-upgrades.md#steps) steps 1, 2 and 4, which stop the app, dump the current database
 and set its storage aside. Then put the old image version in the compose file, and press Enter in the restore. Don't delete the
 `.old` storage until you're sure, as it's the database from before the restore. The restored database is then on the old version, so
@@ -119,19 +121,44 @@ A full backup covers all of these apps too. Use an export to move an app's data 
 | App                                                    | How                                                                                            |
 |--------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also weekly, and by [each full backup](#arr-exports) |
+| [AudioBookShelf](apps/audiobookshelf.md#backups)       | **Settings** > **Backups** > **Create Backup**. Also taken by each full backup                 |
 | [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/`      |
 | [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                           |
 | [Emby](apps/emby.md#backups)                           | The Backup & Restore plugin, every night                                                       |
-| [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**                                             |
+| [Homebox](apps/homebox.md#backups)                     | **Collection settings** > **Backups** > **Export**. Also taken by each full backup             |
 | [LANCensus](apps/lancensus.md)                         | **Settings** > **Backup**. Also taken by each full backup                                      |
-| [Speedtest Watcher](apps/speedtest-watcher.md#backups) | **Settings** > **Storage**, without the OIDC settings                                          |
+| [Linkwarden](apps/linkwarden.md#backups)               | **Settings** > **Account** > **Export Data**, for one user. Also taken by each full backup     |
+| [Speedtest Watcher](apps/speedtest-watcher.md#backups) | **Settings** > **Storage**, without the OIDC settings. Also taken by each full backup          |
 | [Tandoor](apps/tandoor.md#backups)                     | **Export** > **All recipes**                                                                   |
-| [Tracearr](apps/tracearr.md#backups)                   | **Settings** > **Backup** > **Create Backup**. Also weekly                                     |
+| [Tracearr](apps/tracearr.md#backups)                   | **Settings** > **Backup** > **Create Backup**. Also weekly, and by each full backup            |
 
 If an export stays inside the container, copy it out from the host:
 
 ```bash
 docker cp <container>:/path/to/backup.zip .
+```
+
+### Export keys
+
+Most of these exports need a key made in the app, in `env/backup.env` on Main (`env/backup.env.template` says how to make each one).
+Until its key is there, an app's export fails: a full backup warns and carries on without it, but **a backup of only that container
+group stops**.
+
+| Container group  | Key in `env/backup.env`         | File in the snapshot, under `backup_work/<container group>/`            |
+|------------------|---------------------------------|-------------------------------------------------------------------------|
+| `audiobookshelf` | `BACKUP_AUDIOBOOKSHELF_API_KEY` | `<time>.audiobookshelf`                                                 |
+| `diurnal`        | `BACKUP_DIURNAL_API_KEYS`       | `diurnal-export_<name>_v<version>_<time>.zip`, one per user             |
+| `homebox`        | `BACKUP_HOMEBOX_API_KEY`        | `homebox-export_<collection>_v<version>_<time>.zip`, one per collection |
+| `lancensus`      | `BACKUP_LANCENSUS_API_KEY`      | `lancensus-export_v<version>_<time>.json`                               |
+| `linkwarden`     | `BACKUP_LINKWARDEN_TOKENS`      | `linkwarden-export_<name>_v<version>_<time>.json`, one per user         |
+| `speedtest`      | `BACKUP_SPEEDTEST_API_TOKEN`    | `speedtest-watcher-<data or settings>_v<version>_<time>.json`           |
+| `tracearr`       | None needed                     | `tracearr-backup-<time>.zip`                                            |
+
+They are in the snapshot beside the database dumps. `restore.sh` doesn't take them out, so use restic, from the repo root on Main:
+
+```bash
+sudo bash -c 'source env/backup.env && restic -r "$RESTIC_REPOSITORY" --password-file env/secrets/restic_password \
+  restore <snapshot> --include "/backup_work/<container group>" --target backup_export'
 ```
 
 ### *arr exports

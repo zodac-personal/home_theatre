@@ -23,4 +23,5 @@ into a freshly registered, empty collection on this or another server. The zip h
   `/a/<asset-id>`, survive.
 - Users, API keys, and the collection's name and settings aren't in it.
 
-A full backup has all of it.
+A full backup has all of it. Each one also takes this export, for every collection that the user of `BACKUP_HOMEBOX_API_KEY` is in
+([Export keys](../backups.md#export-keys)). Homebox's keys always expire, and once this one has, the export fails until it is replaced.

@@ -146,8 +146,10 @@ Connection restored:
 ## Backups
 
 A [full backup](../backups.md#full-backups) covers everything. **Settings** > **Storage** can also export the results (**Data**) and
-the settings (**Settings Backup**), but leaves out the OIDC settings. For a copy of only this app that includes them, run from the repo
-root on SER:
+the settings (**Settings Backup**), but leaves out the OIDC settings. Each full backup takes both, with `BACKUP_SPEEDTEST_API_TOKEN`
+([Export keys](../backups.md#export-keys)). The settings file holds the integrations' secrets, such as the Apprise key.
+
+For a copy of only this app that includes the OIDC settings, run from the repo root on SER:
 
 ```bash
 docker compose -f docker-compose-ser.yml stop speedtest  # SQLite isn't safe to copy while it's being written to

@@ -55,7 +55,6 @@ Discord webhook in `autokuma-ser`'s labels, which AutoKuma has no other place fo
 - **Tracearr:** its OIDC and Better Auth secrets have no `_FILE` variable in 3.3.3, unlike its others
 - **No file option:** Apprise, Dispatcharr, Homebox, Linkwarden and traefik-kop. FileBrowser's would mean making its whole `config.yaml`
   a secret, so it stays as it is
-- **Diurnal:** `*_FILE` variables were requested on 2026-12-28 (it's the owner's own project). Use them once a release has them
 
 A database's password is only worth moving if its app reads it from a file too, or it still shows there.
 
@@ -69,6 +68,9 @@ A database's password is only worth moving if its app reads it from a file too, 
 - **Dispatcharr:** once a release stops its page from refreshing its token forever, remove the `dispatcharr-api` router from
   `compose/emby.yml`, and `middleware_script-request.yml` if nothing else uses it. Still in 0.35.1, and not reported
   upstream (owner, 2026-12-28), so check `logout()` in its `frontend/src/store/auth.jsx` on each upgrade.
+- **Ottrbox:** look for an alternative, as it seems unmaintained (the last commit was in January 2026) and has a known-exploited CVE with no
+  fix (below). It needs share links that work without an account, with optional passwords and expiry dates, and OIDC sign-in. Once it's
+  replaced, remove `middleware_strip-content-encoding.yml` too, if nothing else uses it.
 - **Readarr:** replace it or rework it, as it's retired upstream. Its qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1
   sends an empty reply to a successful login, but Readarr only accepts `Ok.`.
 - **SonarQube:** move its database to PostgreSQL 19 once SonarQube supports it.
@@ -79,8 +81,8 @@ The daily image scan found these on 2026-12-28. An attacker could reach them, an
 suppressed in [`.github/cve-ignore.yml`](../.github/cve-ignore.yml), so the scan stays quiet about them until the image is bumped:
 
 - **Ottrbox:** CVE-2026-111497, a memory bug in brotli decompression. Its Node.js decompresses request bodies before anyone signs in, so
-  anyone who can open the site can reach it. Its last commit was in January 2026. Look for an alternative; until then, Traefik removes the
-  `Content-Encoding` request header (`middleware_strip-content-encoding.yml`), which stops it except on LAN port `4020`.
+  anyone who can open the site could reach it. Traefik now removes the `Content-Encoding` request header
+  (`middleware_strip-content-encoding.yml`), which stops it except on LAN port `4020`. See Ottrbox under "Apps".
 - **Readarr:** CVE-2026-111497, in its bundled .NET 6, which decompresses replies from the sites it queries. See Readarr under "Apps".
 
 ## Maintenance

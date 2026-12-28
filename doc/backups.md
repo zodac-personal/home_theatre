@@ -105,6 +105,10 @@ Env files that other container groups use too (`env/base.env`, `env/shared/*`) a
 new host, restore `config` first, then each container group: missing directories are created with the right owner, and a
 database container starts empty and is filled from the dump.
 
+A snapshot from before an app's secrets moved from its env file to `env/secrets/` (Diurnal's moved on 2026-12-28) has them only in that env
+file. Restoring it leaves the current secret files alone, and puts the old variables back in the env file, where nothing uses them: delete
+them again. On a new host there are no secret files yet, so create them from those variables before starting the app.
+
 For Emby, try a recovery point of Emby's own Backup & Restore plugin first (the `emby-recover` Claude skill walks
 through it): a restore of the `emby` container group puts back the whole of Emby's storage as it was at the backup.
 

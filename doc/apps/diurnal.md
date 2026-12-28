@@ -2,7 +2,7 @@
 
 <img src="../../logos/diurnal.png" alt="Diurnal logo" width="64">
 
-A private journal, with a separate diary for each user. Notes are encrypted with a key from its env file.
+A private journal, with a separate diary for each user. Notes are encrypted with a key that is kept outside the database.
 
 | Item             | Details                                                                             |
 |------------------|-------------------------------------------------------------------------------------|
@@ -16,17 +16,19 @@ A private journal, with a separate diary for each user. Notes are encrypted with
 
 ## Setup
 
-Set `DIURNAL_NOTE_ENCRYPTION_KEY` in `env/diurnal.env` before the first start, and keep a copy in a password manager: without it,
-the notes in a database backup can't be read.
+Its secrets are files in `env/secrets/`, each with a `.template`: `diurnal_db_password`, `diurnal_note_encryption_key` and
+`diurnal_oidc_client_secret`. Create them before the first start, then give them to the container's user with the command above
+`diurnal`'s `user:` line in the compose file. Make the note encryption key with `openssl rand -base64 32`, and keep a copy in a password
+manager: without it, the notes in a database backup can't be read.
 
 Sign-in is OIDC only. Its password login and registration are both off, and opening the site goes straight to Authelia.
 
 ## Backups
 
-The [full backup](../backups.md) dumps `diurnal-db`, which holds everything, but its notes can only be read with
-`DIURNAL_NOTE_ENCRYPTION_KEY`. It also saves each user's own export (the zip **Settings** downloads: actions, counts, notes, attachments
-and settings) in the snapshot, as `backup_work/diurnal/diurnal-export_<name>_v<version>_<time>.zip`. These aren't encrypted, other than by
-the backup repository itself.
+The [full backup](../backups.md) dumps `diurnal-db`, which holds everything, but its notes can only be read with the key in
+`env/secrets/diurnal_note_encryption_key`. It also saves each user's own export (the zip **Settings** downloads: actions, counts, notes,
+attachments and settings) in the snapshot, as `backup_work/diurnal/diurnal-export_<name>_v<version>_<time>.zip`. These aren't encrypted,
+other than by the backup repository itself.
 
 Each user has to opt in, as an API key only opens its owner's diary:
 

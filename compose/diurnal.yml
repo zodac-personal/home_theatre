@@ -8,10 +8,20 @@ networks:
     driver: bridge
     internal: true
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above diurnal's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  diurnal_db_password:
+    file: ../env/secrets/diurnal_db_password
+  diurnal_note_encryption_key:
+    file: ../env/secrets/diurnal_note_encryption_key  # Without it, the notes can't be read: keep a copy in a password manager
+  diurnal_oidc_client_secret:
+    file: ../env/secrets/diurnal_oidc_client_secret  # Its digest is in the 'Diurnal OIDC' client in Authelia
+
 services:
 
   diurnal:
-    image: zodac/diurnal:2.1.0  # https://github.com/zodac/diurnal/releases
+    image: zodac/diurnal:2.1.1  # https://github.com/zodac/diurnal/releases
     container_name: diurnal
     hostname: diurnal
     cap_drop:
@@ -32,12 +42,12 @@ services:
       DB_PORT: "5432"
       DB_NAME: "${DIURNAL_DB_NAME:?[diurnal] Database name missing}"
       DB_USER: "${DIURNAL_DB_USER:?[diurnal] Database user missing}"
-      DB_PASSWORD: "${DIURNAL_DB_PASSWORD:?[diurnal] Database password missing}"
+      DB_PASSWORD_FILE: "/run/secrets/diurnal_db_password"
       # Application configuration
       APP_UPDATE_CHECK_ENABLED: "true"
       EXPORT_CSV_BOM: "false"
       LOG_LEVEL: "INFO"
-      NOTE_ENCRYPTION_KEY: "${DIURNAL_NOTE_ENCRYPTION_KEY:?[diurnal] Note encryption key missing}"
+      NOTE_ENCRYPTION_KEY_FILE: "/run/secrets/diurnal_note_encryption_key"
       TZ: "${TIMEZONE:?Timezone missing}"
       # Authentication config
       ENABLE_LOCAL_REGISTRATION: "false"
@@ -45,7 +55,7 @@ services:
       # OIDC config
       OIDC_AUTO_REDIRECT: "true"
       OIDC_CLIENT_ID: "RSNpcmh6yBAH9rUOohD9dKAzQVmpeJUa"  # Must match the 'Diurnal OIDC' client in Authelia
-      OIDC_CLIENT_SECRET: "${DIURNAL_OIDC_CLIENT_SECRET:?[diurnal] OIDC client secret missing}"
+      OIDC_CLIENT_SECRET_FILE: "/run/secrets/diurnal_oidc_client_secret"
       OIDC_ENABLED: "true"
       OIDC_ISSUER_URL: "${DIURNAL_OIDC_ISSUER_URI:?[diurnal] OIDC issuer URI missing}"
       OIDC_PROVIDER_NAME: "Authelia"
@@ -75,6 +85,10 @@ services:
       - "${MAIN_HOST_IP}:4021:8080"
     read_only: true  # Immutable root filesystem - the app writes nothing outside /tmp
     restart: unless-stopped
+    secrets:  # Bind mounts: the host files' owner and mode apply (host setup above user:)
+      - diurnal_db_password
+      - diurnal_note_encryption_key
+      - diurnal_oidc_client_secret
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -86,6 +100,9 @@ services:
     #     docker compose stop diurnal diurnal-db
     #     sudo chown -R 2105:2105 storage/diurnal-db
     #     docker compose up -d diurnal-db diurnal
+    #   Secrets, whenever one is created or changed:
+    #     for s in db_password note_encryption_key oidc_client_secret; do sudo chown 2105:2105 "env/secrets/diurnal_${s}"; sudo chmod 400 "env/secrets/diurnal_${s}"; done
+    #   The DB password only counts when the database is created: to change it later, ALTER USER in diurnal-db first
     user: "2105:2105"
 
   diurnal-db:
@@ -120,7 +137,7 @@ services:
       # Database config
       PGDATA: /var/lib/postgresql/data/pgdata
       POSTGRES_DB: "${DIURNAL_DB_NAME:?[diurnal-db] Database name missing}"
-      POSTGRES_PASSWORD: "${DIURNAL_DB_PASSWORD:?[diurnal-db] Database password missing}"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/diurnal_db_password"  # https://hub.docker.com/_/postgres (Docker Secrets)
       POSTGRES_USER: "${DIURNAL_DB_USER:?[diurnal-db] Database user missing}"
     expose:
       - "5432"
@@ -140,6 +157,8 @@ services:
       - diurnal-internal
     read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
+    secrets:
+      - diurnal_db_password
     security_opt:
       - no-new-privileges=true
     tmpfs:

@@ -2,8 +2,8 @@
 # The 'diurnal' container group's export, through Diurnal's API (GET /api/v1/data/export, the file each user's Settings
 # downloads): for each user, a zip of CSV files with their actions, counts, notes and settings, plus the files attached to
 # their notes. Diurnal's import loads it, also on a new instance, and it replaces everything in that account. The
-# pg_dump of diurnal-db holds every user, but its notes can only be read with DIURNAL_NOTE_ENCRYPTION_KEY: these zips are
-# NOT encrypted (only the restic repository they go into is).
+# pg_dump of diurnal-db holds every user, but its notes can only be read with env/secrets/diurnal_note_encryption_key: these
+# zips are NOT encrypted (only the restic repository they go into is).
 # https://github.com/zodac/diurnal#api-keys
 #
 # Run by backup.sh while Diurnal is still up (see "Exports" in lib.sh). By hand, as root, from anywhere:

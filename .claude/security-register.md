@@ -70,7 +70,8 @@ Decided by the owner; revisit only if the stated condition changes.
   port on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr `4009`, Prowlarr `4016`) so Traefik on SER can reach
   it through traefik-kop. So any LAN device, any container on Main or SER, or a malicious web page in a LAN browser (DNS
   rebinding) gets full control with no login. The API key is no barrier: Lidarr's `/initialize.json` and Bazarr's home
-  page hand it out to anyone (checked in the sandbox, 2026-12-24). The router forwards none of these ports. The owner
+  page hand it out to anyone (checked in the sandbox, 2026-12-24). DNS rebinding no longer works on Bazarr, whose Allowed hosts
+  setting has been on since 2026-12-29 (tested by the owner: another host name gets a 400). The router forwards none of these ports. The owner
   judges the risk low and won't add host firewall rules for any item. The shelved gateway plan
   ([`main-gateway.md`](main-gateway.md)) is the fix if this is ever revisited. Revisit if these apps get a login of their
   own, or Traefik moves to the same host.

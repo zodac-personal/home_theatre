@@ -75,3 +75,12 @@ Remove an entry once it no longer applies.
 - **PostgreSQL:** "terminating connection due to administrator command" when a container is stopped.
 - **Emby:** "Error getting channels" once a day, just before a guide refresh that succeeds.
 - **Diurnal, Homebox:** stack traces and "context canceled" errors only while shutting down.
+- **Dashdot (Main, SER), at each start:**
+    - "Could not write the config file ... These changes are applied, but not saved" (twice): `docker/dash/config/dashdot.yaml` is
+      mounted read-only on purpose, as Dashdot would otherwise fill the tracked file with its defaults and each host's drives. Any other
+      config error is real, and stops it from starting.
+    - "Reading storage info through /mnt/host, because the host's processes are not visible": it isn't privileged and has no
+      `pid: host`, as either would weaken the host's protection. "Some drives have no usage info" is a different warning, and is real.
+    - SER only: a long list of `/var/lib/docker/zfs/graph/...` mounts, "not part of any shown drive". Docker's `zfs` storage driver
+      gives each container its own dataset, and Dashdot lists every mount it sees.
+- **Whisper:** "HF_TOKEN is not set, so WhisperX speaker diarization is disabled" at start. Bazarr never asks for speaker labels.

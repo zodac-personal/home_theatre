@@ -110,6 +110,12 @@ services:
       # Without this, the memory of an unloaded model is mostly never given back to the host
       MALLOC_TRIM_THRESHOLD_: "131072"
       MODEL_IDLE_TIMEOUT: "300"  # Seconds. Unloads the model while idle; the next request loads it again
+      # How sure it must be that a sound is speech (0 to 1, default about 0.5). By default, loud music counts as speech, and the next line is
+      # then shown seconds early, over the music. Too high, and quiet or noisy speech gets no subtitles
+      ASR_VAD_THRESHOLD: "0.85"
+      # Hides pyannote's long warning at each start that it can't decode audio files (the image has no FFmpeg). Bazarr sends raw audio, which
+      # needs no decoding. Only covers warnings from that one module
+      PYTHONWARNINGS: "ignore::UserWarning:pyannote.audio.core.io"
       # Both need the word timings that only whisperx always has
       SUBTITLE_MAX_LINE_COUNT: "2"
       SUBTITLE_MAX_LINE_WIDTH: "42"

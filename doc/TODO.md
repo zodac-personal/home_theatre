@@ -92,7 +92,32 @@ A database's password is only worth moving if its app reads it from a file too, 
   instead of straight to Discord. Low priority. Each app gets its own key with a random suffix, and a row in that page's table.
 - **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
   itself (a book's **Tools** tab), but its books folder is read-only.
+- **App names as hostnames:** make each app's own name redirect to its current URL, for the apps whose URL uses another word: `reitti.`
+  to `map.` and `homebox.` to `inventory.`, for example. The current URLs stay the main ones. Copy the redirect that Dozzle has from
+  `logs.` to `log.` (`compose/dozzle.yml`), and check that each new name has a DNS record in Cloudflare. The rest are:
+    - `audiobookshelf.` to `book.`, `authelia.` to `auth.`, `dozzle.` to `log.`, `filebrowser.` to `file.`, `grafana.` to `access.`,
+      `linkwarden.` to `bookmark.`, `navidrome.` to `music.`, `ottrbox.` to `ftp.`, `romm.` to `game.` and `tandoor.` to `recipe.`
+    - `homarr.` to the root domain
+    - `uptime-kuma.` to `monitor.`, in Oracle's file-based routes (`service_uptime-kuma.yml`) instead of labels
+- **NAS in Beszel:** show the NAS's status too, once Beszel is running. It doesn't need Docker: Beszel's docs have a
+  [Synology package](https://www.beszel.dev/guide/third-party-integrations/synology-package) of its agent, from the SynoCommunity repository.
+  Check first which user it runs as, and leave SMART off, as that means running the agent as root.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
+
+## Hosts
+
+### File permissions on Main's data disks
+
+Protect the confidential files on Main's data disks, some of which must be shared between several users. On the two disks checked
+(2026-12-30), every file is readable by every user. The disks are mounted through FUSE (probably NTFS) with one owner and mode for the whole
+disk, so `chmod` has no effect on single files. Options:
+
+- **Leading option:** move the confidential files to Main's `ext4` disk, with private folders open to one user and shared ones to a group
+- Restrict each whole disk to one group in `/etc/fstab`. It's all or nothing, and every app that uses the disk needs that group
+- Reformat the disks as `ext4`, which needs somewhere to copy each one to first
+
+Decide first which folders are private or shared, how big they are, and which people and apps need them. Check too that no app is given a
+folder with confidential files in it, `DATA_DIRECTORY` above all, as several apps mount all of it.
 
 ## Known-exploited CVEs with no fix
 

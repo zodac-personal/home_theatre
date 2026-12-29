@@ -9,7 +9,7 @@ Static analysis of source code: bugs, vulnerabilities and code smells.
 | **Host**         | Main                                                              |
 | **Address**      | `sonarqube.<domain>`, LAN port `4013`                             |
 | **Compose file** | [`compose/sonarqube.yml`](../../compose/sonarqube.yml)            |
-| **Sign-in**      | OIDC, 1FA (`sonarqube_admins`, `sonarqube_users`)                 |
+| **Sign-in**      | OIDC (`sonarqube_admins` 2FA, `sonarqube_users` 1FA)              |
 | **Data**         | `storage/sonarqube/`, `storage/sonarqube-db/`                     |
 | **Backup**       | [Full backup](../backups.md#full-backups)                         |
 | **Upstream**     | [SonarSource/sonarqube](https://github.com/SonarSource/sonarqube) |
@@ -53,7 +53,9 @@ If so, take a [backup](../backups.md), then open `https://sonarqube.<domain>/set
 
 ## Locked out
 
-If OIDC fails, sign in with the admin password at `https://sonarqube.<domain>/?auto-login=false`.
+If OIDC fails, sign in with the admin password at `http://<main-lan-ip>:4013/?auto-login=false`, from the LAN. The public address refuses
+passwords (404), as SonarQube can't turn its own login off and never locks an account. That includes basic auth, so a scanner that uses the
+public address must send its token as `Bearer`: one too old for that has to use the LAN port.
 
 To reset that password to `admin`, open the database:
 

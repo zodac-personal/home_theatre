@@ -117,8 +117,8 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti, Shelfmark
-- **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti, Shelfmark, SonarQube
+- **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
 ### Sign-in by app
@@ -149,7 +149,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Reitti                     | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off; API tokens (e.g. OwnTracks) still work                                      |
 | RomM                       | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | Shelfmark                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off                                                                              |
-| SonarQube                  | Main       | OIDC                     | 1FA                   |                                                                                                 |
+| SonarQube                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login works on the LAN port only; see [SonarQube](doc/apps/sonarqube.md)                  |
 | Speedtest Watcher          | SER        | OIDC                     | 1FA                   |                                                                                                 |
 | Synology DSM               | NAS        | Forward-auth, then OIDC  | 2FA                   | By IP address, DSM's own login; see [Synology DSM](doc/reverse-proxy.md#synology-dsm)           |
 | Tandoor                    | Main       | OIDC                     | 1FA                   |                                                                                                 |

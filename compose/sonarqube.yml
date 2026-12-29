@@ -51,7 +51,9 @@ services:
     labels:
       # Reverse proxy config
       traefik.enable: "true"
-      traefik.http.routers.sonarqube.rule: "Host(`sonarqube.${DOMAIN_NAME}`)"
+      # SonarQube can't turn its password login off, so password requests don't match here (404): only the LAN port takes them, for when
+      # OIDC is down. It accepts a password as basic auth on every API path too. Scanners must send their token as 'Bearer'
+      traefik.http.routers.sonarqube.rule: "Host(`sonarqube.${DOMAIN_NAME}`) && !PathRegexp(`(?i)^/+api/+authentication/+login`) && !HeaderRegexp(`Authorization`, `(?i)basic`)"
       traefik.http.routers.sonarqube.entrypoints: "websecure"
       traefik.http.routers.sonarqube.tls: "true"
       traefik.http.routers.sonarqube.middlewares: "no-forward-auth@file"

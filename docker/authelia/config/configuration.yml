@@ -382,9 +382,11 @@ identity_providers:
       sonarqube:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:sonarqube_admins" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:sonarqube_users" ]
       synology:
         default_policy: 'deny'

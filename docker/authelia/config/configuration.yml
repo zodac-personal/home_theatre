@@ -565,7 +565,6 @@ identity_providers:
         pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
-          - 'refresh_token'
         redirect_uris:
           - 'audiobookshelf://oauth'
           - 'stillapp://oauth'
@@ -576,7 +575,6 @@ identity_providers:
         scopes:
           - 'email'
           - 'groups'
-          - 'offline_access'
           - 'openid'
           - 'profile'
       - client_name: 'Reitti OIDC'
@@ -609,7 +607,6 @@ identity_providers:
         pre_configured_consent_duration: '1 month'
         grant_types:
           - 'authorization_code'
-          - 'refresh_token'
         redirect_uris:
           - 'https://{{ env "DOMAIN_NAME" }}/api/auth/callback/oidc'
         response_types:
@@ -617,7 +614,6 @@ identity_providers:
         scopes:
           - 'email'
           - 'groups'
-          - 'offline_access'
           - 'openid'
           - 'profile'
         access_token_signed_response_alg: 'none'
@@ -636,7 +632,6 @@ identity_providers:
         pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
-          - 'refresh_token'
         redirect_uris:
           - 'https://inventory.{{ env "DOMAIN_NAME" }}/api/v1/users/login/oidc/callback'
         response_types:
@@ -644,7 +639,6 @@ identity_providers:
         scopes:
           - 'email'
           - 'groups'
-          - 'offline_access'
           - 'openid'
           - 'profile'
       - client_name: 'Linkwarden OIDC'
@@ -659,7 +653,6 @@ identity_providers:
         pkce_challenge_method: 'S256'
         grant_types:
           - 'authorization_code'
-          - 'refresh_token'
         redirect_uris:
           - 'https://bookmark.{{ env "DOMAIN_NAME" }}/api/v1/auth/callback/authelia'
         response_types:
@@ -667,7 +660,6 @@ identity_providers:
         scopes:
           - 'email'
           - 'groups'
-          - 'offline_access'
           - 'openid'
           - 'profile'
       - client_name: 'SonarQube OIDC'

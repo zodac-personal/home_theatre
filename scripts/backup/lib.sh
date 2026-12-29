@@ -10,6 +10,10 @@
 #          snapshot per group per run, tagged 'group=<group>', and 'version=<service>:<image tag>' per app. Two more
 #          groups have no compose file: 'config' (all of a host's env files, secrets and certificates) and 'extras'
 #          (BACKUP_EXTRA_PATHS on Main).
+# - container: one app of a container group, with its helpers: the services of the group named '<app>-...' (dispatcharr
+#          is dispatcharr, dispatcharr-celery, dispatcharr-db and dispatcharr-cache). Backed up on its own ('backup.sh
+#          --container'), it is a target called '<group>/<container>', with that as its 'group=' tag. So its snapshots
+#          are a series of their own: never the 'latest' of the whole group, and never counted by its retention.
 # - data root: where restic reads a host's files from. Main's is this checkout. SER's and Oracle's are mirrors on Main
 #          (under BACKUP_STAGING_DIR) that rsync keeps in step with their checkouts, as only Main can reach the other
 #          hosts and the restic repository.
@@ -43,6 +47,22 @@ readonly EMBY_GROUP="emby"
 # exports/lib/.
 readonly EXPORTS_DIR="${REPO_ROOT}/scripts/backup/exports"
 readonly EXPORT_TIMEOUT=300  # Seconds an export may take
+# Scripts that export several containers of their group: these take one of them as a third argument, to export only that.
+# Any other script is for the container named like its group (bazarr.sh is for bazarr, not whisper).
+declare -rA EXPORT_CONTAINERS=([servarr]="radarr sonarr lidarr")
+
+# 'export_command <target>': the target's export script and, for one of several containers, its name, a line each.
+# Nothing if it has no export.
+export_command() {
+  local group="${1%%/*}" container=""
+  [[ "$1" != */* ]] || container="${1#*/}"
+  [[ -f "${EXPORTS_DIR}/${group}.sh" ]] || return 0
+  if [[ -z "${container}" || "${container}" == "${group}" ]]; then
+    echo "${EXPORTS_DIR}/${group}.sh"
+  elif [[ " ${EXPORT_CONTAINERS[${group}]:-} " == *" ${container} "* ]]; then
+    printf '%s\n' "${EXPORTS_DIR}/${group}.sh" "${container}"
+  fi
+}
 
 # Excluded everywhere, below each backed-up path (anchored to it, so a data root under e.g. /tmp is never excluded).
 # Content that is regenerated or disposable. A directory pattern drops the directory's contents but keeps the
@@ -508,6 +528,41 @@ build_plan() {
 # Helpers over a plan file (or a group manifest, which holds one group of it). '<plan> <group>' unless noted.
 plan_groups() { jq -r '.groups | keys[]' "$1"; }
 plan_services() { jq -r --arg g "$2" '.groups[$g].services | keys[]' "$1"; }
+# 'app_of <service> <the group's services...>': the app a service belongs to: itself, or the app it is a helper of
+app_of() {
+  local service="$1" other app="$1"
+  shift
+  for other in "$@"; do
+    if [[ "${service}" == "${other}-"* && ${#other} -lt ${#app} ]]; then app="${other}"; fi
+  done
+  echo "${app}"
+}
+# 'plan_find_container <plan> <service>': the target '<group>/<app>' the service belongs to, or nothing.
+# Only '<group>' if the app and its helpers are all there is in it (tracearr): then it's a backup of the whole group
+plan_find_container() {
+  local group services app service
+  group="$(jq -r --arg s "$2" '[.groups | to_entries[] | select(.value.services | has($s)) | .key][0] // empty' "$1")"
+  [[ -n "${group}" ]] || return 0
+  mapfile -t services < <(plan_services "$1" "${group}")
+  app="$(app_of "$2" "${services[@]}")"
+  for service in "${services[@]}"; do
+    if [[ "${service}" != "${app}" && "${service}" != "${app}-"* ]]; then echo "${group}/${app}"; return 0; fi
+  done
+  echo "${group}"
+}
+# 'plan_add_container <plan> <group>/<app>': adds the target to the plan as a group of its own: the group, with only the
+# app and its helpers. Everything that takes a group then takes the target too.
+plan_add_container() {
+  local tmp
+  tmp="$(jq --arg t "$2" --arg g "${2%%/*}" --arg a "${2#*/}" \
+    '.groups[$t] = (.groups[$g] | .services |= with_entries(select(.key == $a or (.key | startswith($a + "-")))))' "$1")"
+  printf '%s\n' "${tmp}" >"$1"
+}
+# 'plan_has <plan> <target>': whether the compose files still have the group, or the group's container
+plan_has() {
+  jq -e --arg g "${2%%/*}" --arg a "$([[ "$2" != */* ]] || echo "${2#*/}")" \
+    '.groups[$g] | . != null and ($a == "" or (.services | has($a)))' "$1" >/dev/null
+}
 plan_db_services() { jq -r --arg g "$2" '.groups[$g].services | to_entries[] | select(.value.db) | .key' "$1"; }
 # Paths whose contents are backed up (data of non-DB services, config files, env files)
 # Data paths are of two kinds. Copied: the data of every other service. Kept empty (only the directory itself, with its
@@ -569,7 +624,7 @@ check_drift() {
   groups="$(snapshot_groups "${host}")" || { echo "Couldn't list the repository's snapshots of ${host}"; return 0; }
   while read -r group; do
     [[ -n "${group}" && "${group}" != "${CONFIG_GROUP}" && "${group}" != "${EXTRAS_GROUP}" ]] || continue
-    if jq -e --arg g "${group}" '.groups | has($g)' "${plan}" >/dev/null; then continue; fi
+    if plan_has "${plan}" "${group}"; then continue; fi
     echo "The repository has snapshots of ${host}/${group}, which ${file} no longer has (removed, renamed or moved?)"
     echo "  They are all kept: retention never touches a container group that is no longer in a compose file. To"
     echo "  restore one:"
@@ -660,7 +715,7 @@ write_excludes() {
   while read -r path; do
     printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"  # Matches nothing when the path is a file, which is then copied
   done < <(plan_empty_paths "${plan}" "${group}")
-  if [[ "${group}" == "${EMBY_GROUP}" ]]; then
+  if [[ "${group%%/*}" == "${EMBY_GROUP}" ]]; then
     for path in "${EMBY_EXCLUDES[@]}"; do printf '%s/%s/*\n' "${root}" "${path}" >>"${file}"; done
   fi
 }
@@ -699,9 +754,16 @@ restic_backup() {
   return "${rc}"
 }
 
-# 'latest_snapshot <host> <group>' -> snapshot ID, or nothing.
+# 'latest_snapshot <host> <group> [service...]' -> snapshot ID, or nothing. The latest of the whole group or, if every
+# service is in one container's snapshots ('<group>/<container>'), the latest of those if it is newer.
 latest_snapshot() {
-  restic snapshots --json --host "$1" --tag "${RESTIC_TAG},group=$2" --latest 1 | jq -r 'max_by(.time) | .id // empty'
+  local host="$1" group="$2"
+  shift 2
+  restic snapshots --json --host "${host}" --tag "${RESTIC_TAG}" | jq -r --arg g "${group}" '
+    def target: [(.tags // [])[] | select(startswith("group=")) | .[6:]][0] // "";
+    def has_all($app): ($ARGS.positional | length) > 0 and all($ARGS.positional[]; . == $app or startswith($app + "-"));
+    map(select(target | . == $g or (startswith($g + "/") and has_all(.[($g | length) + 1:]))))
+    | max_by(.time) | .id // empty' --args "$@"
 }
 
 # 'print_snapshots': 'restic snapshots --json' (on stdin) as a table per group, under each host by display name. Restic's
@@ -770,7 +832,7 @@ write_rsync_filter() {
     while [[ "${parent}" != . ]]; do parents["${parent}"]=1; parent="$(dirname "${parent}")"; done
   done <"${dirs_only}"
   for name in "${EXCLUDE_DIR_NAMES[@]}"; do printf -- '- %s/*\n' "${name}" >>"${file}"; done
-  if [[ "${group}" == "${EMBY_GROUP}" ]]; then
+  if [[ "${group%%/*}" == "${EMBY_GROUP}" ]]; then
     for path in "${EMBY_EXCLUDES[@]}"; do printf -- '- /%s/*\n' "${path}" >>"${file}"; done
   fi
   for path in "$@"; do

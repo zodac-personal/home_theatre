@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restores one container group (one compose/<container-group>.yml), or some of its services, from a snapshot taken by
-# backup.sh: storage, databases, env files, secrets and certificates. Nothing outside it is touched. Run on Main:
+# backup.sh (of the whole container group, or of the one container): storage, databases, env files, secrets and certificates. Nothing outside it is touched. Run on Main:
 #
 #   scripts/backup/restore.sh --list [--host <host>] [--container-group <name>]
 #   scripts/backup/restore.sh [options] <host> <container-group> [<service>...]
@@ -8,7 +8,7 @@
 # It runs itself with sudo, and keeps a log of each restore in backup_logs/.
 #
 # e.g. 'restore.sh main tandoor' (Tandoor's files and database), 'restore.sh main servarr sonarr' (only Sonarr's
-# storage), 'restore.sh ser config' (all of SER's env files, secrets and certificates). Nothing is deleted: files it
+# storage), 'restore.sh main emby dispatcharr' (Dispatcharr with its helpers and database, while Emby keeps running), 'restore.sh ser config' (all of SER's env files, secrets and certificates). Nothing is deleted: files it
 # replaces are moved to backup_pre-restore_<time>/ in the host's checkout, and each database it replaces is dumped
 # first, to BACKUP_STAGING_DIR on Main.
 #
@@ -28,9 +28,11 @@ Usage: $(basename "$0") --list [--host <host>] [--container-group <name>]
   <host>              ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME
   <container-group>   A compose/<name>.yml name, '${CONFIG_GROUP}' (all env files, secrets and certificates) or
                       '${EXTRAS_GROUP}' (BACKUP_EXTRA_PATHS: restored to a directory on Main, not in place)
-  <service>...        Only these services of the container group (default: all of them)
+  <service>...        Only these services of the container group (default: all of them). An app brings its helpers along:
+                      'emby dispatcharr' is dispatcharr, dispatcharr-celery, dispatcharr-db and dispatcharr-cache. Name a
+                      helper to restore only that. Only the apps named are stopped, with their helpers
 
-  --snapshot <id>     Restore this snapshot (default: the container group's latest; see --list)
+  --snapshot <id>     Restore this snapshot (default: the latest that has what you name; see --list)
   --no-files          Don't restore storage
   --no-db             Don't restore databases
   --no-env            Don't restore env files, secrets or certificates
@@ -80,12 +82,15 @@ load_config
 preflight_main
 
 if [[ "${LIST}" == true ]]; then
-  filter=(--tag "${RESTIC_TAG}${LIST_GROUP:+,group=${LIST_GROUP}}")
+  filter=(--tag "${RESTIC_TAG}")
   if [[ -n "${LIST_HOST}" ]]; then
     LIST_HOST="$(resolve_host "${LIST_HOST}")" || exit 1
     filter+=(--host "${LIST_HOST}")
   fi
-  restic snapshots --json "${filter[@]}" | print_snapshots
+  # A container group's list has its single containers' snapshots ('<group>/<container>') too
+  restic snapshots --json "${filter[@]}" |
+    jq --arg g "${LIST_GROUP}" 'map(select($g == "" or any((.tags // [])[]; . == "group=" + $g or startswith("group=" + $g + "/"))))' |
+    print_snapshots
   exit 0
 fi
 
@@ -96,15 +101,23 @@ HOST="$(resolve_host "${ARGS[0]}")" || exit 1
 NAME="$(host_name "${HOST}")"
 GROUP="${ARGS[1]}"
 SERVICES=("${ARGS[@]:2}")
+if [[ "${GROUP}" == */* ]]; then  # '<group>/<container>', as --list shows it
+  SERVICES=("${GROUP#*/}" "${SERVICES[@]}")
+  GROUP="${GROUP%%/*}"
+fi
 if is_remote "${HOST}"; then preflight_remote "${HOST}"; fi
 
 if [[ -z "${SNAPSHOT}" ]]; then
-  SNAPSHOT="$(latest_snapshot "${HOST}" "${GROUP}")"
+  # Of the whole container group or, for one app, of only that app if it's newer
+  SNAPSHOT="$(latest_snapshot "${HOST}" "${GROUP}" "${SERVICES[@]}")"
   [[ -n "${SNAPSHOT}" ]] || die "No snapshot of ${NAME}/${GROUP} (see --list)"
 fi
 SNAPSHOT_JSON="$(restic snapshots --json "${SNAPSHOT}")"
-jq -e --arg h "${HOST}" --arg t "group=${GROUP}" '.[0] | .hostname == $h and (.tags | index($t))' <<<"${SNAPSHOT_JSON}" >/dev/null ||
-  die "Snapshot ${SNAPSHOT} isn't one of ${NAME}/${GROUP}"
+# What the snapshot is of: GROUP, or '<GROUP>/<container>'. Its manifest and dumps are under that name
+TARGET="$(jq -r --arg h "${HOST}" '.[0] | select(.hostname == $h) | [(.tags // [])[] | select(startswith("group=")) | .[6:]][0] // empty' <<<"${SNAPSHOT_JSON}")"
+[[ -n "${TARGET}" && "${TARGET%%/*}" == "${GROUP}" ]] || die "Snapshot ${SNAPSHOT} isn't one of ${NAME}/${GROUP}"
+[[ "${TARGET}" == "${GROUP}" || ${#SERVICES[@]} -gt 0 ]] ||
+  die "Snapshot ${SNAPSHOT} has only ${TARGET#*/}, not all of ${GROUP}. To restore that: $(basename "$0") --snapshot ${SNAPSHOT} ${HOST} ${GROUP} ${TARGET#*/}"
 SNAPSHOT_TIME="$(jq -r '.[0].time | sub("\\..*"; "")' <<<"${SNAPSHOT_JSON}")"
 
 STAMP="$(date +%Y%m%d_%H%M%S)"
@@ -219,29 +232,48 @@ if [[ "${GROUP}" == "${CONFIG_GROUP}" ]]; then
   restic restore "${SNAPSHOT}" --target "${TMP}"
   PATHS=(env 'docker/*/certs')
   START_AFTER=false
+  NAMED_ONLY=""
 else
-  WORK="${WORK_DIR_NAME}/${GROUP}"
+  WORK="${WORK_DIR_NAME}/${TARGET}"
   restic restore -q "${SNAPSHOT}" --target "${TMP}" --include "/${WORK}"
   MANIFEST="${TMP}/${WORK}/manifest.json"
   [[ -f "${MANIFEST}" ]] || die "Snapshot ${SNAPSHOT} has no manifest"
 
-  mapfile -t ALL_SERVICES < <(plan_services "${MANIFEST}" "${GROUP}")
-  if [[ ${#SERVICES[@]} -eq 0 ]]; then SERVICES=("${ALL_SERVICES[@]}"); fi
-  for service in "${SERVICES[@]}"; do
-    [[ " ${ALL_SERVICES[*]} " == *" ${service} "* ]] || die "${GROUP} has no service '${service}' (it has: ${ALL_SERVICES[*]})"
-  done
+  mapfile -t ALL_SERVICES < <(plan_services "${MANIFEST}" "${TARGET}")
+  NAMED_ONLY=""
+  AFFECTED=("${ALL_SERVICES[@]}")  # Stopped for the restore, if running
+  if [[ ${#SERVICES[@]} -eq 0 ]]; then
+    SERVICES=("${ALL_SERVICES[@]}")
+  else
+    for service in "${SERVICES[@]}"; do
+      [[ " ${ALL_SERVICES[*]} " == *" ${service} "* ]] ||
+        die "Snapshot ${SNAPSHOT} of ${TARGET} has no service '${service}' (it has: ${ALL_SERVICES[*]})"
+    done
+    # An app is restored with its helpers, a helper on its own. Either way the whole app is stopped, and nothing else
+    NAMED_ONLY=true
+    named=("${SERVICES[@]}")
+    SERVICES=()
+    AFFECTED=()
+    for service in "${ALL_SERVICES[@]}"; do
+      app="$(app_of "${service}" "${ALL_SERVICES[@]}")"
+      if [[ " ${named[*]} " == *" ${service} "* || " ${named[*]} " == *" ${app} "* ]]; then SERVICES+=("${service}"); fi
+      for name in "${named[@]}"; do
+        if [[ "$(app_of "${name}" "${ALL_SERVICES[@]}")" == "${app}" ]]; then AFFECTED+=("${service}"); break; fi
+      done
+    done
+  fi
 
   for service in "${SERVICES[@]}"; do
-    is_db="$(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].db' "${MANIFEST}")"
+    is_db="$(jq -r --arg g "${TARGET}" --arg s "${service}" '.groups[$g].services[$s].db' "${MANIFEST}")"
     if [[ "${is_db}" == true ]]; then
-      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(plan_empty_paths "${MANIFEST}" "${GROUP}" "${service}")
+      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(plan_empty_paths "${MANIFEST}" "${TARGET}" "${service}")
       if [[ "${DB}" == true ]]; then DBS+=("${service}"); fi
     elif [[ "${FILES}" == true ]]; then
-      mapfile -t -O "${#PATHS[@]}" PATHS < <(plan_data_paths "${MANIFEST}" "${GROUP}" "${service}")
-      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(plan_empty_paths "${MANIFEST}" "${GROUP}" "${service}")
+      mapfile -t -O "${#PATHS[@]}" PATHS < <(plan_data_paths "${MANIFEST}" "${TARGET}" "${service}")
+      mapfile -t -O "${#DIRS_ONLY[@]}" DIRS_ONLY < <(plan_empty_paths "${MANIFEST}" "${TARGET}" "${service}")
     fi
     if [[ "${ENV}" == true ]]; then
-      mapfile -t -O "${#PATHS[@]}" PATHS < <(jq -r --arg g "${GROUP}" --arg s "${service}" '.groups[$g].services[$s].config[]' "${MANIFEST}")
+      mapfile -t -O "${#PATHS[@]}" PATHS < <(jq -r --arg g "${TARGET}" --arg s "${service}" '.groups[$g].services[$s].config[]' "${MANIFEST}")
     fi
   done
   if [[ "${ENV}" == true ]]; then
@@ -249,10 +281,10 @@ else
       if [[ "${SHARED_ENV}" == true || ( "${env_file}" != env/base.env && "${env_file}" != env/shared/* ) ]]; then
         PATHS+=("${env_file}")
       fi
-    done < <(jq -r --arg g "${GROUP}" '.groups[$g].env_files[]' "${MANIFEST}")
+    done < <(jq -r --arg g "${TARGET}" '.groups[$g].env_files[]' "${MANIFEST}")
   fi
-  # Everything of the group that is running now is stopped, as its services depend on each other
-  mapfile -t STOP < <(running_services "${HOST}" | grep -Fx -f <(printf '%s\n' "${ALL_SERVICES[@]}") || true)
+  # Whatever of the apps being restored is running now is stopped, as an app and its helpers depend on each other
+  mapfile -t STOP < <(running_services "${HOST}" | grep -Fx -f <(printf '%s\n' "${AFFECTED[@]}") || true)
 
   # After STOP, so that whatever is stopped by hand to roll a version back is still started at the end
   if [[ ${#DBS[@]} -gt 0 ]]; then check_db_versions; fi
@@ -272,7 +304,7 @@ for path in "${PATHS[@]}"; do
 done
 PATHS=("${EXISTING[@]}")
 
-step "Restore ${NAME}/${GROUP} from snapshot ${SNAPSHOT} (${SNAPSHOT_TIME})"
+step "Restore ${NAME}/${GROUP}${NAMED_ONLY:+ (${SERVICES[*]})} from snapshot ${SNAPSHOT} (${SNAPSHOT_TIME})"
 [[ ${#STOP[@]} -eq 0 ]] || echo "  Stop:          ${STOP[*]}" >&2
 [[ ${#PATHS[@]} -eq 0 ]] || printf '  Replace:       %s\n' "${PATHS[@]}" >&2
 for path in "${DIRS_ONLY[@]}"; do
@@ -336,7 +368,9 @@ done
 if [[ "${START_AFTER}" == true ]]; then
   # What was running before the restore, or (on a host where nothing was) what was running at backup time
   START_SERVICES=("${STOP[@]}")
-  if [[ ${#START_SERVICES[@]} -eq 0 ]]; then mapfile -t START_SERVICES < <(jq -r '.running[]' "${MANIFEST}"); fi
+  if [[ ${#START_SERVICES[@]} -eq 0 ]]; then
+    mapfile -t START_SERVICES < <(jq -r '.running[]' "${MANIFEST}" | grep -Fx -f <(printf '%s\n' "${AFFECTED[@]}") || true)
+  fi
   if [[ ${#START_SERVICES[@]} -gt 0 ]]; then
     log "Starting ${START_SERVICES[*]}"
     host_compose "${HOST}" up -d --wait --wait-timeout 600 "${START_SERVICES[@]}"

@@ -27,6 +27,8 @@ Usage: $(basename "$0") [options]
   --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
   --container-group <name>
                        Only this container group: a compose/<name>.yml name, '${CONFIG_GROUP}' or '${EXTRAS_GROUP}' (repeatable)
+  --container <name>   Only this container, with its helpers (its database, cache, ...): e.g. 'dispatcharr', which is in the
+                       '${EMBY_GROUP}' container group. The rest of its container group keeps running (repeatable)
   --no-maintenance     Don't start an Uptime Kuma maintenance window
   --no-forget          Don't apply BACKUP_RETENTION (only applied after a full backup of every host and container
                        group, and never to a container group no longer in a compose file)
@@ -41,6 +43,7 @@ MAINTENANCE=true
 FORGET=true
 SELECTED_HOSTS=()
 SELECTED_GROUPS=()
+SELECTED_CONTAINERS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -y | --yes)
@@ -50,6 +53,7 @@ while [[ $# -gt 0 ]]; do
     -n | --dry-run) DRY_RUN=true ;;
     --host) [[ $# -ge 2 ]] || usage; SELECTED_HOSTS+=("$2"); shift ;;  # Checked once the names are loaded
     --container-group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;
+    --container) [[ $# -ge 2 ]] || usage; SELECTED_CONTAINERS+=("$2"); shift ;;
     --no-maintenance) MAINTENANCE=false ;;
     --no-forget) FORGET=false ;;
     -h | --help) usage 0 ;;
@@ -59,11 +63,15 @@ while [[ $# -gt 0 ]]; do
 done
 
 FULL_RUN=true
-[[ ${#SELECTED_HOSTS[@]} -eq 0 && ${#SELECTED_GROUPS[@]} -eq 0 ]] || FULL_RUN=false
+WHOLE_HOSTS=true  # No --container-group or --container
+[[ ${#SELECTED_GROUPS[@]} -eq 0 && ${#SELECTED_CONTAINERS[@]} -eq 0 ]] || WHOLE_HOSTS=false
+[[ ${#SELECTED_HOSTS[@]} -eq 0 && "${WHOLE_HOSTS}" == true ]] || FULL_RUN=false
 
 selected_group() {
-  [[ ${#SELECTED_GROUPS[@]} -eq 0 || " ${SELECTED_GROUPS[*]} " == *" $1 "* ]]
+  [[ "${WHOLE_HOSTS}" == true || " ${SELECTED_GROUPS[*]} " == *" $1 "* ]]
 }
+
+# A 'group' from here on is a target: a container group, or '<container group>/<container>' (--container; see lib.sh)
 
 # --- One group ---------------------------------------------------------------------------------------------------
 
@@ -180,7 +188,7 @@ backup_group() {
   restic_backup "${host}" "${group}" "${root}" "${excludes}" "${existing[@]}" "${WORK_DIR_NAME}/${group}"
   rm -f "${excludes}"
   rm -rf "${work:?}"  # The dumps: they hold the databases' contents
-  rmdir --ignore-fail-on-non-empty "${root:?}/${WORK_DIR_NAME}"
+  (cd "${root:?}" && rmdir --parents --ignore-fail-on-non-empty "$(dirname "${WORK_DIR_NAME}/${group}")")
 
   if [[ ${#STOPPED[@]} -gt 0 ]]; then
     log "Starting ${STOPPED[*]}"
@@ -197,10 +205,11 @@ backup_group() {
 # is the only container group in the run, a failure is an error, returned so that it isn't backed up. Otherwise it's a
 # warning, kept in RUN_DIR for the end of the run, and the backup goes on without the export.
 run_export() {
-  local host="$1" group="$2" work="$3" script="${EXPORTS_DIR}/$2.sh"
-  [[ -f "${script}" ]] || return 0
-  log "Exporting through the app's API (scripts/backup/exports/${group}.sh)"
-  if ! timeout "${EXPORT_TIMEOUT}" bash "${script}" "${host}" "${work}"; then
+  local host="$1" group="$2" work="$3" command
+  mapfile -t command < <(export_command "${group}")
+  [[ ${#command[@]} -gt 0 ]] || return 0
+  log "Exporting through the app's API (${command[0]#"${REPO_ROOT}/"})"
+  if ! timeout "${EXPORT_TIMEOUT}" bash "${command[0]}" "${host}" "${work}" "${command[@]:1}"; then
     if [[ "${TARGETS}" -eq 1 ]]; then
       error "The export of $(host_name "${host}")/${group} failed"
       return 1
@@ -303,6 +312,7 @@ done
 # Groups to back up per host, in order: config first, Emby last
 declare -A HOST_GROUPS=()
 found_groups=()
+found_containers=()
 for host in "${HOSTS[@]}"; do
   list=()
   if selected_group "${CONFIG_GROUP}"; then list+=("${CONFIG_GROUP}"); found_groups+=("${CONFIG_GROUP}"); fi
@@ -310,20 +320,38 @@ for host in "${HOSTS[@]}"; do
     list+=("${EXTRAS_GROUP}")
     found_groups+=("${EXTRAS_GROUP}")
   fi
-  emby=""
+  emby=()
   while read -r group; do
     selected_group "${group}" || continue
     found_groups+=("${group}")
-    if [[ "${host}" == main && "${group}" == "${EMBY_GROUP}" ]]; then emby="${group}"; else list+=("${group}"); fi
+    if [[ "${host}" == main && "${group}" == "${EMBY_GROUP}" ]]; then emby+=("${group}"); else list+=("${group}"); fi
   done < <(plan_groups "${RUN_DIR}/${host}.json")
-  if [[ -n "${emby}" ]]; then list+=("${emby}"); fi
+  for container in "${SELECTED_CONTAINERS[@]}"; do
+    target="$(plan_find_container "${RUN_DIR}/${host}.json" "${container}")"
+    [[ -n "${target}" ]] || continue
+    found_containers+=("${container}")
+    # Already in the run: its whole container group, or a helper of the same app
+    if [[ " ${list[*]} ${emby[*]} " == *" ${target%%/*} "* || " ${list[*]} ${emby[*]} " == *" ${target} "* ]]; then continue; fi
+    if [[ "${target}" == */* ]]; then plan_add_container "${RUN_DIR}/${host}.json" "${target}"; fi
+    if [[ "${host}" == main && "${target%%/*}" == "${EMBY_GROUP}" ]]; then emby+=("${target}"); else list+=("${target}"); fi
+  done
+  list+=("${emby[@]}")
   HOST_GROUPS["${host}"]="${list[*]}"
 done
+host_names="$(for host in "${HOSTS[@]}"; do host_name "${host}"; done | paste -sd' ')"
 for group in "${SELECTED_GROUPS[@]}"; do
-  [[ " ${found_groups[*]} " == *" ${group} "* ]] || die "No container group '${group}' on: $(for host in "${HOSTS[@]}"; do host_name "${host}"; done | paste -sd' ')"
+  [[ " ${found_groups[*]} " != *" ${group} "* ]] || continue
+  for host in "${HOSTS[@]}"; do
+    target="$(plan_find_container "${RUN_DIR}/${host}.json" "${group}")"
+    [[ -z "${target}" ]] || die "'${group}' is a container of the '${target%%/*}' container group: use --container ${group}"
+  done
+  die "No container group '${group}' on: ${host_names}"
 done
-# With --container-group, only the hosts that have one of them: the others have nothing to back up, plan or report
-if [[ ${#SELECTED_GROUPS[@]} -gt 0 ]]; then
+for container in "${SELECTED_CONTAINERS[@]}"; do
+  [[ " ${found_containers[*]} " == *" ${container} "* ]] || die "No container '${container}' in the compose files of: ${host_names}"
+done
+# With --container-group or --container, only the hosts that have one of them: the others have nothing to back up, plan or report
+if [[ "${WHOLE_HOSTS}" == false ]]; then
   hosts=()
   for host in "${HOSTS[@]}"; do
     if [[ -n "${HOST_GROUPS[${host}]}" ]]; then hosts+=("${host}"); fi
@@ -343,7 +371,7 @@ for host in "${HOSTS[@]}"; do
       *)
         echo "  ${group}: $(plan_services "${plan}" "${group}" | paste -sd' ')" >&2
         if [[ "${DRY_RUN}" == true ]]; then
-          if [[ -f "${EXPORTS_DIR}/${group}.sh" ]]; then echo "      export: scripts/backup/exports/${group}.sh" >&2; fi
+          export_command "${group}" | sed "1s|^${REPO_ROOT}/|      export: |; 2s/^/        only: /" >&2
           plan_db_services "${plan}" "${group}" | sed 's/^/      dump: /' >&2
           plan_paths "${plan}" "${group}" | sed 's/^/      copy: /' >&2
           while read -r path; do
@@ -378,7 +406,7 @@ for host in "${HOSTS[@]}"; do
 done
 
 # What the scripts know by name that a compose file no longer has (see check_drift): flagged, never a reason to stop.
-# Only in a run of whole hosts (a full run, or --host): a --container-group run backs up only what it names, so
+# Only in a run of whole hosts (a full run, or --host): a run with --container-group or --container backs up only what it names, so
 # another container group's leftovers are noise there.
 REVIEW=()
 show_review() {
@@ -387,7 +415,7 @@ show_review() {
     if [[ "${line}" == "  "* ]]; then echo "${line}" >&2; else warn "${line}"; fi
   done
 }
-if [[ ${#SELECTED_GROUPS[@]} -eq 0 ]]; then
+if [[ "${WHOLE_HOSTS}" == true ]]; then
   step "Checking the scripts and snapshots against the compose files"
   for host in "${HOSTS[@]}"; do
     mapfile -t -O "${#REVIEW[@]}" REVIEW < <(check_drift "${host}" "${RUN_DIR}/${host}.json")
@@ -401,7 +429,7 @@ fi
 
 if kuma_enabled; then
   emby_window=""
-  if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" && " ${HOST_GROUPS[main]:-} " == *" ${EMBY_GROUP} "* ]]; then
+  if [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" && " ${HOST_GROUPS[main]:-} " == *" ${EMBY_GROUP}"[\ /]* ]]; then
     emby_window=", then '${BACKUP_KUMA_MAINTENANCE_EMBY}' for Emby"
   fi
   echo "Uptime Kuma: '${BACKUP_KUMA_MAINTENANCE}' on for the run${emby_window}" >&2
@@ -423,8 +451,12 @@ if [[ "${DRY_RUN}" == true ]]; then
   exit 0
 fi
 
-if [[ ${#UNDEPLOYED[@]} -gt 0 ]]; then confirm_always "Back up anyway, with changes not deployed yet?"; fi
-confirm "Back up the container groups above? Each is stopped only while it is copied."
+# One question only: with changes not deployed yet, the one that -y doesn't skip
+if [[ ${#UNDEPLOYED[@]} -gt 0 ]]; then
+  confirm_always "Back up the above anyway, with changes not deployed yet? Each is stopped only while it is copied."
+else
+  confirm "Back up the above? Each is stopped only while it is copied."
+fi
 START="$(date +%s)"
 
 if kuma_enabled; then
@@ -437,7 +469,8 @@ declare -A HOST_SECONDS=()
 for host in "${HOSTS[@]}"; do
   host_start="$(date +%s)"
   for group in ${HOST_GROUPS[${host}]}; do
-    if [[ "${host}" == main && "${group}" == "${EMBY_GROUP}" ]] && kuma_enabled && [[ -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]]; then
+    if [[ "${host}" == main && "${group%%/*}" == "${EMBY_GROUP}" && -n "${BACKUP_KUMA_MAINTENANCE_EMBY:-}" ]] && kuma_enabled &&
+      [[ "${ACTIVE_WINDOWS[0]}" != "${BACKUP_KUMA_MAINTENANCE_EMBY}" ]]; then
       # Everything else is back up: only Emby's monitors stay under maintenance
       kuma_maintenance "${BACKUP_KUMA_MAINTENANCE_EMBY}" resume
       kuma_maintenance "${BACKUP_KUMA_MAINTENANCE}" pause
@@ -471,8 +504,12 @@ if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; th
   # (a removed, renamed or moved service) is never passed to forget, so all its snapshots are kept, whatever
   # BACKUP_RETENTION says. One forget per group, by host only: the version tags change with every upgrade, so grouping by
   # tags too would apply the policy to each version separately, and never delete an old version's last snapshots.
+  # The snapshots of single containers (--container) are series of their own, with the same rules: the policy applies to
+  # each separately, and only while the compose files have the container.
   for host in "${HOSTS[@]}"; do
-    for group in ${HOST_GROUPS[${host}]}; do
+    containers="$(snapshot_groups "${host}" | grep / || true)"
+    for group in ${HOST_GROUPS[${host}]} ${containers}; do
+      if [[ "${group}" == */* ]] && ! plan_has "${RUN_DIR}/${host}.json" "${group}"; then continue; fi
       log "$(host_name "${host}")/${group}"
       restic forget --host "${host}" --tag "${RESTIC_TAG},group=${group}" --group-by host "${BACKUP_RETENTION[@]}"
     done
@@ -509,5 +546,5 @@ fi
 if [[ -s "${RUN_DIR}/exports_failed" && "$(wc -l <"${RUN_DIR}/exports_failed")" -eq "${TARGETS}" ]]; then
   die "Every export in this run failed. The snapshots were still saved, with the dumps and files, and can be restored"
 fi
-success "Every container group was backed up"
+success "Everything above was backed up"
 cleanup_after_backup "${HOSTS[@]}"

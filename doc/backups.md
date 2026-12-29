@@ -15,6 +15,10 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   group's env files. Its apps' image versions are recorded with it, and shown by `restore.sh --list`. Two more have no
   compose file: `config` (all of a host's env files, secrets and certificates) and `extras` (any other files on Main,
   from `BACKUP_EXTRA_PATHS`).
+- **A single container** can be backed up too, with `--container`, e.g. Dispatcharr out of the `emby` container group. An app brings its
+  helpers along, which are the services named after it (`dispatcharr-celery`, `dispatcharr-db`, `dispatcharr-cache`), and the rest of its
+  container group keeps running. Its snapshots are a series of their own, `emby/dispatcharr`, so they never replace or push out those of
+  the whole container group. An app that is all there is in its container group (Tracearr) gets an ordinary one.
 - **Each container group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the
   snapshot taken, then everything that was running is started again before the next one. Emby goes last, on its own. One
   that fails is started again and reported at the end; the rest carry on.
@@ -36,11 +40,13 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   the first one ends once everything else is back up. Both are made once in Uptime Kuma (strategy *Active/Inactive
   Manually*) and found by title, through AutoKuma's [`kuma` CLI](https://github.com/BigBoot/AutoKuma).
 - **Retention:** after a full run (every host and container group), `restic forget` applies `BACKUP_RETENTION` to each
-  host's container groups, then `restic prune` and `restic check` run. Only to those in the compose files: one with no
+  host's container groups, and to each single container's series, then `restic prune` and `restic check` run.
+  Only to those in the compose files: one with no
   `compose/<name>.yml` on its host any more (a removed, renamed or moved service) keeps all its snapshots, so it can
   still be restored. Nothing in the scripts deletes them; that is only ever done by hand.
 - **Added, removed or changed services** need no change to the scripts, as long as their storage is in `storage/` and
-  their database is a `*-db` service. A run of whole hosts (a full run, or `--host`, but not `--container-group`) flags,
+  their database is a `*-db` service. A run of whole hosts (a full run, or `--host`, but not `--container-group` or
+  `--container`) flags,
   at the start and again at the end, what the scripts know by name that a compose file no longer has: a container group
   with snapshots but no `compose/<name>.yml` on that host (a removed, renamed or moved service, whose snapshots are all
   kept), `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`, and an export script whose container group no compose file has (in a
@@ -64,6 +70,7 @@ Closing the terminal doesn't stop a run: it carries on to the end, and the log h
 ```bash
 scripts/backup/backup.sh                          # Everything (asks first; -y mostly doesn't)
 scripts/backup/backup.sh --container-group romm   # One container group, e.g. before upgrading it
+scripts/backup/backup.sh --container dispatcharr  # One app with its helpers, e.g. while Emby keeps running
 scripts/backup/backup.sh --host ser               # One host
 ```
 
@@ -82,7 +89,8 @@ snapshots share its files. The [recipe book](apps/tandoor.md#recipe-book) beside
 ## Restoring
 
 `scripts/backup/restore.sh` restores one container group from a [full backup](#full-backups), or only some of its
-services, on any host, without touching anything else. It stops the container group, puts back the files, re-creates each database from its
+services, on any host, without touching anything else. It stops the container group (or only the apps you name, with their
+helpers), puts back the files, re-creates each database from its
 dump, and starts it again. Nothing is lost: the files it replaces or deletes are moved to
 `backup_pre-restore_<time>/` in that host's checkout, and each database is dumped before it is replaced, to
 `BACKUP_STAGING_DIR` on Main. Both, and logs, are deleted by the first successful backup once they are older than
@@ -93,6 +101,7 @@ scripts/backup/restore.sh --list                             # Snapshots to choo
 scripts/backup/restore.sh --list --host main --container-group tandoor  # Only Tandoor's
 scripts/backup/restore.sh main tandoor                        # Tandoor's storage, database and env files
 scripts/backup/restore.sh main servarr sonarr                 # Only Sonarr, of the servarr container group
+scripts/backup/restore.sh main emby dispatcharr               # Dispatcharr with its database, while Emby keeps running
 scripts/backup/restore.sh --snapshot 1a2b3c4d main tandoor    # An older snapshot
 scripts/backup/restore.sh --no-db main romm                   # Files only (or --no-files, --no-env)
 scripts/backup/restore.sh ser config                          # All of SER's env files, secrets and certificates
@@ -100,6 +109,10 @@ scripts/backup/restore.sh main extras                         # To a directory o
 ```
 
 A host is `main`, `ser` or `oracle`, or the name set for it in `env/backup.env` (`BACKUP_<HOST>_NAME`), in any case.
+
+Naming an app restores its helpers too, database included. Name a helper (`main emby dispatcharr-db`) to restore only that. Without
+`--snapshot`, it uses the latest snapshot that has the app, whether of the whole container group or of only that app. The container group's
+own env file is put back as well, and its other apps use it too (`env/emby.env`), so add `--no-env` if it has changed since for them.
 
 Env files that other container groups use too (`env/base.env`, `env/shared/*`) are only restored with `--with-shared-env`. On a
 new host, restore `config` first, then each container group: missing directories are created with the right owner, and a

@@ -53,20 +53,23 @@ services:
       OIDC_CLIENT_ID: "DsEOIdxBtwAmd3EDEMH1aaVmGj163HgL3r9PKqj9"  # Must match the 'Shelfmark OIDC' client in Authelia
       OIDC_DISCOVERY_URL: "https://auth.${DOMAIN_NAME}/.well-known/openid-configuration"
       SESSION_COOKIE_SECURE: "true"
-      # Library config: <library>/<username>/<author>/<title>/<title>.<extension>, for both kinds of book.
-      # {User} is the user the book is for, by their name in Shelfmark (doc/apps/shelfmark.md): https://github.com/calibrain/shelfmark/blob/main/docs/environment-variables.md
-      INGEST_DIR: "/library/{User}"
+      # Library config: <library>/<username>/<author>/(<year>) <title>/<title>.<extension>, for both kinds of book.
+      # {User} is the LLDAP username of the person the book is for: https://github.com/calibrain/shelfmark/blob/main/docs/environment-variables.md
+      INGEST_DIR: "${SHELFMARK_BOOKS_DIRECTORY:?Shelfmark books directory missing}/{User}"
       FILE_ORGANIZATION: "organize"
       FILE_ORGANIZATION_AUDIOBOOK: "organize"
-      TEMPLATE_ORGANIZE: "{FirstAuthor}/{Title}/{Title}"
-      TEMPLATE_AUDIOBOOK_ORGANIZE: "{FirstAuthor}/{Title}/{Title}{ - PartNumber}"  # The number is only for audiobooks in several files
-      # Always copies: the library is a separate mount, so it can't hold hardlinks to the downloads
+      TEMPLATE_ORGANIZE: "{FirstAuthor}/{(Year) }{Title}/{Title}"
+      TEMPLATE_AUDIOBOOK_ORGANIZE: "{FirstAuthor}/{(Year) }{Title}/{Title}{ - PartNumber}"  # The number is only for audiobooks in several files
+      # Audiobooks are large, so they're hardlinked: no extra space while they seed. Ebooks are copied, as archives aren't unpacked otherwise
       HARDLINK_TORRENTS: "false"
-      HARDLINK_TORRENTS_AUDIOBOOK: "false"
+      HARDLINK_TORRENTS_AUDIOBOOK: "true"
       SUPPORTED_FORMATS: "epub"
       # M4B is the aim, but many audiobooks only come as MP3s. Its log says it "widened" these at each start, but it still uses this list
       SUPPORTED_AUDIOBOOK_FORMATS: "m4b,mp3"
       AUDIOBOOK_LIBRARY_URL: "https://book.${DOMAIN_NAME}"  # Link to AudioBookShelf
+      # After each download, writes the metadata and cover that AudioBookShelf uses (doc/apps/shelfmark.md)
+      CUSTOM_SCRIPT: "/scripts/write_metadata.py"
+      CUSTOM_SCRIPT_JSON_PAYLOAD: "true"
       # Metadata config: Hardcover and Google Books also need an API key, set in the app
       DATABAZEKNIH_ENABLED: "true"
       DNB_ENABLED: "true"
@@ -128,17 +131,13 @@ services:
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
-      # Same path as in qBittorrent, as Shelfmark opens a finished download at the path qBittorrent gives. Only read
+      # Single mount for downloads + books, as audiobooks are hardlinked. Also the same path as in qBittorrent, as Shelfmark
+      # opens a finished download at the path qBittorrent gives
       - type: bind
         source: "${DATA_DIRECTORY:?Data directory missing}"
         target: /data
-        read_only: true
         bind:
           create_host_path: false
-      - type: bind
-        source: "${BOOKS_DIRECTORY:?Books directory missing}"
-        target: /library
-        bind:
-          create_host_path: false
+      - ../docker/shelfmark/scripts/:/scripts/:ro
       # Persistent volumes
       - ../storage/shelfmark/config/:/config/

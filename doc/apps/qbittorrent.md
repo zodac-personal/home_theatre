@@ -2,7 +2,7 @@
 
 <img src="../../logos/qbittorrent.png" alt="qBittorrent logo" width="64">
 
-The torrent client. There are two: one in Docker, used by the *arr apps, and one running natively on Main.
+The torrent client. There are two: one in Docker, used by the *arr apps and [Shelfmark](shelfmark.md), and one running natively on Main.
 
 | Item             | Details                                                                                      |
 |------------------|----------------------------------------------------------------------------------------------|
@@ -17,8 +17,8 @@ The torrent client. There are two: one in Docker, used by the *arr apps, and one
 ## Sign-in
 
 Authelia is the only login through the public hostnames. Both qBittorrents skip their own login for requests from SER's IP address,
-which is where Traefik connects from. Everything else still needs qBittorrent's password: the Web UI port on the LAN, and the
-*arr apps, which connect directly over the Docker network or the LAN.
+which is where Traefik connects from. Everything else still needs qBittorrent's password or its API key: the Web UI port on the LAN, and
+the apps that connect directly ([Integrations](#integrations)).
 
 This has two consequences:
 
@@ -42,6 +42,21 @@ forward-auth host takes nothing but Authelia's session cookie.
     - Turn off **Use UPnP / NAT-PMP to forward the port from my router**. It would ask the router to publish the Web UI directly,
       skipping Cloudflare, Traefik and Authelia.
 3. Set up [nzb360](nzb360.md), if it's used.
+
+## Integrations
+
+These use the Docker one, unless it says otherwise:
+
+| App                       | Connects over                 | Signs in with                                 | Its downloads                                              |
+|---------------------------|-------------------------------|-----------------------------------------------|------------------------------------------------------------|
+| The *arr apps             | The Docker network or the LAN | qBittorrent's username and password           | A category for each app                                    |
+| [Shelfmark](shelfmark.md) | The Docker network            | The API key                                   | Categories `books` and `audiobooks`, and tag `shelfmark`   |
+| [nzb360](nzb360.md)       | The public hostnames (both)   | Authelia, with its own `nzb360` LLDAP account | None of its own: it's for managing the others from a phone |
+
+The API key is under **Options** > **Web UI**. It gives full access without the password, so treat it as one. After making a new key, or
+changing the password, update the apps that use it.
+
+Shelfmark also needs [these download settings](shelfmark.md#qbittorrent).
 
 ## Monitoring
 

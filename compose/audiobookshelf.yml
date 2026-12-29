@@ -7,7 +7,7 @@ services:
 
   # eBook & Audiobook management
   audiobookshelf:
-    image: ghcr.io/advplyr/audiobookshelf:2.39.0  # https://github.com/advplyr/audiobookshelf/releases
+    image: ghcr.io/advplyr/audiobookshelf:3.0.1  # https://github.com/advplyr/audiobookshelf/releases
     container_name: audiobookshelf
     hostname: audiobookshelf
     cap_drop:
@@ -17,7 +17,7 @@ services:
         limits:
           cpus: "1"
           memory: "2048M"
-          pids: 256
+          pids: 1024  # Each cover being resized takes several threads, and at 256 a full screen of new covers fails ('Invalid Cover')
     environment:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"

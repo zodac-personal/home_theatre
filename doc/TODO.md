@@ -76,6 +76,15 @@ A database's password is only worth moving if its app reads it from a file too, 
   `Ok.`. Unpackerr, Prowlarr, Authelia, Homarr, nzb360 and the backup export all have settings for it too.
 - **Shelfmark:** look for a Discord bot that takes book requests, as Doplarr does for films. A quick search (2026-12-29) found none for
   Shelfmark, only for Chaptarr and Bookshelf, and Seerr itself doesn't do books. Shelfmark has requests of its own, on its site.
+- **Shelfmark's metadata script:** remove `docker/shelfmark/scripts/write_metadata.py` once AudioBookShelf can prefer an ebook's metadata and
+  cover over the audiobook's, and Shelfmark can write the series itself
+  ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
+- **Send new ebooks to a Kindle (wanted):** when an ebook is added to a chosen person's AudioBookShelf library, send it to their Kindle by
+  itself, as **Send to Kindle** does by hand. AudioBookShelf 3.0.1 can't: its notifications don't cover new books. Either:
+    - Ask for it upstream, in AudioBookShelf (none found in a quick search, 2026-12-29). Shelfmark has an open request to email a book as
+      well as saving it ([shelfmark#1406](https://github.com/calibrain/shelfmark/issues/1406)), which would cover its own downloads.
+    - Build it: have Shelfmark's metadata script call AudioBookShelf's `POST /api/emails/send-ebook-to-device`, with an API key that acts
+      as that person. This misses books copied in by hand, which would need a small service watching the library instead.
 - **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
   itself (a book's **Tools** tab), but its books folder is read-only.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.

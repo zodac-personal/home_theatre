@@ -145,7 +145,7 @@ services:
 
   # IPTV channel manager: merges the IPTV provider's and Tunarr's M3U/EPG, and exposes a curated subset to Emby
   dispatcharr:
-    image: ghcr.io/dispatcharr/dispatcharr:0.34.1  # https://github.com/Dispatcharr/Dispatcharr/releases
+    image: ghcr.io/dispatcharr/dispatcharr:0.35.1  # https://github.com/Dispatcharr/Dispatcharr/releases
     container_name: dispatcharr
     hostname: dispatcharr
     cap_add:
@@ -226,6 +226,9 @@ services:
       - no-new-privileges=true
     tmpfs:
       - /tmp:size=256m,noexec,nosuid,nodev
+      # Hides the host's PCI devices, which every container can list through /sys. Dispatcharr's start-up check finds Main's GPU
+      # there and warns that it isn't passed in: on purpose, as its stream profiles copy the video, and Emby transcodes
+      - /sys/bus/pci/devices:size=4k,ro,noexec,nosuid,nodev
     # Dedicated ID 2217 (same on every host, no host account), shared with dispatcharr-celery, dispatcharr-db and
     # dispatcharr-cache. This container takes it as PUID/PGID rather than `user:`: the image's entrypoint must start
     # as root to create its app user, rewrite /etc files and prepare /data (owned by 2217, hence DAC_OVERRIDE/FOWNER
@@ -244,7 +247,7 @@ services:
 
   # Background worker for Dispatcharr (M3U/EPG refreshes, EPG matching, scheduled tasks)
   dispatcharr-celery:
-    image: ghcr.io/dispatcharr/dispatcharr:0.34.1  # https://github.com/Dispatcharr/Dispatcharr/releases
+    image: ghcr.io/dispatcharr/dispatcharr:0.35.1  # https://github.com/Dispatcharr/Dispatcharr/releases
     container_name: dispatcharr-celery
     hostname: dispatcharr-celery
     cap_drop:

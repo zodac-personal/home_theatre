@@ -93,6 +93,7 @@ services:
     networks:
       - apprise
       - authelia
+      - beszel
       - dash-ser
       - dozzle
       - grafana

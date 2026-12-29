@@ -119,7 +119,9 @@ Notes from past review findings, worth checking against when writing a new rule:
   and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only);
   and (2026-12-26, when it was added) `lancensus_admins`, who can port-scan the LAN, whose `lancensus_users` stay on
   `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off); and (2026-12-29, when it was added) `shelfmark_admins`, whose
-  `shelfmark_users` stay on `one_factor` (Shelfmark's `DISABLE_LOCAL_AUTH` is on).
+  `shelfmark_users` stay on `one_factor` (Shelfmark's `DISABLE_LOCAL_AUTH` is on); and (2026-12-30, when it was added) `beszel`, with
+  forward-auth over the whole host on top of OIDC. Its superuser password login can't be turned off, and blocking that path isn't enough:
+  the same login also answers under the collection's fixed ID (`/api/collections/pbc_3142635823/auth-with-password`, tested on 0.21.2).
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
   matches): on the whole host for both qBittorrents, on `/api` only for Lidarr and Prowlarr. Kept by `user:`, not by an

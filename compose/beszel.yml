@@ -1,0 +1,198 @@
+networks:
+  beszel:
+    name: beszel
+    driver: bridge
+  beszel-agent-ser:
+    name: beszel-agent-ser
+    driver: bridge
+    internal: true  # No egress: the agent only talks to the hub
+  beszel-agent-ser-socket-proxy:
+    name: beszel-agent-ser-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only beszel-agent-ser and its socket proxy
+
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above
+# beszel-agent-ser's user: line. The hub has none: its OIDC client secret is entered in its console, and stays in its database.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  beszel_agent_ser_token:
+    file: ../env/secrets/beszel_agent_ser_token
+  beszel_hub_public_key:
+    file: ../env/secrets/beszel_hub_public_key
+
+services:
+
+  # Host monitoring (hub). Has no access to any host: each host's agent sends it the figures (beszel-agent-ser below).
+  beszel:
+    image: henrygd/beszel:0.21.2  # https://github.com/henrygd/beszel/releases
+    container_name: beszel
+    hostname: beszel
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "256M"
+          pids: 128
+    environment:
+      # Base config
+      APP_URL: "https://beszel.${DOMAIN_NAME:?[beszel] Domain name missing}"  # Used for the links in notifications
+      # Authentication config (OIDC via Authelia, set up in the console: doc/apps/beszel.md)
+      DISABLE_PASSWORD_AUTH: "true"  # Users only. The superuser's password still works, so Authelia guards the whole site (see the labels)
+      SHARE_ALL_SYSTEMS: "true"  # Every user sees every host. Otherwise each host has to be shared with each new user by hand
+      USER_CREATION: "true"  # Create users on their first OIDC sign-in: LLDAP's beszel_admins group decides who gets in
+      # Agent config
+      CONTAINER_DETAILS: "false"  # No container logs or settings: the agents' socket proxies refuse them anyway
+      DISABLE_SSH: "true"  # Agents connect to the hub, never the other way round
+    healthcheck:
+      interval: 60s  # Upstream recommends 60s or more
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "/beszel", "health", "--url", "http://127.0.0.1:8090" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      # Forward-auth on the whole site, on top of OIDC. The superuser's password login can't be turned off, and blocking its path isn't
+      # enough, as the same login also answers under the collection's ID. Anyone could also create the first user on a new instance
+      traefik.enable: "true"
+      traefik.docker.network: "beszel"
+      traefik.http.routers.beszel.rule: "Host(`beszel.${DOMAIN_NAME}`)"
+      traefik.http.routers.beszel.entrypoints: "websecure"
+      traefik.http.routers.beszel.tls: "true"
+      traefik.http.routers.beszel.middlewares: "authelia-forward-auth@file"
+      traefik.http.services.beszel.loadbalancer.server.port: "8090"
+      # Monitor config
+      kuma.beszel.http.name: "Beszel (Host Monitoring)"
+      kuma.beszel.http.url: "https://beszel.${DOMAIN_NAME}/api/health"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - beszel
+      - beszel-agent-ser
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    # Dedicated ID 2012 (same on every host, no host account), shared with the agents.
+    # Host setup, from the repo root on SER, once:
+    #     sudo install -d -o 2012 -g 2012 -m 700 storage/beszel storage/beszel/data storage/beszel/agent
+    user: "2012:2012"
+    volumes:
+      # Persistent volumes (SQLite database, and the key that proves the hub's identity to the agents)
+      - ../storage/beszel/data/:/beszel_data/
+
+  # Beszel agent for SER. Reads the host's figures from /proc and /sys, which every container can see: no host files, no
+  # capabilities and no host networking. It connects to the hub and listens on nothing.
+  beszel-agent-ser:
+    image: henrygd/beszel-agent:0.21.2-alpine  # https://github.com/henrygd/beszel/releases - '-alpine' has the ZFS tools
+    container_name: beszel-agent-ser
+    hostname: beszel-agent-ser
+    cap_drop:
+      - ALL
+    depends_on:
+      beszel:
+        condition: service_healthy
+      beszel-agent-ser-socket-proxy:
+        condition: service_started  # Its image has nothing to run a healthcheck with
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "128M"
+          pids: 64
+    devices:
+      - /dev/zfs:/dev/zfs:rw  # Pool and dataset usage. Changing a pool needs root, which the agent doesn't have
+    environment:
+      # Hub config
+      HUB_URL: "http://beszel:8090"  # Over the internal network. The hub proves its identity with its key before anything is sent
+      KEY_FILE: "/run/secrets/beszel_hub_public_key"
+      TOKEN_FILE: "/run/secrets/beszel_agent_ser_token"
+      DISABLE_SSH: "true"  # Don't listen for connections from the hub
+      # Agent config
+      DOCKER_HOST: "tcp://beszel-agent-ser-socket-proxy:2375"  # Filtered: container list and stats only
+      DOCKER_IMAGE_CHECK: "false"  # Tags are pinned, and the socket proxy refuses image reads
+      PACKAGE_UPDATES_INTERVAL: "0"  # It would check this container's packages, not the host's
+      SKIP_SYSTEMD: "true"  # Needs the host's D-Bus socket
+    healthcheck:
+      interval: 60s  # Upstream recommends 60s or more
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "/agent", "health" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - beszel-agent-ser
+      - beszel-agent-ser-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    secrets:
+      - beszel_agent_ser_token
+      - beszel_hub_public_key
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    # Dedicated ID 2012, shared with the hub (the storage command is above its user: line).
+    # Secrets, from the repo root on SER, whenever one is created or changed (doc/apps/beszel.md says where they come from):
+    #     sudo chown 2012:2012 env/secrets/beszel_agent_ser_token env/secrets/beszel_hub_public_key
+    #     sudo chmod 400 env/secrets/beszel_agent_ser_token env/secrets/beszel_hub_public_key
+    user: "2012:2012"
+    volumes:
+      # Persistent volumes (the fingerprint that ties this host to its token)
+      - ../storage/beszel/agent/:/var/lib/beszel-agent/
+
+  # Filtered Docker API for beszel-agent-ser. CetusGuard rather than linuxserver/socket-proxy, which can't allow the container list and
+  # stats without 'inspect' too ("Docker socket access" in .claude/reference/compose-hardening.md)
+  beszel-agent-ser-socket-proxy:
+    image: hectorm/cetusguard:v1.2.1  # https://github.com/hectorm/cetusguard/releases
+    container_name: beszel-agent-ser-socket-proxy
+    hostname: beszel-agent-ser-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64
+    environment:
+      CETUSGUARD_BACKEND_ADDR: "unix:///var/run/docker.sock"
+      CETUSGUARD_FRONTEND_ADDR: "tcp://:2375"
+      # Everything else is refused, apart from the built-in rules (/_ping, /info, /version)
+      CETUSGUARD_RULES: |
+        ! Container list
+        GET %API_PREFIX_CONTAINERS%/json
+        ! CPU, memory and network figures
+        GET %API_PREFIX_CONTAINERS%/%CONTAINER_ID_OR_NAME%/stats
+    group_add:
+      - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
+    # Healthcheck: none, as the image holds only the CetusGuard binary, which has no check of its own (v1.2.1)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - beszel-agent-ser-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
+    volumes:
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

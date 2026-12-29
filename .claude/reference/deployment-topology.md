@@ -15,7 +15,7 @@ Each root compose file is just an `include:` list of per-service files from `com
   Speedtest Watcher, Apprise, and the LANCensus network scanner, which must be on the LAN it scans). Dozzle's
   hub lives here but reads no socket: a Dozzle agent runs on every host (`dozzle-agent-ser` here,
   `compose/dozzle-agent.yml` on Main, `compose/dozzle-agent-oracle.yml` on Oracle) and the hub connects to each
-  on 7007.
+  on 7007. Beszel's hub is here too, but its agents connect to it, so they publish no port (only SER has one so far).
 - **`docker-compose-oracle.yml`** — a separate, minimal Traefik instance plus Uptime Kuma (and a Dozzle agent) on
   an Oracle Cloud VPS, deliberately outside the home network. Its purpose: serve `monitor.${DOMAIN_NAME}` as a status page
   that's still reachable if the home internet connection (or the SER host itself) goes down — monitoring

@@ -1,0 +1,134 @@
+# Beszel
+
+<img src="../../logos/beszel.png" alt="Beszel logo" width="64">
+
+Status of the hosts and their containers, with history and alerts. The hub on SER has the website, and an agent on each host sends it the
+figures. So far only SER has an agent. It will replace [Dash](dash.md) once Main has one too.
+
+| Item             | Details                                                                                               |
+|------------------|-------------------------------------------------------------------------------------------------------|
+| **Host**         | SER (hub and agent)                                                                                   |
+| **Address**      | `beszel.<domain>`                                                                                     |
+| **Compose file** | [`compose/beszel.yml`](../../compose/beszel.yml)                                                      |
+| **Sign-in**      | Forward-auth on the whole site, then OIDC, both 2FA (`beszel_admins`); `/api/health` is open          |
+| **Data**         | `storage/beszel/data/` (hub), `storage/beszel/agent/` (SER's agent)                                   |
+| **Backup**       | [Full backup](../backups.md#full-backups)                                                             |
+| **Upstream**     | [henrygd/beszel](https://github.com/henrygd/beszel)                                                   |
+
+## How it works
+
+- **No access to the hosts:** an agent reads the host's CPU, memory, load and temperatures from `/proc` and `/sys`, which every container
+  can see. It runs without root, capabilities, host files or host networking, so breaking into it doesn't give control of the host.
+- **Containers:** the agent gets the container list and their CPU, memory and network figures from Docker, through a socket proxy that
+  refuses everything else, including settings and logs ([Dozzle](dozzle.md) has the logs).
+- **Network traffic:** use the containers' graphs, such as Traefik's for SER's traffic (it counts proxied traffic twice: from the visitor,
+  and to the app). The host's own network graph shows only the agent's traffic, as it isn't on the host's network.
+- **Disks:** the agent finds the disk Docker is on, and SER's ZFS pools through `/dev/zfs`.
+- **Users:** LLDAP's `beszel_admins` group decides who gets in. Beszel creates a new member on their first sign-in, with the `user` role: they
+  see every host, and can add, change and remove hosts. To make someone an admin, change their role in the console's `users` collection.
+- **Superuser:** Beszel has a second kind of account for its console (`/_/`), whose password login can't be turned off. That's why Authelia
+  guards the whole site, and not only OIDC.
+
+## Setup
+
+On SER, from the repo root, after pulling this repo's changes. If Cloudflare has no wildcard DNS record, first add a proxied one for
+`beszel`, the same as the other apps'.
+
+1. In LLDAP, create the group `beszel_admins` and add yourself to it.
+2. Check that the agent may use ZFS: this should start with `crw-rw-rw-`.
+
+    ```bash
+    ls -l /dev/zfs
+    ```
+
+3. Create the storage, then start the hub. Authelia restarts for its new rules, and Traefik for its new network:
+
+    ```bash
+    sudo install -d -o 2012 -g 2012 -m 700 storage/beszel storage/beszel/data storage/beszel/agent
+    docker compose -f docker-compose-ser.yml up -d --force-recreate authelia --wait
+    docker compose -f docker-compose-ser.yml up -d beszel traefik --wait
+    ```
+
+4. Open `https://beszel.<domain>` and create the first account, with **the same email address as your LLDAP user** and a long random
+   password. This makes both your own user and the superuser. Signing in with the password then fails, as only OIDC is allowed.
+   It has to be made by hand, as OIDC is set up in the console, which needs the superuser. Everyone else is created by OIDC.
+5. Open `https://beszel.<domain>/_/`, sign in as the superuser with that password, and set up OIDC
+   ([Authelia's guide](https://www.authelia.com/integration/openid-connect/clients/beszel/) has the same steps):
+    1. Under **Settings**, turn off **Hide collection create and edit controls**
+    2. Open the `users` collection's settings (the cog), then **Options** > **OAuth2**. Enable it, and add the provider **OpenID Connect**:
+
+        | Field                    | Value                                                                            |
+        |--------------------------|----------------------------------------------------------------------------------|
+        | **Client ID**            | `Z9vmjVdHqoXhLlpBQqYSRo0rVSABign13D8c27oj`                                       |
+        | **Client secret**        | The secret whose digest is in the `Beszel OIDC` client ([below](#client-secret)) |
+        | **Display name**         | `Authelia`                                                                       |
+        | **Auth URL**             | `https://auth.<domain>/api/oidc/authorization`                                   |
+        | **Token URL**            | `https://auth.<domain>/api/oidc/token`                                           |
+        | **Fetch user info from** | **User info URL**                                                                |
+        | **User info URL**        | `https://auth.<domain>/api/oidc/userinfo`                                        |
+
+    3. Save, and turn **Hide collection create and edit controls** back on
+6. Go back to `https://beszel.<domain>` and sign in with **Authelia**.
+7. Click **Add System**, with the name `SER` and the host `beszel-agent-ser`. Save its public key and token on SER (paste each one, then
+   press Enter), and only then click **Add System** in the dialog:
+
+    ```bash
+    (umask 077 && read -rp 'Public key: ' v && printf '%s\n' "${v}" > env/secrets/beszel_hub_public_key)
+    (umask 077 && read -rsp 'Token: ' v && printf '%s\n' "${v}" > env/secrets/beszel_agent_ser_token)
+    sudo chown 2012:2012 env/secrets/beszel_hub_public_key env/secrets/beszel_agent_ser_token
+    sudo chmod 400 env/secrets/beszel_hub_public_key env/secrets/beszel_agent_ser_token
+    docker compose -f docker-compose-ser.yml up -d beszel-agent-ser --wait
+    ```
+
+SER should turn green within a minute. The agent's container is healthy even when the hub refuses it, so if SER stays red, look in its log:
+`invalid signature` means the public key is wrong.
+
+### Client secret
+
+Beszel keeps the OIDC client secret in its database, so there is no file for it on SER. To make a new one, run Authelia's
+`crypto hash generate` as in [Authelia](authelia.md#adding-an-oidc-client), put the **Digest** in the `Beszel OIDC` client and the
+**Random Password** in Beszel's console.
+
+If OIDC stops working, sign in to the console with the superuser's password. If that is lost, set a new one on SER:
+
+```bash
+docker compose -f docker-compose-ser.yml exec beszel /beszel superuser upsert <email> <new password>
+```
+
+## Notifications
+
+1. In Apprise, save a configuration under the key `beszel_<random>` ([how to make one](apprise.md#configurations)) that holds
+   `discord://<webhook_id>/<webhook_token>?format=markdown`.
+2. In Beszel, under **Settings** > **Notifications**, add this URL, and send a test. `messagekey=body` is needed, as Apprise expects the
+   text under that name:
+
+    ```text
+    generic://apprise.<domain>/notify/beszel_<random>?template=json&messagekey=body
+    ```
+
+3. Set the alerts themselves with the bell beside each host: its status, CPU, memory, disk and temperature.
+
+The URL applies to every host's alerts. If SER is down, so is the hub: [Uptime Kuma](uptime-kuma.md) on Oracle reports that.
+
+## Upgrades
+
+Keep the hub and the agents on the same version. After an upgrade, check that containers still have figures: if a new version asks Docker for
+more, the socket proxy refuses it and logs `denied request`.
+
+## Disks
+
+An agent finds the disk Docker is on by itself, and ZFS pools if it has `/dev/zfs`. It sees every other disk through an empty `.beszel`
+folder on it, the only part of the disk that's mounted into the agent: enough to read the disk's size, but none of its files.
+
+New disks aren't found automatically. For each one, from the repo root on its host:
+
+1. Create its folder with [`create-beszel-folders.sh`](../../scripts/create-beszel-folders.sh), which also checks that the agent's user can
+   read the disk's size:
+
+   ```bash
+   sudo ./scripts/create-beszel-folders.sh /mnt/<disk>
+   ```
+
+2. Add the folder to the agent's volumes, and recreate the agent
+
+Leave network mounts out: the agent could hang while the NAS is off.

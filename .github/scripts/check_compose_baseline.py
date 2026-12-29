@@ -32,6 +32,7 @@ EXCEPTIONS = {
             "reitti-tile-cache", "shelfmark", "uptime-kuma", "whisper",
         ]
     },
+    "beszel-agent-ser-socket-proxy": {"healthcheck": "the image holds only the CetusGuard binary, which has no check of its own"},
     # tmpfs /tmp
     "emby": {"tmpfs": "/tmp may be its transcode dir (security register #25), and a tmpfs counts against its memory limit"},
     # Root. Not every one has its reason beside its `user:` line yet (compose-hardening.md, "Explicit non-root user")

@@ -29,6 +29,11 @@ Keep the first line short (aim for 72 characters or fewer), with the usual `[Are
 `[Authelia] Requiring 2FA on admin dashboards`. The full description (what changed, how it was tested, host setup)
 goes in the body, after a blank line. Older commits put everything in one long first line: don't copy that style.
 
+**One service per commit, always.** Each service gets its own commit, with a single `[Service]` prefix and only its own changes and
+details, even when several were upgraded, tested and deployed together. Never `[Tracearr, Dispatcharr] ...`. If one file has changes for
+several services, stage them separately. Changes that aren't part of that service's work (a TODO item, a security register entry) get
+their own commit too. Older commits that combine services are not a precedent.
+
 ## Upstream issue and PR drafts
 
 Write every draft of an issue, pull request or comment for another project as a Markdown file in `drafts/` (gitignored),

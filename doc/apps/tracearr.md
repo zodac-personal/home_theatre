@@ -67,8 +67,12 @@ directory on a local disk.
 
 Each [full backup](../backups.md#export-keys) makes one too, puts it in the snapshot and deletes it from Tracearr.
 
+Tracearr downloads the full world map (540 MB) into `storage/tracearr/image-cache/`, so full backups hold it too. To do without it, choose
+the standard map under **Settings** > **General** > **Behavior**, which deletes the download.
+
 Tracearr's own restore, on the same page, can load a backup made on an older TimescaleDB version, which `restore.sh`
-[can't](../backups.md#after-a-database-upgrade). It replaces everything in Tracearr's database.
+[can't](../backups.md#after-a-database-upgrade). It replaces everything in Tracearr's database, but only once the backup has loaded
+completely: if it fails, the current data stays as it was. Both are on disk while it loads.
 
 `tracearr-db` is TimescaleDB, so a [database upgrade](../database-upgrades.md#tracearr) needs extra steps.
 

@@ -23,7 +23,7 @@ services:
 
   # Statistics and monitoring for Emby (https://docs.tracearr.com/)
   tracearr:
-    image: ghcr.io/connorgallopo/tracearr:3.3.3  # https://github.com/connorgallopo/Tracearr/releases
+    image: ghcr.io/connorgallopo/tracearr:3.5.0  # https://github.com/connorgallopo/Tracearr/releases
     container_name: tracearr
     hostname: tracearr
     cap_drop:
@@ -51,7 +51,7 @@ services:
       CLAIM_CODE: "${TRACEARR_CLAIM_CODE:?[tracearr] Claim code missing}"
       OIDC_ISSUER_URL: "${TRACEARR_OIDC_ISSUER_URL:?[tracearr] OIDC issuer URL missing}"
       OIDC_CLIENT_ID: "xahJbJwaDtUfgSfIA3TgPYM22ymsqIPhX69MZYuU"  # Must match the 'Tracearr OIDC' client in Authelia
-      # No file option (3.3.3: docker/entrypoint.sh only takes _FILE for the variables below)
+      # No file option (3.5.0: docker/entrypoint.sh only takes _FILE for the variables below)
       OIDC_CLIENT_SECRET: "${TRACEARR_OIDC_CLIENT_SECRET:?[tracearr] OIDC client secret missing}"
       OIDC_PROVIDER_NAME: "Authelia"
       # Cache config
@@ -61,7 +61,7 @@ services:
       # Secrets config
       JWT_SECRET_FILE: "/run/secrets/tracearr_jwt_secret"
       COOKIE_SECRET_FILE: "/run/secrets/tracearr_cookie_secret"
-      BETTER_AUTH_SECRET: "${TRACEARR_BETTER_AUTH_SECRET:?[tracearr] Better Auth secret missing}"  # No file option (3.3.3). Upstream will require it once JWT_SECRET is retired
+      BETTER_AUTH_SECRET: "${TRACEARR_BETTER_AUTH_SECRET:?[tracearr] Better Auth secret missing}"  # No file option (3.5.0). Upstream will require it once JWT_SECRET is retired
     healthcheck:
       interval: 30s
       retries: 3
@@ -113,7 +113,7 @@ services:
     volumes:
       # Persistent volumes
       - ../storage/tracearr/backup/:/data/backup/  # Settings> Backup (manual and scheduled)
-      - ../storage/tracearr/image-cache/:/data/tracearr/image-cache/  # Poster cache; without it, every poster is re-fetched from Emby
+      - ../storage/tracearr/image-cache/:/data/tracearr/image-cache/  # Poster cache (without it, every poster is re-fetched from Emby) and the full world map (540MB, if chosen)
 
   # Cache and job queue for Tracearr (upstream uses Redis; Valkey is a drop-in replacement that BullMQ supports)
   tracearr-cache:

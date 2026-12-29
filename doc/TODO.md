@@ -52,7 +52,7 @@ Discord webhook in `autokuma-ser`'s labels, which AutoKuma has no other place fo
 
 - **Possible, but not tested:** Reitti (Spring's `configtree:`, which its documentation doesn't mention) and SonarQube (its database password
   in a mounted `sonar.properties`)
-- **Tracearr:** its OIDC and Better Auth secrets have no `_FILE` variable in 3.3.3, unlike its others
+- **Tracearr:** its OIDC and Better Auth secrets have no `_FILE` variable in 3.5.0, unlike its others
 - **No file option:** Apprise, Dispatcharr, Homebox, Linkwarden and traefik-kop. FileBrowser's would mean making its whole `config.yaml`
   a secret, so it stays as it is
 

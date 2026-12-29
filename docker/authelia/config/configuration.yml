@@ -680,7 +680,6 @@ identity_providers:
         require_pkce: 'false'
         grant_types:
           - 'authorization_code'
-          - 'refresh_token'
         redirect_uris:
           - 'https://sonarqube.{{ env "DOMAIN_NAME" }}/oauth2/callback/oidc'
         response_types:
@@ -688,7 +687,6 @@ identity_providers:
         scopes:
           - 'email'
           - 'groups'
-          - 'offline_access'
           - 'openid'
           - 'profile'
       - client_name: 'RomM OIDC'

@@ -19,6 +19,21 @@ Recipe manager, meal planner and shopping list.
 After the first start, open the Django admin console (**User** > **Admin**), then **Sites**. Set the *Domain Name* and *Display Name*
 to your own domain. There is no environment variable for this.
 
+### Signing in
+
+Tandoor's own login is off (`SOCIALACCOUNT_ONLY` in the compose file), for superusers too. Somebody who signs in with OIDC must therefore be
+a superuser, or nobody can open the admin console. To list every user, whether they're a superuser, and whether they've signed in with OIDC,
+run on Main:
+
+```bash
+docker compose exec -T tandoor sh -c 'cd /opt/recipes && . venv/bin/activate && python manage.py shell' <<'EOF' | grep RESULT
+from django.contrib.auth.models import User
+for u in User.objects.all(): print("RESULT", u.username, "superuser:", u.is_superuser, "OIDC:", u.socialaccount_set.exists())
+EOF
+```
+
+If OIDC is down and you need to get in, comment out `SOCIALACCOUNT_ONLY`, recreate `tandoor`, and sign in with a password. Put it back afterwards.
+
 ## Backups
 
 To export only the recipes, click the toolbox icon in the toolbar, then **Export** > **All recipes** > **Export**.

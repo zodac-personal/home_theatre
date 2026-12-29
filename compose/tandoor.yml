@@ -41,6 +41,8 @@ services:
       # Authentication config
       # Login rate limits are per client IP; this many proxies (Cloudflare, Traefik, Tandoor's own nginx) are skipped to find it
       ALLAUTH_TRUSTED_PROXY_COUNT: "3"
+      ACCOUNT_EMAIL_VERIFICATION: "none"  # Tandoor won't start with SOCIALACCOUNT_ONLY otherwise
+      SOCIALACCOUNT_ONLY: "1"  # OIDC only: no password login, for superusers either
       SOCIAL_PROVIDERS: "allauth.socialaccount.providers.openid_connect"
       # The whole JSON is a file, as it holds the client secret. In it, 'client_id' must match the 'Tandoor OIDC' client in Authelia.
       # django-allauth's 'APPS' format (https://docs.allauth.org/en/latest/socialaccount/providers/openid_connect.html).

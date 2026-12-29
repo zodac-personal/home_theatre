@@ -5,7 +5,7 @@ deferred by the owner, and the risks accepted. It started as the to-do list of t
 configuration and of Docker practice (2026-09-17, against commit `cacb514`), and one of the whole repo (2026-12-19, against
 commit `1239e5a`, items 15-28). Items touched since carry their own dates, and line references may have drifted.
 
-- **A new finding** goes under [Open findings](#open-findings), with the next free number (30).
+- **A new finding** goes under [Open findings](#open-findings), with the next free number (31).
 - **A finding that is fixed** is removed: git history keeps the record. A lesson worth keeping belongs in the relevant
   `.claude/reference/` doc or a comment beside the config.
 - **A risk the owner accepts** moves to [Accepted risks](#accepted-risks), with its reasons and what would reopen it, so a later
@@ -146,3 +146,10 @@ Decided by the owner; revisit only if the stated condition changes.
   shows and films in its calendar, which comes from the Radarr and Sonarr integrations. The owner wants it as the public way in to
   the apps. Crawlers do find it and follow its links (2026-12-22 and 26), but reach only the apps' login pages. Revisit if the board
   shows anything more sensitive, or an integration lets visitors who aren't signed in change something.
+- **30. Containers can read the host's hardware details in `/sys` (2026-12-29).** Docker mounts the kernel's `/sys` read-only in every
+  container, so a compromised app can list the host's disks (serial numbers included), PCI and USB devices and kernel modules, and,
+  if it runs as root, the motherboard's serial number and UUID (checked in the sandbox). It's information only, not control. Docker and
+  Compose have no setting to deny it by default. Not taken: a tmpfs over all of `/sys` (apps lose their memory and CPU limits, which they
+  read from `/sys/fs/cgroup`: Node.js saw 16 CPUs instead of 1), a tmpfs over each hardware directory (about eight mounts per container,
+  and `/sys/devices` still shows the same devices), and gVisor (slower, and not every app works on it). `dispatcharr` hides its PCI list,
+  but only to stop a warning about the GPU. Revisit if Docker gains a setting for it, or a container that runs untrusted code is added.

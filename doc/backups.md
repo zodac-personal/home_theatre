@@ -137,7 +137,7 @@ A full backup covers all of these apps too. Use an export to move an app's data 
 
 | App                                                    | How                                                                                                       |
 |--------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| Bazarr, Lidarr, Prowlarr, Radarr, Readarr, Sonarr      | **System** > **Backup** > **Backup Now**. Also weekly, and by [each full backup](#arr-exports)            |
+| Bazarr, Lidarr, Prowlarr, Radarr, Sonarr               | **System** > **Backup** > **Backup Now**. Also weekly, and by [each full backup](#arr-exports)            |
 | [AudioBookShelf](apps/audiobookshelf.md#backups)       | **Settings** > **Backups** > **Create Backup**. Also taken by each full backup                            |
 | [Dispatcharr](apps/dispatcharr.md)                     | **Settings** > **Backups**. Also scheduled, and written to `storage/dispatcharr/backups/`                 |
 | [Diurnal](apps/diurnal.md#backups)                     | **Settings**, for one user at a time. Also taken by each full backup                                      |
@@ -181,7 +181,7 @@ sudo bash -c 'source env/backup.env && restic -r "$RESTIC_REPOSITORY" --password
 
 ### *arr exports
 
-Each full backup asks Radarr, Sonarr, Lidarr, Readarr, Prowlarr and Bazarr for a backup of their own, as **Backup Now** does. The
+Each full backup asks Radarr, Sonarr, Lidarr, Prowlarr and Bazarr for a backup of their own, as **Backup Now** does. The
 zips go into the snapshot under the app's own file name, e.g. `backup_work/servarr/radarr_backup_v<version>_<time>.zip`. Each holds
 the app's database and its config file, API key included.
 

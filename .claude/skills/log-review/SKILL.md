@@ -69,7 +69,6 @@ Then remind the owner to delete `drafts/logs/`.
 Remove an entry once it no longer applies.
 
 - **Tunarr:** DVB subtitle burn-in failure (upstream bug, on hold).
-- **Readarr:** "No available indexers" and its metadata server not resolving. It's retired (TODO in `compose/servarr.yml`).
 - **\*arr and Prowlarr:** 429s, 503s and "rss sync didn't cover the period", when they come and go per indexer.
 - **Valkey:** "Memory overcommit must be enabled" at start.
 - **PostgreSQL:** "terminating connection due to administrator command" when a container is stopped.

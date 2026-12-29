@@ -2,7 +2,7 @@
 
 <img src="../../logos/unpackerr.png" alt="Unpackerr logo" width="64">
 
-Extracts downloads that arrive as archives, so that Lidarr, Radarr, Readarr and Sonarr can import them.
+Extracts downloads that arrive as archives, so that Lidarr, Radarr and Sonarr can import them.
 
 | Item             | Details                                                       |
 |------------------|---------------------------------------------------------------|

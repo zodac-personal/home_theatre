@@ -132,7 +132,8 @@ Rules:
 | `2110`        | *(free: was `flaresolverr`, removed)*                                             | -                                            |
 | **2200–2299** | **Media** (plus the DSM group `media` for the NAS, `MEDIA_GID`)                   |                                              |
 | `2200`        | `qbittorrent`                                                                     | done                                         |
-| `2201`–`2204` | `radarr`, `sonarr`, `lidarr`, `readarr`                                           | done                                         |
+| `2201`–`2203` | `radarr`, `sonarr`, `lidarr`                                                      | done                                         |
+| `2204`        | *(free: was `readarr`, removed)*                                                  | -                                            |
 | `2205`        | `bazarr`                                                                          | done                                         |
 | `2206`        | *(free: was `sportarr`, removed)*                                                 | -                                            |
 | `2207`        | `prowlarr`                                                                        | done                                         |

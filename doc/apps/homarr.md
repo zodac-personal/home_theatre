@@ -31,7 +31,7 @@ The same two settings help if OIDC ever breaks.
 
 ## Integrations
 
-Homarr reaches the *arr apps at their LAN addresses. Lidarr, Prowlarr and Readarr need this, as Homarr can only send an API key and
+Homarr reaches the *arr apps at their LAN addresses. Lidarr and Prowlarr need this, as Homarr can only send an API key and
 their public `/api` also needs an Authelia login. Radarr and Sonarr would work through their public hostnames, but the LAN address
 keeps their keys away from Cloudflare, and works without the internet:
 
@@ -40,7 +40,6 @@ keeps their keys away from Cloudflare, and works without the internet:
 | [Radarr](radarr.md)     | `http://<MAIN_HOST_IP>:4000` |
 | [Sonarr](sonarr.md)     | `http://<MAIN_HOST_IP>:4001` |
 | [Lidarr](lidarr.md)     | `http://<MAIN_HOST_IP>:4002` |
-| [Readarr](readarr.md)   | `http://<MAIN_HOST_IP>:4004` |
 | [Prowlarr](prowlarr.md) | `http://<MAIN_HOST_IP>:4016` |
 
 Set each integration's external URL to the app's public hostname (`https://sonarr.<domain>`). Without it, Homarr builds its links from

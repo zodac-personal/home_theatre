@@ -239,36 +239,6 @@ access_control:
       policy: 'two_factor'
       subject:
         - [ "group:servarr_admins" ]
-    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/ping$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    # Artwork, then API: both as for Lidarr above
-    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/api/v1/mediacover/(author|book)/[0-9]+/[A-Za-z0-9_-]+\.(jpg|jpeg|png|gif)(\?[^/]*)?$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/api(/.*)?$'
-      policy: 'one_factor'
-      subject:
-        - [ "user:nzb360" ]
-    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/api(/.*)?$'
-      policy: 'two_factor'
-      subject:
-        - [ "group:servarr_admins" ]
-    - domain: 'readarr.{{ env "DOMAIN_NAME" }}'
-      policy: 'two_factor'
-      subject:
-        - [ "group:servarr_admins" ]
     - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'

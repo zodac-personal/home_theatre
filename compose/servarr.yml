@@ -18,8 +18,6 @@ secrets:
     file: ../env/secrets/unpackerr_lidarr_api_key
   unpackerr_radarr_api_key:
     file: ../env/secrets/unpackerr_radarr_api_key
-  unpackerr_readarr_api_key:
-    file: ../env/secrets/unpackerr_readarr_api_key
   unpackerr_sonarr_api_key:
     file: ../env/secrets/unpackerr_sonarr_api_key
 
@@ -365,91 +363,6 @@ services:
       # Persistent volumes
       - ../storage/lidarr/config/:/config/
 
-  # eBook manager
-  # TODO: Replace or rework, as Readarr is retired. Its qBittorrent client is disabled (2026-12-17): qBittorrent 5.3.1 sends
-  #   an empty reply to a successful login, but Readarr only accepts 'Ok.', so it fails even with the right password
-  readarr:
-    image: linuxserver/readarr:0.4.19-nightly  # https://hub.docker.com/r/linuxserver/readarr/tags?name=nightly
-    container_name: readarr
-    hostname: readarr
-    cap_drop:
-      - ALL
-    depends_on:
-      qbittorrent:
-        condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "1"
-          memory: "512M"
-          pids: 256
-    environment:
-      # Base config
-      TZ: "${TIMEZONE:?Timezone missing}"
-      # The database clean-up (SQLite's VACUUM) writes a temporary copy of the database, which doesn't fit in the
-      # /tmp tmpfs ("database or disk is full"), so it goes on disk: https://sqlite.org/tempfiles.html
-      SQLITE_TMPDIR: "/config"
-      # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
-      # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
-      TMPDIR: "/config/tmp"
-    group_add:
-      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
-    healthcheck:
-      interval: 30s
-      retries: 3
-      start_period: 30s
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8787/ping" ]
-      timeout: 5s
-    labels:
-      # Reverse proxy config
-      traefik.enable: "true"
-      traefik.http.routers.readarr.rule: "Host(`readarr.${DOMAIN_NAME}`)"
-      traefik.http.routers.readarr.entrypoints: "websecure"
-      traefik.http.routers.readarr.tls: "true"
-      traefik.http.routers.readarr.middlewares: "authelia-forward-auth-basic@file"  # nzb360 logs in to Authelia with basic auth for /api
-      traefik.http.services.readarr.loadbalancer.server.port: "4004"
-      # Monitor config
-      kuma.readarr.http.name: "Readarr (eBook Manager)"
-      kuma.readarr.http.url: "https://readarr.${DOMAIN_NAME}/ping"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - qbittorrent
-      - servarr
-    ports:
-      - "${MAIN_HOST_IP}:4004:8787"
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges=true
-    tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev
-      - /run:size=16m,exec,nosuid,nodev,uid=2204,gid=2204,mode=0700
-    # Dedicated ID 2204 (same on every host, no host account). Started with user:, the linuxserver init skips its user
-    # switch, so no PUID/PGID env or CHOWN/SETGID/SETUID caps. s6 needs /run owned by this ID: the tmpfs above, as in
-    # https://docs.linuxserver.io/misc/non-root/.
-    # linuxserver has deprecated this image (no more updates), as Readarr itself is retired (security register accepted risk 27)
-    # NAS paths need no setup here: the NAS grants only the DSM group 'media' (group_add above), never this UID
-    # Host setup, from the repo root on Main:
-    #   One-off, with readarr stopped:
-    #     docker compose stop readarr
-    #     sudo chown -R 2204:2204 storage/readarr
-    #     docker compose up -d readarr
-    user: "2204:2204"
-    volumes:
-      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
-      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
-      # Single mount for downloads + media, so imports are hardlinks/instant moves
-      - type: bind
-        source: "${DATA_DIRECTORY:?Data directory missing}"
-        target: /data
-        bind:
-          create_host_path: false
-      # Persistent volumes
-      - ../storage/readarr/config/:/config/
-
   # Downloaded archive extractor
   unpackerr:
     image: golift/unpackerr:1.1.1  # https://hub.docker.com/r/golift/unpackerr/tags
@@ -461,8 +374,6 @@ services:
       lidarr:
         condition: service_healthy
       radarr:
-        condition: service_healthy
-      readarr:
         condition: service_healthy
       sonarr:
         condition: service_healthy
@@ -486,11 +397,6 @@ services:
       UN_RADARR_0_PATHS_0: "/data/torrents/complete/radarr"
       UN_RADARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
       UN_RADARR_0_URL: "http://radarr:7878"
-      # Readarr config
-      UN_READARR_0_API_KEY: "filepath:/run/secrets/unpackerr_readarr_api_key"
-      UN_READARR_0_PATHS_0: "/data/torrents/complete/readarr"
-      UN_READARR_0_PROTOCOLS: "torrent,TorrentDownloadProtocol"  # Upstream default (legacy + class-name strings); no usenet client
-      UN_READARR_0_URL: "http://readarr:8787"
       # Sonarr config
       UN_SONARR_0_API_KEY: "filepath:/run/secrets/unpackerr_sonarr_api_key"
       UN_SONARR_0_PATHS_0: "/data/torrents/complete/sonarr"
@@ -519,7 +425,6 @@ services:
     secrets:
       - unpackerr_lidarr_api_key
       - unpackerr_radarr_api_key
-      - unpackerr_readarr_api_key
       - unpackerr_sonarr_api_key
     security_opt:
       - no-new-privileges=true
@@ -533,7 +438,7 @@ services:
     #     sudo chown -R 2208:2208 storage/unpackerr
     #     docker compose up -d unpackerr
     #   Secrets, whenever one is created or changed:
-    #     for a in lidarr radarr readarr sonarr; do sudo chown 2208:2208 "env/secrets/unpackerr_${a}_api_key"; sudo chmod 400 "env/secrets/unpackerr_${a}_api_key"; done
+    #     for a in lidarr radarr sonarr; do sudo chown 2208:2208 "env/secrets/unpackerr_${a}_api_key"; sudo chmod 400 "env/secrets/unpackerr_${a}_api_key"; done
     user: "2208:2208"
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the

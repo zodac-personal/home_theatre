@@ -2,7 +2,7 @@
 
 <img src="../../logos/prowlarr.png" alt="Prowlarr logo" width="64">
 
-Manages the torrent indexers in one place, and passes them on to Lidarr, Radarr, Readarr and Sonarr.
+Manages the torrent indexers in one place, and passes them on to Lidarr, Radarr and Sonarr. [Shelfmark](shelfmark.md) searches through it too.
 
 | Item             | Details                                                                                                                                        |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------|

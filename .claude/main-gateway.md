@@ -18,8 +18,8 @@ Traefik on SER reaches the apps on Main through ports published on `${MAIN_HOST_
 IP (`Remote-User` header, or qBittorrent's whitelist). Every container on SER leaves with SER's IP, so any of them can
 sign in as any user.
 
-**#12** (accepted 2026-12-24), optional scope: Lidarr (`4002`), Readarr
-(`4004`), Bazarr (`4009`) and Prowlarr (`4016`) have no login of their own, and the API key is no barrier (see
+**#12** (accepted 2026-12-24), optional scope: Lidarr (`4002`),
+Bazarr (`4009`) and Prowlarr (`4016`) have no login of their own, and the API key is no barrier (see
 "Verified"). The same gateway would close it if those apps were moved behind it later: "Optional: the #12 apps" below.
 
 The owner rules out host firewall rules, so the fix has to come from Docker and Traefik configuration.
@@ -94,8 +94,8 @@ that controls Traefik on SER, or root on Main or SER. That's the same as today a
 
 ## Optional: the #12 apps
 
-Only if accepted risk 12 is ever revisited: move Lidarr, Readarr, Bazarr and Prowlarr behind the gateway the same way,
-and check nzb360. Homarr reaches those three *arr apps on the LAN ports with only an API key (`doc/apps/homarr.md`), so it would need either:
+Only if accepted risk 12 is ever revisited: move Lidarr, Bazarr and Prowlarr behind the gateway the same way,
+and check nzb360. Homarr reaches Lidarr and Prowlarr on the LAN ports with only an API key (`doc/apps/homarr.md`), so it would need either:
 - (a) An internal-only router on SER (an entrypoint not published, reached from Homarr's Docker network), matching only
   `PathPrefix(/api)` and with no forward-auth, forwarding through the gateway. The API key is then a real barrier, as
   `/initialize.json` and Bazarr's page don't match.
@@ -104,7 +104,7 @@ and check nzb360. Homarr reaches those three *arr apps on the LAN ports with onl
 ## Verified (2026-12-24, sandbox)
 
 - Lidarr `4.0.0-nightly`, `AuthenticationMethod` External: `/api/v1/system/status` without a key gives `401`, but
-  `GET /initialize.json` without a key returns `apiKey`, and the API then gives `200`. Readarr and Prowlarr share the
+  `GET /initialize.json` without a key returns `apiKey`, and the API then gives `200`. Prowlarr shares the
   Servarr code (not tested).
 - Bazarr `1.6.3-development`, `auth.type: null`: the home page's HTML contains
   `window.Bazarr = JSON.parse({"apiKey": ...})`, and that key gives `200` on `/api/system/status`.

@@ -17,8 +17,6 @@ services:
         condition: service_healthy
       radarr:
         condition: service_healthy
-      readarr:
-        condition: service_healthy
       sonarr:
         condition: service_healthy
     deploy:

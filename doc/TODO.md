@@ -71,9 +71,6 @@ A database's password is only worth moving if its app reads it from a file too, 
 - **Ottrbox:** look for an alternative, as it seems unmaintained (the last commit was in January 2026) and has a known-exploited CVE with no
   fix (below). It needs share links that work without an account, with optional passwords and expiry dates, and OIDC sign-in. Once it's
   replaced, remove `middleware_strip-content-encoding.yml` too, if nothing else uses it.
-- **Readarr:** remove it once [Shelfmark](apps/shelfmark.md), its replacement, has worked for a while. It's retired upstream, and its
-  qBittorrent client is turned off (2026-12-17): qBittorrent 5.3.1 sends an empty reply to a successful login, but Readarr only accepts
-  `Ok.`. Unpackerr, Prowlarr, Authelia, Homarr, nzb360 and the backup export all have settings for it too.
 - **Shelfmark:** look for a Discord bot that takes book requests, as Doplarr does for films. A quick search (2026-12-29) found none for
   Shelfmark, only for Chaptarr and Bookshelf, and Seerr itself doesn't do books. Shelfmark has requests of its own, on its site.
 - **Shelfmark's metadata script:** remove `docker/shelfmark/scripts/write_metadata.py` once AudioBookShelf can prefer an ebook's metadata and
@@ -97,7 +94,6 @@ suppressed in [`.github/cve-ignore.yml`](../.github/cve-ignore.yml), so the scan
 - **Ottrbox:** CVE-2026-111497, a memory bug in brotli decompression. Its Node.js decompresses request bodies before anyone signs in, so
   anyone who can open the site could reach it. Traefik now removes the `Content-Encoding` request header
   (`middleware_strip-content-encoding.yml`), which stops it except on LAN port `4020`. See Ottrbox under "Apps".
-- **Readarr:** CVE-2026-111497, in its bundled .NET 6, which decompresses replies from the sites it queries. See Readarr under "Apps".
 
 ## Maintenance
 

@@ -59,7 +59,7 @@ tables:
   `configuration.yml`), so don't add basic auth to it, and don't use the basic chain on a router no such client calls:
   a leaked password would then work without a browser. Give the client a dedicated LDAP account in that service's group
   only. qBittorrent and nzb360 are the worked example (`doc/apps/qbittorrent.md` and `nzb360.md`). If the app has no login of its own, allow
-  that account only on `/api`, by `user:` rather than by group, so its password can't open the UI (Lidarr, Readarr and
+  that account only on `/api`, by `user:` rather than by group, so its password can't open the UI (Lidarr and
   Prowlarr; `doc/apps/nzb360.md`).
   The `lldap` router is a deliberate, accepted exception: Authelia needs LLDAP to log anyone in.
 
@@ -115,14 +115,14 @@ Notes from past review findings, worth checking against when writing a new rule:
   Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all), `dash`
   and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`
   stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Also (2026-12-24, security register #17) the
-  forward-auth `qbittorrent`, `torrent`, `lidarr`, `readarr`, `prowlarr`, `bazarr` and `dispatcharr` hosts;
+  forward-auth `qbittorrent`, `torrent`, `lidarr`, `prowlarr`, `bazarr` and `dispatcharr` hosts;
   and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only);
   and (2026-12-26, when it was added) `lancensus_admins`, who can port-scan the LAN, whose `lancensus_users` stay on
   `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off); and (2026-12-29, when it was added) `shelfmark_admins`, whose
   `shelfmark_users` stay on `one_factor` (Shelfmark's `DISABLE_LOCAL_AUTH` is on).
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
-  matches): on the whole host for both qBittorrents, on `/api` only for the three *arrs. Kept by `user:`, not by an
+  matches): on the whole host for both qBittorrents, on `/api` only for Lidarr and Prowlarr. Kept by `user:`, not by an
   LDAP group such as `admin_service_accounts` (owner, 2026-12-24): with a group, anyone who can edit LLDAP groups could
   put an account on `one_factor` without a change in git, and one group would give every service account the same
   hosts. If more service accounts arrive, add a `user:` line per account to the rules it needs; switch to groups, one

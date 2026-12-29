@@ -32,4 +32,4 @@ These accounts belong to services, not people:
 | `emby`     | Emby's LDAP plugin       | `lldap_strict_readonly` only       |
 | `nzb360`   | [nzb360](nzb360.md)      | `qbittorrent_admins` only          |
 
-Never add `nzb360` to `servarr_admins`: its password alone would then open Lidarr, Prowlarr and Readarr.
+Never add `nzb360` to `servarr_admins`: its password alone would then open Lidarr and Prowlarr.

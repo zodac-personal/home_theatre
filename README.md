@@ -54,7 +54,6 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | <img src="logos/prowlarr.png" alt="Prowlarr logo" width="24">       | [Prowlarr](doc/apps/prowlarr.md)       | Indexer manager                            | Main    | `prowlarr.<domain>`                        |
 | <img src="logos/qbittorrent.png" alt="qBittorrent logo" width="24"> | [qBittorrent](doc/apps/qbittorrent.md) | Torrent client (one in Docker, one native) | Main    | `qbittorrent.<domain>`, `torrent.<domain>` |
 | <img src="logos/radarr.png" alt="Radarr logo" width="24">           | [Radarr](doc/apps/radarr.md)           | Film manager                               | Main    | `radarr.<domain>`                          |
-| <img src="logos/readarr.png" alt="Readarr logo" width="24">         | [Readarr](doc/apps/readarr.md)         | Ebook manager (retired upstream)           | Main    | `readarr.<domain>`                         |
 | <img src="logos/recyclarr.png" alt="Recyclarr logo" width="24">     | [Recyclarr](doc/apps/recyclarr.md)     | Quality settings for Radarr and Sonarr     | Main    | -                                          |
 | <img src="logos/shelfmark.png" alt="Shelfmark logo" width="24">     | [Shelfmark](doc/apps/shelfmark.md)     | Ebook and audiobook downloads              | Main    | `shelfmark.<domain>`                       |
 | <img src="logos/sonarr.png" alt="Sonarr logo" width="24">           | [Sonarr](doc/apps/sonarr.md)           | Series manager                             | Main    | `sonarr.<domain>`                          |
@@ -115,7 +114,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 - **2FA for everyone**: Apprise, Bazarr, Dash, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr, Synology DSM,
   Tracearr, Traefik dashboard (SER)
-- **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both), Readarr. nzb360 logs in with basic
+- **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
 - **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti, Shelfmark
 - **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, SonarQube, Speedtest Watcher, Tandoor
@@ -138,7 +137,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Homarr                     | SER        | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |
 | Homebox                    | Main       | OIDC                     | 2FA                   |                                                                                                 |
 | LANCensus                  | SER        | OIDC                     | Admins 2FA, users 1FA | Its password login is off; see [LANCensus](doc/apps/lancensus.md)                               |
-| Lidarr, Prowlarr, Readarr  | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | `/api` also takes the `nzb360` account's basic auth; see [nzb360](doc/apps/nzb360.md)           |
+| Lidarr, Prowlarr           | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | `/api` also takes the `nzb360` account's basic auth; see [nzb360](doc/apps/nzb360.md)           |
 | Linkwarden                 | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | LLDAP                      | SER        | None                     | -                     | Its own login only: Authelia needs LLDAP to sign anyone in                                      |
 | Navidrome                  | Main       | Forward-auth, basic auth | 1FA                   | The Subsonic API (`/rest/*`) is open, for apps, which use Navidrome's login                     |

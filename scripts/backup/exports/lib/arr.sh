@@ -53,7 +53,7 @@ arr_save() {
   log "  $(du -h "${file}" | cut -f1) (${file##*/})"
 }
 
-# 'arr_export <app> <port> <API version> <output dir>': for Radarr, Sonarr, Lidarr, Readarr and Prowlarr
+# 'arr_export <app> <port> <API version> <output dir>': for Radarr, Sonarr, Lidarr and Prowlarr
 arr_export() {
   local app="$1" api key before id reply status="" backup name rc=0
   api="$(arr_url "$2")/api/$3" || return 1

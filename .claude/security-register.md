@@ -27,7 +27,7 @@ None is critical. Each says why it's still open.
 
 ### 9. Bazarr's public API with only the API key in the way
 
-Anyone holding the API key has full control of Bazarr from the internet; nzb360 is its external caller. Lidarr, Readarr and
+Anyone holding the API key has full control of Bazarr from the internet; nzb360 is its external caller. Lidarr and
 Prowlarr had the same problem and now need an Authelia login on `/api` too (2026-12-22; `doc/apps/nzb360.md`). Radarr and Sonarr are an [accepted risk](#accepted-risks).
 
 **On hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
@@ -65,9 +65,9 @@ Decided by the owner; revisit only if the stated condition changes.
   reaches `lldap-internal`, and anyone able to read LLDAP's environment already controls LLDAP and its database. Other
   stacks' DB passwords are the same, and move to files as they're touched. Revisit if the database is ever reachable
   from anything else.
-- **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20, again 2026-12-24).** Lidarr,
-  Readarr and Prowlarr have `AuthenticationMethod` `External` and Bazarr has `auth.type: null`, and each publishes its
-  port on `${MAIN_HOST_IP}` (Lidarr `4002`, Readarr `4004`, Bazarr `4009`, Prowlarr `4016`) so Traefik on SER can reach
+- **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20, again 2026-12-24).** Lidarr
+  and Prowlarr have `AuthenticationMethod` `External` and Bazarr has `auth.type: null`, and each publishes its
+  port on `${MAIN_HOST_IP}` (Lidarr `4002`, Bazarr `4009`, Prowlarr `4016`) so Traefik on SER can reach
   it through traefik-kop. So any LAN device, any container on Main or SER, or a malicious web page in a LAN browser (DNS
   rebinding) gets full control with no login. The API key is no barrier: Lidarr's `/initialize.json` and Bazarr's home
   page hand it out to anyone (checked in the sandbox, 2026-12-24). DNS rebinding no longer works on Bazarr, whose Allowed hosts
@@ -110,10 +110,10 @@ Decided by the owner; revisit only if the stated condition changes.
   rewriting, which is what kop's own writes are). Still accepted: `docker inspect traefik-kop` on Main shows the
   password, as traefik-kop takes it only as `REDIS_PASS` (no file option in 0.22.0), and anything with kop's client key
   on Main can write routes. Revisit if traefik-kop gains a password file option.
-- **27. The *arr apps run pre-release builds (2026-12-24).** Radarr, Lidarr, Prowlarr and Readarr use the linuxserver
+- **27. The *arr apps run pre-release builds (2026-12-24).** Radarr, Lidarr and Prowlarr use the linuxserver
   `nightly` tags and Sonarr `develop`, all internet-facing. The owner chose these channels on purpose (Sonarr's OIDC,
   for one, exists only in v5). They're pinned, so a bump is still a deliberate, reviewable change. Keep each app on its
-  channel when bumping it. Readarr is retired upstream, so whether to keep it at all is a separate question.
+  channel when bumping it.
 - **28. Navidrome's web UI needs only a password (2026-12-24).** The rest of item 17 moved its forward-auth admin panels to
   `two_factor`, but the owner kept `music.<domain>` (`navidrome_admins`) on `one_factor`. Its music apps use `/rest/*`,
   which skips Authelia for Navidrome's own login, so they were never affected either way.

@@ -25,3 +25,8 @@ The configuration is `docker/filebrowser/config/config.yaml`. It has two sources
 
 New users only get `shared`. An admin turns on `documents` for another admin, and can grant more permissions to a user, under
 **User Management**.
+
+The sidebar's **Tools** link is hidden for new users (`showTools` in the configuration). For existing users, an admin enforces
+**Show tools in sidebar** under **User Management** > **User defaults**; admins are exempt, and change it in their own profile. This
+only hides the link: `/tools` still opens. To block a tool, use **Tool access defaults** on the same page, but keep advanced search
+enabled, as the normal search needs it.

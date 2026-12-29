@@ -56,6 +56,9 @@ auth:
         - "filebrowser_admins"
         - "filebrowser_users"
 userDefaults:
+  sidebar:
+    # Hides the link to the built-in tools (size viewer, etc.), not the tools themselves. Only applies to new users
+    showTools: false
   account:
     permissions:
       share: true

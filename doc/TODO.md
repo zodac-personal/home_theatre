@@ -50,7 +50,6 @@ Move more secrets out of `environment:`, so that they don't show in `docker insp
 app's come from files, apart from LLDAP's database password ([accepted risk 11](../.claude/security-register.md#accepted-risks)) and the
 Discord webhook in `autokuma-ser`'s labels, which AutoKuma has no other place for. Checked in the source at the pinned versions (2026-12-28):
 
-- **Possible, but not tested:** SonarQube (its database password in a mounted `sonar.properties`)
 - **Tracearr:** its OIDC and Better Auth secrets have no `_FILE` variable in 3.5.0, unlike its others
 - **No file option:** Apprise, Dispatcharr, Homebox, Linkwarden and traefik-kop. FileBrowser's would mean making its whole `config.yaml`
   a secret, so it stays as it is

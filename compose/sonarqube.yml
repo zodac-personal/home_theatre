@@ -7,6 +7,14 @@ networks:
     driver: bridge
     internal: true  # No egress: backing services talk only to their application
 
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above sonarqube's user: line.
+# https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  sonarqube_db_password:
+    file: ../env/secrets/sonarqube_db_password  # openssl rand -hex 32
+  sonarqube_properties:
+    file: ../env/secrets/sonarqube_properties  # Holds the database password, so change it with sonarqube_db_password: see its .template
+
 services:
 
   # Static code analysis tool
@@ -30,9 +38,10 @@ services:
       # Base config
       TZ: "${TIMEZONE:?Timezone missing}"
       # Database config
+      # The password is in sonar.properties (secrets: below), as SonarQube has no *_FILE variables (checked in 26.12.0). Don't set
+      # it here too: a variable wins
       SONAR_JDBC_URL: "jdbc:postgresql://sonarqube-db:${SONARQUBE_DB_PORT:?[sonarqube-db] Database port missing}/${SONARQUBE_DB_NAME:?[sonarqube] Database name missing}"
       SONAR_JDBC_USERNAME: "${SONARQUBE_DB_USER:?[sonarqube] Database user missing}"
-      SONAR_JDBC_PASSWORD: "${SONARQUBE_DB_PASSWORD:?[sonarqube] Database password missing}"
     healthcheck:
       interval: 30s
       retries: 3
@@ -61,6 +70,10 @@ services:
     ports:
       - "${MAIN_HOST_IP}:4013:9000"
     restart: unless-stopped
+    secrets:
+      # Replaces the image's own sonar.properties, which has only comments in it (checked in 26.12.0)
+      - source: sonarqube_properties
+        target: /opt/sonarqube/conf/sonar.properties
     security_opt:
       - no-new-privileges=true
     tmpfs:
@@ -75,6 +88,9 @@ services:
     #     sudo chown -R 2108:0 storage/sonarqube
     #     sudo chown -R 2108:2108 storage/sonarqube-db
     #     docker compose up -d sonarqube-db sonarqube
+    #   Secrets, whenever one is created or changed:
+    #     for s in db_password properties; do sudo chown 2108:2108 "env/secrets/sonarqube_${s}"; sudo chmod 400 "env/secrets/sonarqube_${s}"; done
+    #   The DB password only counts when the database is created: to change it later, ALTER USER in sonarqube-db first
     user: "2108:0"
     volumes:
       # Persistent volumes
@@ -106,7 +122,7 @@ services:
       PGPORT: "${SONARQUBE_DB_PORT:?[sonarqube-db] Database port missing}"
       POSTGRES_DB: "${SONARQUBE_DB_NAME:?[sonarqube-db] Database name missing}"
       POSTGRES_USER: "${SONARQUBE_DB_USER:?[sonarqube-db] Database user missing}"
-      POSTGRES_PASSWORD: "${SONARQUBE_DB_PASSWORD:?[sonarqube-db] Database password missing}"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/sonarqube_db_password"
       PGDATA: /var/lib/postgresql/data/pgdata
     expose:
       - "${SONARQUBE_DB_PORT:?[sonarqube-db] Database port missing}"
@@ -125,6 +141,8 @@ services:
       - sonarqube-internal
     read_only: true  # Only writes are PGDATA (volume), its socket in /var/run/postgresql and /tmp
     restart: unless-stopped
+    secrets:
+      - sonarqube_db_password
     security_opt:
       - no-new-privileges=true
     tmpfs:

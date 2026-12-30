@@ -19,6 +19,13 @@ Location history on a map, in place of Google Maps Timeline. Phones send their l
 Reitti's own password login is off (`DISABLE_LOCAL_LOGIN`), so its login page only shows the Authelia button. API tokens, which
 OwnTracks uses, still work.
 
+## Phone apps
+
+Reitti gets each phone's location from OwnTracks, a third-party app, which sends it with a `POST` and one of Reitti's API tokens:
+
+- **Android:** [OwnTracks](https://play.google.com/store/apps/details?id=org.owntracks.android)
+- **iOS:** [OwnTracks](https://apps.apple.com/app/owntracks/id692424691)
+
 ## Notifications
 
 Sent to Discord through [Apprise](apprise.md), mainly to catch a phone that stops sending its location, as Uptime Kuma can't see

@@ -127,7 +127,9 @@ services:
       interval: 30s
       retries: 3
       start_period: 30s  # The first start after an upgrade runs DB migrations, which upstream warns can take ~20 minutes
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/api/heartbeat" ]
+      # Asks the backend directly (port 5000), as nginx (8080) logs every request, and only stops at LOGLEVEL WARNING, which hides RomM's
+      # own INFO lines too. For nginx, it only opens a connection, which isn't logged
+      test: [ "CMD-SHELL", "nc -z 127.0.0.1 8080 && wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/heartbeat" ]
       timeout: 5s
     labels:
       # Reverse proxy config

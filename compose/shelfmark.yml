@@ -131,7 +131,7 @@ services:
     volumes:
       # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
       # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
-      # Single mount for downloads + books, as audiobooks are hardlinked. Also the same path as in qBittorrent, as Shelfmark
+      # Single mount for downloads + books, as audiobooks are hardlinked. Also uses the same path as in qBittorrent, as Shelfmark
       # opens a finished download at the path qBittorrent gives
       - type: bind
         source: "${DATA_DIRECTORY:?Data directory missing}"

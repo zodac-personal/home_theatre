@@ -97,21 +97,6 @@ A database's password is only worth moving if its app reads it from a file too, 
   Check first which user it runs as, and leave SMART off, as that means running the agent as root.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
 
-## Hosts
-
-### File permissions on Main's data disks
-
-Protect the confidential files on Main's data disks, some of which must be shared between several users. On the two disks checked
-(2026-12-30), every file is readable by every user. The disks are mounted through FUSE (probably NTFS) with one owner and mode for the whole
-disk, so `chmod` has no effect on single files. Options:
-
-- **Leading option:** move the confidential files to Main's `ext4` disk, with private folders open to one user and shared ones to a group
-- Restrict each whole disk to one group in `/etc/fstab`. It's all or nothing, and every app that uses the disk needs that group
-- Reformat the disks as `ext4`, which needs somewhere to copy each one to first
-
-Decide first which folders are private or shared, how big they are, and which people and apps need them. Check too that no app is given a
-folder with confidential files in it, `DATA_DIRECTORY` above all, as several apps mount all of it.
-
 ## Maintenance
 
 - **Logs of every container:** repeat the review with the `log-review` Claude skill once the containers have run for a week. The first

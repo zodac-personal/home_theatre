@@ -28,7 +28,7 @@ EXCEPTIONS = {
     **{
         name: {"healthcheck": "uses the image's own HEALTHCHECK"}
         for name in [
-            "diurnal", "filebrowser", "grafana-geoip", "homebox", "lancensus", "linkwarden", "lldap", "ottrbox",
+            "diurnal", "filebrowser", "grafana-geoip", "homebox", "lancensus", "linkwarden", "lldap",
             "reitti-tile-cache", "shelfmark", "uptime-kuma", "whisper",
         ]
     },

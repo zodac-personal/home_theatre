@@ -27,8 +27,6 @@ include:
     env_file: [ ./env/base.env, ./env/linkwarden.env ]
   - path: ./compose/navidrome.yml
     env_file: [ ./env/base.env, ./env/shared/media-paths.env, ./env/navidrome.env ]
-  - path: ./compose/ottrbox.yml
-    env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
   - path: ./compose/prowlarr.yml
     env_file: [ ./env/base.env ]
   - path: ./compose/qbittorrent.yml

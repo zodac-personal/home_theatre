@@ -68,7 +68,6 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | <img src="logos/homarr.png" alt="Homarr logo" width="24">           | [Homarr](doc/apps/homarr.md)           | Home page                    | SER  | `<domain>`           |
 | <img src="logos/homebox.png" alt="Homebox logo" width="24">         | [Homebox](doc/apps/homebox.md)         | Inventory of belongings      | Main | `inventory.<domain>` |
 | <img src="logos/linkwarden.png" alt="Linkwarden logo" width="24">   | [Linkwarden](doc/apps/linkwarden.md)   | Bookmarks, with saved copies | Main | `bookmark.<domain>`  |
-| <img src="logos/ottrbox.png" alt="Ottrbox logo" width="24">         | [Ottrbox](doc/apps/ottrbox.md)         | File sharing by link         | Main | `ftp.<domain>`       |
 | <img src="logos/reitti.png" alt="Reitti logo" width="24">           | [Reitti](doc/apps/reitti.md)           | Location history             | Main | `map.<domain>`       |
 | <img src="logos/tandoor.png" alt="Tandoor logo" width="24">         | [Tandoor](doc/apps/tandoor.md)         | Recipes and meal plans       | Main | `recipe.<domain>`    |
 
@@ -117,7 +116,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Ottrbox, Reitti, Shelfmark, SonarQube
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Reitti, Shelfmark, SonarQube
 - **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
@@ -143,7 +142,6 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | Linkwarden                 | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | LLDAP                      | SER        | None                     | -                     | Its own login only: Authelia needs LLDAP to sign anyone in                                      |
 | Navidrome                  | Main       | Forward-auth, basic auth | 1FA                   | The Subsonic API (`/rest/*`) is open, for apps, which use Navidrome's login                     |
-| Ottrbox                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |
 | qBittorrent (both)         | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | nzb360 signs in with basic auth, which can't do 2FA; see [qBittorrent](doc/apps/qbittorrent.md) |
 | Radarr, Sonarr             | Main       | OIDC (a single user)     | 2FA                   | The API is protected by the app's API key                                                       |
 | Reitti                     | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off; API tokens (e.g. OwnTracks) still work                                      |

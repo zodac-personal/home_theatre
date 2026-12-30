@@ -63,7 +63,7 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
   a missing tool). Check a new image with `docker image inspect --format '{{json .Config.Healthcheck}}' <image>`,
   and recheck on version bumps for services relying on the image's check, as images can drop or change it. As of
   2026-12-28 these rely on their image's check (the `healthcheck` entries in the CI script's `EXCEPTIONS`):
-  `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `lancensus`, `linkwarden`, `lldap`, `ottrbox`,
+  `diurnal`, `filebrowser`, `grafana-geoip`, `homebox`, `lancensus`, `linkwarden`, `lldap`,
   `reitti-tile-cache`, `shelfmark`, `uptime-kuma`, `whisper`. `lldap`'s
   matters most: `authelia`'s `service_healthy` dependency waits on it (a service with no healthcheck at all never
   becomes "healthy", so its dependants never start).
@@ -127,7 +127,7 @@ Rules:
 | `2104`        | `reitti`, `reitti-db`, `reitti-cache`, `reitti-tile-cache`                        | done                                         |
 | `2105`        | `diurnal`, `diurnal-db`                                                           | done                                         |
 | `2106`        | `filebrowser`                                                                     | done                                         |
-| `2107`        | `ottrbox`                                                                         | done                                         |
+| `2107`        | *(free: was `ottrbox`, removed)*                                                  | -                                            |
 | `2108`        | `sonarqube`, `sonarqube-db` — app keeps GID `0` (image requirement)               | done                                         |
 | `2109`        | `whisper`                                                                         | done                                         |
 | `2110`        | *(free: was `flaresolverr`, removed)*                                             | -                                            |

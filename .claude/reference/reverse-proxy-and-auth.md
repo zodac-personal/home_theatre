@@ -110,7 +110,7 @@ Notes from past review findings, worth checking against when writing a new rule:
   bypassed for that — see `.claude/security-register.md` #9 for Bazarr's overly broad `^/api.*$` bypass, the last of its kind.
 - Use `two_factor` only where a takeover is high-value, and `one_factor` elsewhere so family stay on a password.
   Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
-  `ftp_admins` (Ottrbox) and `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
+  `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
   (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
   Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all), `dash`
   and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`

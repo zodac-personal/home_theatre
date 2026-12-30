@@ -41,8 +41,8 @@ Its public route needs an Authelia login (2FA) except for `/main/info` and `/ser
 Hiding `/run` with a tmpfs isn't enough: the socket is still reachable through `/mnt/host/proc/1/root`. Dashdot 8.0.0 reads the disks'
 usage through that same path, so it can't keep the storage widget's usage without this access.
 
-**Decided (owner, 2026-12-30): replace Dash with [Beszel](../doc/apps/beszel.md)**, whose agents have none of this access. Its hub and SER's
-agent come first, then Main's agent. Remove Dash from both hosts after that, and close this item. The options weighed were:
+**Decided (owner, 2026-12-30): replace Dash with [Beszel](../doc/apps/beszel.md)**, whose agents have none of this access. Its hub and
+both agents have been running since 2026-12-30. What's left is to remove Dash from both hosts, and close this item. The options weighed were:
 
 - **Remove Dash**, or replace it with a monitor that doesn't need the host's root filesystem.
 - **Keep it without disk usage:** drop both capabilities, and mount only the host's `os-release` files and `/sys/class/net` instead of

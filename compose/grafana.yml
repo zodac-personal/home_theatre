@@ -292,7 +292,7 @@ services:
 
   # Filtered Docker API for grafana-alloy ("Docker socket access" in .claude/reference/compose-hardening.md)
   grafana-alloy-socket-proxy:
-    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2  # https://github.com/linuxserver/docker-socket-proxy/releases
     container_name: grafana-alloy-socket-proxy
     hostname: grafana-alloy-socket-proxy
     cap_drop:

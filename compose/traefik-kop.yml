@@ -97,7 +97,7 @@ services:
 
   # Filtered Docker API for traefik-kop ("Docker socket access" in .claude/reference/compose-hardening.md)
   traefik-kop-socket-proxy:
-    image: linuxserver/socket-proxy:3.4.9-r0-ls109  # https://github.com/linuxserver/docker-socket-proxy/releases
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2  # https://github.com/linuxserver/docker-socket-proxy/releases
     container_name: traefik-kop-socket-proxy
     hostname: traefik-kop-socket-proxy
     cap_drop:

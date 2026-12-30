@@ -23,7 +23,7 @@ that baseline.
 
 ## Open findings
 
-Most serious first. Items 33 and 34 are new (2026-12-29) and wait for the owner's decision.
+Most serious first. Item 33 is new (2026-12-29) and waits for the owner's decision.
 
 ### 33. Authenticated Origin Pulls accepts any Cloudflare customer
 
@@ -33,13 +33,6 @@ and the apps' logins still apply, so this is low. Cloudflare's docs list Authent
 uploaded certificate of your own, for the whole zone, to be sure that requests come from your account. The comment in `config_tls.yml`
 is wrong here: it describes the shared certificate as the zone-level option, and says that only a certificate per hostname fixes it.
 The cost is a certificate to renew: if it expires, every site goes down.
-
-### 34. LAN ports that aren't needed, or have no login
-
-- **SER:** Homarr (`5000`) and Dozzle (`5005`) publish a LAN port, but Traefik reaches both over their Docker networks. Removing the
-  ports takes away the plain HTTP way in. First check that nothing uses them.
-- **Main:** Tunarr (`4019`) has no login on the LAN either. It's the same case as accepted risk 12, which only names Lidarr, Prowlarr
-  and Bazarr, so ask the owner whether it covers it.
 
 ### 9. Bazarr's public API with only the API key in the way
 

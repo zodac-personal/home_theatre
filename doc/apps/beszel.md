@@ -20,10 +20,14 @@ figures. So far only SER has an agent. It will replace [Dash](dash.md) once Main
 - **No access to the hosts:** an agent reads the host's CPU, memory, load and temperatures from `/proc` and `/sys`, which every container
   can see. It runs without root, capabilities, host files or host networking, so breaking into it doesn't give control of the host.
 - **Containers:** the agent gets the container list and their CPU, memory and network figures from Docker, through a socket proxy that
-  refuses everything else, including settings and logs ([Dozzle](dozzle.md) has the logs).
+  refuses everything else, including settings and logs ([Dozzle](dozzle.md) has the logs). Clicking a container still opens a panel for
+  them, which stays empty: Beszel has no setting to hide it.
 - **Network traffic:** use the containers' graphs, such as Traefik's for SER's traffic (it counts proxied traffic twice: from the visitor,
   and to the app). The host's own network graph shows only the agent's traffic, as it isn't on the host's network.
-- **Disks:** the agent finds the disk Docker is on, and SER's ZFS pools through `/dev/zfs`.
+- **Disks:** the agent finds the disk Docker is on, and SER's ZFS pools through `/dev/zfs`. It can't tell which disk a pool is on, so
+  `FILESYSTEM` names SER's for the read and write figures (without it, the agent guesses and logs a warning).
+- **ZFS sizes:** a pool shows about 3% smaller than in `zpool list`, because ZFS keeps that space for itself. `zfs list` has the same
+  figures as Beszel.
 - **Users:** LLDAP's `beszel_admins` group decides who gets in. Beszel creates a new member on their first sign-in, with the `user` role: they
   see every host, and can add, change and remove hosts. To make someone an admin, change their role in the console's `users` collection.
 - **Superuser:** Beszel has a second kind of account for its console (`/_/`), whose password login can't be turned off. That's why Authelia
@@ -49,9 +53,21 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
     docker compose -f docker-compose-ser.yml up -d beszel traefik --wait
     ```
 
-4. Open `https://beszel.<domain>` and create the first account, with **the same email address as your LLDAP user** and a long random
-   password. This makes both your own user and the superuser. Signing in with the password then fails, as only OIDC is allowed.
-   It has to be made by hand, as OIDC is set up in the console, which needs the superuser. Everyone else is created by OIDC.
+4. Create the first account, with **the same email address as your LLDAP user**. Beszel's page has no form for it while passwords are off
+   (`DISABLE_PASSWORD_AUTH`), so run this on SER:
+
+    ```bash
+    (
+      read -rp 'LLDAP email address: ' email
+      password=$(openssl rand -hex 24)
+      hub=$(docker inspect -f '{{.NetworkSettings.Networks.beszel.IPAddress}}' beszel)
+      curl -s "http://${hub}:8090/api/beszel/create-user" -H 'Content-Type: application/json' --data @- <<< "{\"email\":\"${email}\",\"password\":\"${password}\"}"
+      printf '\nSuperuser password: %s\n' "${password}"
+    )
+    ```
+
+   It should say `User created`. Save the password it prints: it's the superuser's, for the console. Your own user is made with it, and
+   signs in with OIDC only. Everyone else is created by OIDC.
 5. Open `https://beszel.<domain>/_/`, sign in as the superuser with that password, and set up OIDC
    ([Authelia's guide](https://www.authelia.com/integration/openid-connect/clients/beszel/) has the same steps):
     1. Under **Settings**, turn off **Hide collection create and edit controls**
@@ -68,7 +84,7 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
         | **User info URL**        | `https://auth.<domain>/api/oidc/userinfo`                                        |
 
     3. Save, and turn **Hide collection create and edit controls** back on
-6. Go back to `https://beszel.<domain>` and sign in with **Authelia**.
+6. Go back to `https://beszel.<domain>`. It signs in through Authelia by itself, and shows an empty dashboard.
 7. Click **Add System**, with the name `SER` and the host `beszel-agent-ser`. Save its public key and token on SER (paste each one, then
    press Enter), and only then click **Add System** in the dialog:
 

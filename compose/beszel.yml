@@ -40,6 +40,7 @@ services:
       APP_URL: "https://beszel.${DOMAIN_NAME:?[beszel] Domain name missing}"  # Used for the links in notifications
       # Authentication config (OIDC via Authelia, set up in the console: doc/apps/beszel.md)
       DISABLE_PASSWORD_AUTH: "true"  # Users only. The superuser's password still works, so Authelia guards the whole site (see the labels)
+      OAUTH_DISABLE_POPUP: "true"  # Sign in on the same page: it starts by itself, and browsers block a pop-up that nobody clicked for
       SHARE_ALL_SYSTEMS: "true"  # Every user sees every host. Otherwise each host has to be shared with each new user by hand
       USER_CREATION: "true"  # Create users on their first OIDC sign-in: LLDAP's beszel_admins group decides who gets in
       # Agent config
@@ -117,6 +118,7 @@ services:
       # Agent config
       DOCKER_HOST: "tcp://beszel-agent-ser-socket-proxy:2375"  # Filtered: container list and stats only
       DOCKER_IMAGE_CHECK: "false"  # Tags are pinned, and the socket proxy refuses image reads
+      FILESYSTEM: "nvme0n1"  # Disk for the read/write figures: Docker is on ZFS, which the agent can't trace to a disk itself
       PACKAGE_UPDATES_INTERVAL: "0"  # It would check this container's packages, not the host's
       SKIP_SYSTEMD: "true"  # Needs the host's D-Bus socket
     healthcheck:

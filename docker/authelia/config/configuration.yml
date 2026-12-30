@@ -1037,7 +1037,7 @@ identity_providers:
         grant_types:
           - 'authorization_code'
         redirect_uris:
-          - 'https://beszel.{{ env "DOMAIN_NAME" }}/api/oauth2-redirect'
+          - 'https://beszel.{{ env "DOMAIN_NAME" }}/'  # With OAUTH_DISABLE_POPUP, Beszel returns to its front page
         response_types:
           - 'code'
         scopes:

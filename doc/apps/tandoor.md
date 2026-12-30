@@ -7,7 +7,7 @@ Recipe manager, meal planner and shopping list.
 | Item             | Details                                                                 |
 |------------------|-------------------------------------------------------------------------|
 | **Host**         | Main                                                                    |
-| **Address**      | `recipe.<domain>`, LAN port `4014`                                      |
+| **Address**      | `recipe.<domain>` (`tandoor.<domain>` redirects), LAN port `4014`       |
 | **Compose file** | [`compose/tandoor.yml`](../../compose/tandoor.yml)                      |
 | **Sign-in**      | OIDC, 1FA (`tandoor_admins`, `tandoor_users`)                           |
 | **Data**         | `storage/tandoor/`, `storage/tandoor-db/`                               |

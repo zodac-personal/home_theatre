@@ -7,6 +7,10 @@ Load this when: bumping an image version, or performing a DB major-version upgra
 1. Check the release notes URL already in the image's comment (`image: foo:1.2.3  # https://.../releases`)
    for breaking changes.
 2. Update the version pin and the comment stays pointed at the same releases page.
+   Traefik, Authelia, LLDAP and the Docker socket proxies (linuxserver's and CetusGuard) are also pinned by digest (owner, 2026-12-30), as a
+   tag can be replaced on the registry and these would do the most damage. Change the digest with the tag: **Docker ignores the tag when
+   there's a digest**, so bumping only the tag silently keeps the old version. To get it:
+   `docker buildx imagetools inspect <image>:<new tag> --format '{{.Manifest.Digest}}'`. The other images are pinned by tag only, on purpose.
 3. Keep each image on its current release channel. The *arr images run linuxserver `nightly`/`develop` tags on
    purpose (accepted risk 27 in `.claude/security-register.md`); elsewhere, prefer stable tags over pre-release ones.
 4. Remove the old tag's entries from `.github/cve-ignore.yml` in the same commit (the daily CVE scan fails on a

@@ -15,7 +15,8 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
 ## The checklist
 
 - **Pin the image** to an exact version (never `latest`), with a comment linking to its release notes:
-  `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`
+  `image: vabene1111/recipes:2.7.9  # https://github.com/TandoorRecipes/recipes/releases`. Traefik, Authelia, LLDAP and every Docker
+  socket proxy also have a digest (`upgrades.md`).
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
   `cap_add` (e.g. the RomM webstations' `CHOWN`/`SETGID`/`SETUID` for their root init's startup chown, in
   `compose/romm.yml`), never drop the blanket `cap_drop`. Linuxserver images whose docs list non-root operation

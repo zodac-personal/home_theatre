@@ -20,6 +20,10 @@ Streams the music and podcast library, to a browser or to any Subsonic app.
   that header from SER's IP address.
 - **In a Subsonic app**, use your Navidrome username and password. Those apps call `/rest/*`, which Authelia lets through.
 
+## Phone apps
+
+- **Android:** [Symfonium](https://play.google.com/store/apps/details?id=app.symfonik.music.player), a third-party app. It's a Subsonic app, so it signs in [as above](#sign-in)
+
 ## Data
 
 The music directories are mounted from the NAS, and the library is scanned every 24 hours. Navidrome's database holds the users,

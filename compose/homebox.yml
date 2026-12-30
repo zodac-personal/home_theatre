@@ -35,7 +35,7 @@ services:
       HBOX_OIDC_CLIENT_ID: "u374KYw4BGQjhq0CBPqKOnpq9R7fdbbkopOUowaM"  # Must match the 'Homebox OIDC' client in Authelia
       HBOX_OIDC_CLIENT_SECRET: "${HOMEBOX_OIDC_CLIENT_SECRET:?[homebox] OIDC client secret missing}"
       HBOX_OPTIONS_TRUST_PROXY: "true"
-      HBOX_OIDC_AUTO_REDIRECT: "false"
+      HBOX_OIDC_AUTO_REDIRECT: "true"
       HBOX_OPTIONS_ALLOW_LOCAL_LOGIN: "false"
       # Database config. Homebox has no *_FILE option, so the password is an environment variable, like the other stacks'
       # DB passwords (.claude/security-register.md, accepted risk 11)

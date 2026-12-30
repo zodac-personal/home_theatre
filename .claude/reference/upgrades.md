@@ -16,7 +16,10 @@ Load this when: bumping an image version, or performing a DB major-version upgra
    them if so: the rule is in [`secrets-and-env.md`](secrets-and-env.md).
 6. `docker compose up --build -d <service> --wait` to apply, then check the healthcheck goes green and check
    logs before considering it done.
-7. Some release notes are worth watching for a specific feature:
+7. **Beszel**: bump the hub and both agents together (`compose/beszel.yml`, `compose/beszel-agent.yml`), and redeploy SER, then Main.
+   Then check that containers still have figures: if the agent asks Docker for more, CetusGuard refuses it and logs `denied request`.
+   Also retest what its forward-auth relies on: only `/api/health` and `/api/beszel/agent-connect` may answer without a login.
+8. Some release notes are worth watching for a specific feature:
    - **Tracearr**: mapping OIDC groups to roles, and creating people from OIDC (asked for in
      [discussion #1564](https://github.com/connorgallopo/Tracearr/discussions/1564)). If it ships, tell the owner: roles could
      then be managed in LLDAP (`doc/TODO.md` has the steps).

@@ -56,6 +56,8 @@ python3 -I $S all -n 40 drafts/logs/main/docker/tunarr.log.gz    # every distinc
 - Check that expected work happened: backups, scans, library syncs, snapshots, scheduled refreshes.
 - Look at when a message started and stopped. Errors within a minute or two of a restart or a backup are usually other
   containers being down; a repeat at a fixed interval usually is not.
+- Beszel's socket proxies (CetusGuard) log `denied request` when an agent asks Docker for more than the container list and stats. That's
+  news: an upgrade may have changed what it reads.
 - Look for public IPs in apps that should only be reached through Traefik.
 
 ### 4. Report
@@ -74,6 +76,9 @@ Remove an entry once it no longer applies.
 - **PostgreSQL:** "terminating connection due to administrator command" when a container is stopped.
 - **Emby:** "Error getting channels" once a day, just before a guide refresh that succeeds.
 - **Diurnal, Homebox:** stack traces and "context canceled" errors only while shutting down.
+- **Beszel's agents (Main, SER):** "Connection closed" and "WebSocket connection failed" for a minute or so while the hub, Traefik or
+  Authelia restarts. If it goes on, the code says why: 401 is a token the hub doesn't know, 302, 303 or 403 is Authelia, 307 is Traefik not
+  reaching the hub. On Main, also from 2026-12-30 02:19 to 02:24 UTC (401), while it was being set up.
 - **Dashdot (Main, SER), at each start:**
     - "Could not write the config file ... These changes are applied, but not saved" (twice): `docker/dash/config/dashdot.yaml` is
       mounted read-only on purpose, as Dashdot would otherwise fill the tracked file with its defaults and each host's drives. Any other

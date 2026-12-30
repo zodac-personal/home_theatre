@@ -299,7 +299,7 @@
           <mxGeometry height="10" width="10" x="110" as="geometry" />
         </mxCell>
         <mxCell id="Tl25KXTgNwVIgyIWhWGG-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;opacity=30;container=0;" value="" vertex="1">
-          <mxGeometry height="220" width="160" x="760" y="240" as="geometry" />
+          <mxGeometry height="250" width="160" x="760" y="240" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-31" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="640" y="760" as="geometry" />
@@ -550,19 +550,10 @@
         <mxCell id="YL5RblAow4cGirAIxByP-4" edge="1" parent="1" source="ByP5D_G1rsHgrG0Wdw6j-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0;entryDx=0;entryDy=0;" target="Tl25KXTgNwVIgyIWhWGG-5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="bDJwmYo4lkM-hA_jkZIx-1" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="40" width="120" x="480" y="680" as="geometry" />
-        </mxCell>
-        <mxCell id="bDJwmYo4lkM-hA_jkZIx-2" parent="bDJwmYo4lkM-hA_jkZIx-1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/MauriceNino/dashdot&quot;&gt;Dash.&lt;/a&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;i&gt;Server Monitor&lt;/i&gt;&lt;/span&gt;" vertex="1">
-          <mxGeometry height="40" width="120" as="geometry" />
-        </mxCell>
-        <mxCell id="bDJwmYo4lkM-hA_jkZIx-3" parent="bDJwmYo4lkM-hA_jkZIx-1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="10" width="10" x="110" as="geometry" />
-        </mxCell>
         <mxCell id="bDJwmYo4lkM-hA_jkZIx-5" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="780" y="320" as="geometry" />
         </mxCell>
-        <mxCell id="bDJwmYo4lkM-hA_jkZIx-6" parent="bDJwmYo4lkM-hA_jkZIx-5" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/MauriceNino/dashdot&quot;&gt;Dash.&lt;/a&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;i&gt;Server Monitor&lt;/i&gt;&lt;/span&gt;" vertex="1">
+        <mxCell id="beszel" parent="bDJwmYo4lkM-hA_jkZIx-5" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/henrygd/beszel&quot;&gt;Beszel (Hub)&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Server Monitor&lt;/sub&gt;&lt;/i&gt;" vertex="1">
           <mxGeometry height="40" width="120" as="geometry" />
         </mxCell>
         <mxCell id="bDJwmYo4lkM-hA_jkZIx-7" parent="bDJwmYo4lkM-hA_jkZIx-5" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
@@ -804,6 +795,29 @@
         <mxCell id="shelfmark-sso" parent="shelfmark-group" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#00ff00;strokeColor=#82b366;" value="" vertex="1">
           <mxGeometry height="10" width="10" x="70" as="geometry" />
         </mxCell>
+      <mxCell id="beszelAgent-ser" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;" value="&lt;a href=&quot;https://www.beszel.dev/guide/agent-installation&quot;&gt;Beszel Agent&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Host Metrics Agent&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+        <mxGeometry height="40" width="120" x="780" y="440" as="geometry" />
+      </mxCell>
+      <mxCell id="beszelAgent-main" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;" value="&lt;a href=&quot;https://www.beszel.dev/guide/agent-installation&quot;&gt;Beszel Agent&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Host Metrics Agent&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+        <mxGeometry height="40" width="120" x="480" y="680" as="geometry" />
+      </mxCell>
+      <mxCell id="beszelAgentEdge-ser" edge="1" parent="1" source="beszelAgent-ser" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" target="beszel">
+        <mxGeometry relative="1" as="geometry">
+          <Array as="points">
+            <mxPoint x="770" y="460" />
+            <mxPoint x="770" y="350" />
+          </Array>
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="beszelAgentEdge-main" edge="1" parent="1" source="beszelAgent-main" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="beszel">
+        <mxGeometry relative="1" as="geometry">
+          <Array as="points">
+            <mxPoint x="540" y="560" />
+            <mxPoint x="740" y="560" />
+            <mxPoint x="740" y="330" />
+          </Array>
+        </mxGeometry>
+      </mxCell>
     </root>
     </mxGraphModel>
   </diagram>

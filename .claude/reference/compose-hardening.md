@@ -201,7 +201,8 @@ section that isn't switched on, so a compromised consumer can read but not creat
   Its hidden environment values are Dozzle's own rule too (values only with `DOZZLE_ENABLE_SHELL` and the shell role,
   never enabled here).
 - **Exception: Beszel's agents use CetusGuard** (`hectorm/cetusguard`, owner, 2026-12-30; `compose/beszel.yml` and
-  `compose/beszel-agent.yml`). They only need the container list and stats, and linuxserver's proxy can't allow those without `inspect` (it declined finer filtering and
+  `compose/beszel-agent.yml`). They only need the container list and stats, and linuxserver's proxy can't allow those without
+  `inspect` (it declined finer filtering and
   [recommends CetusGuard](https://github.com/linuxserver/docker-socket-proxy/issues/12) for it). Each allowed request is a rule in
   `CETUSGUARD_RULES`. Its image has only the binary, so its healthcheck runs `/cetusguard -version`, which only shows that
   the process is alive. No tool is mounted or built into the image for a better one (owner, 2026-12-30). The other consumers
@@ -215,7 +216,7 @@ section that isn't switched on, so a compromised consumer can read but not creat
 | `traefik-kop` (Main)                                    | `CONTAINERS`                                                                               | `DOCKER_ADDR`                                |
 | `autokuma` (Main), `autokuma-ser` (SER)                 | `CONTAINERS`, `INFO`                                                                       | `DOCKER_HOST`                                |
 | `grafana-alloy` (SER)                                   | `CONTAINERS`, `NETWORKS`, `ALLOW_LOGS`                                                     | `host` in `config.alloy` (both components)   |
-| `beszel-agent-ser` (SER), `beszel-agent` (Main), CetusGuard | Rules: container list, container stats                                                     | `DOCKER_HOST`                                |
+| `beszel-agent-ser` (SER), `beszel-agent` (Main)         | CetusGuard rules: container list, container stats                                          | `DOCKER_HOST`                                |
 | `dozzle-agent-ser` (SER), `dozzle-agent` (Main, Oracle) | `CONTAINERS`, `INFO`, `NETWORKS`, `VOLUMES`, `ALLOW_LOGS`, `ALLOW_START`/`STOP`/`RESTARTS` | `DOCKER_HOST`                                |
 
 The Dozzle agents behind a proxy are **not supported by Dozzle** (its docs: an agent "CANNOT" sit behind a socket
@@ -236,7 +237,7 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 
 ## Read-only root filesystem
 
-`read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), Beszel (hub + agent), every socket proxy, Speedtest
+`read_only: true` is used on LLDAP, Traefik (SER), traefik-kop, Dozzle (hub + agents), Beszel (hub + agents), every socket proxy, Speedtest
 Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
 its backup and poster-cache volumes), Shelfmark, the whole Authelia stack, the whole LANCensus stack (`lancensus` writes no files
 at all), the whole Linkwarden stack (`linkwarden` only writes its data volume and `/tmp`), and every `*-db`/`*-cache` service (PostgreSQL and Valkey only write

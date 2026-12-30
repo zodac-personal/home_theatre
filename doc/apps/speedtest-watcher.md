@@ -9,7 +9,7 @@ Runs an Ookla speed test every hour, keeps the history and graphs, and sends an 
 | **Host**         | SER                                                                                               |
 | **Address**      | `speedtest.<domain>`                                                                              |
 | **Compose file** | [`compose/speedtest.yml`](../../compose/speedtest.yml)                                            |
-| **Sign-in**      | OIDC, 1FA (`speedtest_admins`)                                                                    |
+| **Sign-in**      | OIDC, 2FA (`speedtest_admins`)                                                                    |
 | **Data**         | `storage/speedtest-watcher/`                                                                      |
 | **Backup**       | [Full backup](../backups.md#full-backups); **Settings** > **Storage** (without the OIDC settings) |
 | **Upstream**     | [remotesojourner/speedtest-watcher](https://github.com/remotesojourner/speedtest-watcher)         |

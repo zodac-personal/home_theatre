@@ -431,7 +431,7 @@ identity_providers:
       speedtest:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:speedtest_admins" ]
       # 'lancensus_admins' matches first: admins can port-scan the LAN and send Wake-on-LAN, users only see the inventory

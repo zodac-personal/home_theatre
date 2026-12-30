@@ -113,12 +113,12 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 ### Second factor by app
 
 - **2FA for everyone**: Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr,
-  Synology DSM, Tracearr, Traefik dashboard (SER)
+  Speedtest Watcher, Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
 - **2FA for admins, 1FA for users**: AudioBookShelf, Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark,
   SonarQube, Tandoor
-- **1FA**: Linkwarden, Navidrome, Speedtest Watcher
+- **1FA**: Linkwarden, Navidrome
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
 ### Sign-in by app
@@ -148,7 +148,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | RomM                       | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |
 | Shelfmark                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off                                                                              |
 | SonarQube                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login works on the LAN port only; see [SonarQube](doc/apps/sonarqube.md)                  |
-| Speedtest Watcher          | SER        | OIDC                     | 1FA                   |                                                                                                 |
+| Speedtest Watcher          | SER        | OIDC                     | 2FA                   |                                                                                                 |
 | Synology DSM               | NAS        | Forward-auth, then OIDC  | 2FA                   | By IP address, DSM's own login; see [Synology DSM](doc/reverse-proxy.md#synology-dsm)           |
 | Tandoor                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |
 | Tracearr                   | Main       | OIDC                     | 2FA                   | Set to single sign-on only in its settings                                                      |

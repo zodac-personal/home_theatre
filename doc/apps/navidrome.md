@@ -22,7 +22,8 @@ Streams the music and podcast library, to a browser or to any Subsonic app.
 
 ## Phone apps
 
-- **Android:** [Symfonium](https://play.google.com/store/apps/details?id=app.symfonik.music.player), a third-party app. It's a Subsonic app, so it signs in [as above](#sign-in)
+- **Android:** [Symfonium](https://play.google.com/store/apps/details?id=app.symfonik.music.player), a third-party
+  app. It's a Subsonic app, so it signs in [as above](#sign-in)
 
 ## Data
 

@@ -156,6 +156,10 @@ services:
       FILE__SONARR__AUTH__OIDCCLIENTSECRET: "/run/secrets/sonarr_oidc_client_secret"
       SONARR__AUTH__OIDCUSERIDENTIFIER: "${SONARR_OIDC_USER_IDENTIFIER:?[sonarr] OIDC user identifier missing}"  # Single user only
       SONARR__AUTH__OIDCSCOPES: "openid profile email"
+      # Network config
+      # The only host names it answers to, which stops DNS rebinding (a web page reaching it through a browser on the LAN): its public
+      # name, its container name (other apps) and Main's LAN IP (Homarr, the backup's export). Loopback is always allowed
+      SONARR__SERVER__ALLOWEDHOSTS: "sonarr.${DOMAIN_NAME:?Domain name missing},sonarr,${MAIN_HOST_IP:?Main host IP missing}"
       # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
       SONARR__SERVER__TRUSTEDNETWORKS: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}/32"
     group_add:

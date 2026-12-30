@@ -49,7 +49,7 @@ services:
       AUTH_METHOD: "oidc"
       DISABLE_LOCAL_AUTH: "true"
       OIDC_ADMIN_GROUP: "shelfmark_admins"
-      OIDC_BUTTON_LABEL: "Authelia"
+      OIDC_BUTTON_LABEL: "Login with Authelia"
       OIDC_CLIENT_ID: "DsEOIdxBtwAmd3EDEMH1aaVmGj163HgL3r9PKqj9"  # Must match the 'Shelfmark OIDC' client in Authelia
       OIDC_DISCOVERY_URL: "https://auth.${DOMAIN_NAME}/.well-known/openid-configuration"
       SESSION_COOKIE_SECURE: "true"

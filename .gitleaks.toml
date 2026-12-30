@@ -1,0 +1,15 @@
+# Settings for the secret scan (.github/workflows/secret-scan.yml): Gitleaks' own rules, minus one false positive
+title = "home_theatre"
+
+[extend]
+useDefault = true
+
+# OIDC client IDs are written inline on purpose, as they aren't secret (.claude/reference/secrets-and-env.md). This only
+# allows a value whose own name ends in 'client ID': a secret on any other line is still reported.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "OIDC client IDs"
+regexTarget = "match"
+regexes = ['''(?i)client_?id["']?\s*[:=]\s*["']?[a-z0-9]+["']?''']

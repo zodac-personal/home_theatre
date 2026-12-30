@@ -3,8 +3,8 @@
 Load this when: editing `README.md` or `doc/`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
 scan failed.
 
-Five workflows in `.github/workflows/`. All are path-triggered (only run when relevant files change) on pushes to
-`master`; the CVE scan also runs daily, and the Cloudflare check weekly:
+Six workflows in `.github/workflows/`, on pushes to `master`. All but the secret scan are path-triggered (only run when
+relevant files change); the CVE scan also runs daily, and the Cloudflare check weekly:
 
 - **`doc.yml`** — triggers on changes to `README.md`, any Markdown file in `doc/`, `doc/.markdownlint.json`, or itself. Runs
   `markdownlint-cli2` against `README.md` and `doc/**/*.md` with `doc/.markdownlint.json`.
@@ -58,6 +58,13 @@ afterward — the line-length and heading-style rules in particular are easy to 
   can't include a file, so each host keeps its own copy; this catches them drifting apart, or Cloudflare changing its
   ranges. Fix a failure by copying Cloudflare's lists into both files, then recreate `traefik` on SER and Oracle. Run it
   locally from the repo root: `python3 .github/scripts/check_cloudflare_ips.py`.
+
+- **`secret-scan.yml`**: runs on every push, and by hand. Gitleaks (release binary, pinned by version and SHA-256 in the
+  workflow's `env:`) scans every commit after `SCAN_AFTER`, then the files as they are now. Older commits are left out, as they
+  hold replaced credentials from 2022 (accepted risk 35 in the security register). `.gitleaks.toml` allows OIDC client IDs, which
+  aren't secret. It runs after the push, so a real finding is already public: replace the secret first. For a false positive, add
+  a narrow allowlist to `.gitleaks.toml`. It doesn't look for the domain or IPs: only the guard in
+  [`no-personal-info.md`](no-personal-info.md) does.
 
 Every action is pinned by full commit SHA with its release tag as a comment (`uses: actions/checkout@<sha>  # v4.4.0`),
 as GitHub's security hardening guide recommends: a tag can be moved to other code, a commit can't. Keep that form when

@@ -435,6 +435,7 @@ services:
         max-file: "3"
     networks:
       - servarr
+    read_only: true  # Only writes are its log in /config and what it extracts in /data
     restart: unless-stopped
     secrets:
       - unpackerr_lidarr_api_key

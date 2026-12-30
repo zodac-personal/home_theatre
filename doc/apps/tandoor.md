@@ -26,10 +26,9 @@ a superuser, or nobody can open the admin console. To list every user, whether t
 run on Main:
 
 ```bash
-docker compose exec -T tandoor sh -c 'cd /opt/recipes && . venv/bin/activate && python manage.py shell' <<'EOF' | grep RESULT
-from django.contrib.auth.models import User
-for u in User.objects.all(): print("RESULT", u.username, "superuser:", u.is_superuser, "OIDC:", u.socialaccount_set.exists())
-EOF
+docker compose exec tandoor-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+  SELECT username, is_superuser, EXISTS (SELECT 1 FROM socialaccount_socialaccount s WHERE s.user_id = u.id) AS oidc
+  FROM auth_user u ORDER BY username"'
 ```
 
 If OIDC is down and you need to get in, comment out `SOCIALACCOUNT_ONLY`, recreate `tandoor`, and sign in with a password. Put it back afterwards.

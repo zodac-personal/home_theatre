@@ -66,9 +66,6 @@ A database's password is only worth moving if its app reads it from a file too, 
 - **Dispatcharr:** once a release stops its page from refreshing its token forever, remove the `dispatcharr-api` router from
   `compose/emby.yml`, and `middleware_script-request.yml` if nothing else uses it. Still in 0.35.1, and not reported
   upstream (owner, 2026-12-28), so check `logout()` in its `frontend/src/store/auth.jsx` on each upgrade.
-- **Ottrbox:** look for an alternative, as it seems unmaintained (the last commit was in January 2026) and has a known-exploited CVE with no
-  fix (below). It needs share links that work without an account, with optional passwords and expiry dates, and OIDC sign-in. Once it's
-  replaced, remove `middleware_strip-content-encoding.yml` too, if nothing else uses it.
 - **Bazarr's Whisper subtitles:** replace the old ones that only Whisper can make, once a release of
   [whisper-asr-webservice](https://github.com/ahmetoner/whisper-asr-webservice/releases) has `ASR_NO_REPEAT_NGRAM_SIZE`
   ([PR #402](https://github.com/ahmetoner/whisper-asr-webservice/pull/402), raised 2026-12-30). Without it, Whisper sometimes repeats one line
@@ -101,7 +98,7 @@ A database's password is only worth moving if its app reads it from a file too, 
   to `map.` and `homebox.` to `inventory.`, for example. The current URLs stay the main ones. Copy the redirect that Dozzle has from
   `logs.` to `log.` (`compose/dozzle.yml`), and check that each new name has a DNS record in Cloudflare. The rest are:
     - `audiobookshelf.` to `book.`, `authelia.` to `auth.`, `dozzle.` to `log.`, `filebrowser.` to `file.`, `grafana.` to `access.`,
-      `linkwarden.` to `bookmark.`, `navidrome.` to `music.`, `ottrbox.` to `ftp.`, `romm.` to `game.` and `tandoor.` to `recipe.`
+      `linkwarden.` to `bookmark.`, `navidrome.` to `music.`, `romm.` to `game.` and `tandoor.` to `recipe.`
     - `homarr.` to the root domain
     - `uptime-kuma.` to `monitor.`, in Oracle's file-based routes (`service_uptime-kuma.yml`) instead of labels
 - **NAS in Beszel:** show the NAS's status too. It doesn't need Docker: Beszel's docs have a
@@ -123,15 +120,6 @@ disk, so `chmod` has no effect on single files. Options:
 
 Decide first which folders are private or shared, how big they are, and which people and apps need them. Check too that no app is given a
 folder with confidential files in it, `DATA_DIRECTORY` above all, as several apps mount all of it.
-
-## Known-exploited CVEs with no fix
-
-The daily image scan found these on 2026-12-28. An attacker could reach them, and the latest release of each app still has them. They are
-suppressed in [`.github/cve-ignore.yml`](../.github/cve-ignore.yml), so the scan stays quiet about them until the image is bumped:
-
-- **Ottrbox:** CVE-2026-111497, a memory bug in brotli decompression. Its Node.js decompresses request bodies before anyone signs in, so
-  anyone who can open the site could reach it. Traefik now removes the `Content-Encoding` request header
-  (`middleware_strip-content-encoding.yml`), which stops it except on LAN port `4020`. See Ottrbox under "Apps".
 
 ## Maintenance
 

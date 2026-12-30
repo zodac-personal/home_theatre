@@ -5,7 +5,7 @@ has accepted. It started as the to-do list of two reviews: one of the Traefik an
 (2026-09-17, against commit `cacb514`), and one of the whole repo (2026-12-19, against commit `1239e5a`, items 15-28). A second
 review of the whole repo (2026-12-29, against commit `63b789a`) added items 31-34. Items touched since carry their own dates, and line references may have drifted.
 
-- **A new finding** goes under [Open findings](#open-findings), with the next free number (35).
+- **A new finding** goes under [Open findings](#open-findings), with the next free number (36).
 - **A finding that is fixed** is removed: git history keeps the record. A lesson worth keeping belongs in the relevant
   `.claude/reference/` doc or a comment beside the config.
 - **A risk the owner accepts** moves to [Accepted risks](#accepted-risks), with its reasons and what would reopen it, so a later
@@ -123,7 +123,8 @@ Decided by the owner; revisit only if the stated condition changes.
 - **19. Emby can write to the whole media library (2026-12-19; accepted 2026-12-24).** `compose/emby.yml` mounts every
   media directory read-write, and Emby is public with only its own login (no Authelia), so a compromise could wipe or
   encrypt every library. Read-only mounts aren't an option: Emby saves its metadata (NFO files, artwork) alongside the
-  media, and the owner uses it to delete media. Revisit if Emby stops saving metadata into media folders and deletion
+  media, and the owner uses it to delete media. Snapshot Replication is on on the NAS (owner,
+  2026-12-31), as a way back from a wipe. Revisit if Emby stops saving metadata into media folders and deletion
   moves elsewhere.
 - **21. Uptime Kuma's 2FA isn't checked (2026-12-19; accepted 2026-12-24).** `monitor.<domain>` on Oracle is public with
   only Uptime Kuma's own login, by design (no dependency on SER), and it holds the notification credentials and AutoKuma's
@@ -159,3 +160,7 @@ Decided by the owner; revisit only if the stated condition changes.
   where uploading one can stop it sending any certificate, which deleting the upload doesn't undo. Revisit if that issue is fixed, if
   the logs show requests that skipped the whitelist, if an app comes to rely on Cloudflare's rules as its only protection, or when the
   shared CA expires (2029-11-01; `doc/reverse-proxy.md`).
+- **35. The git history holds app data from 2022 (2026-12-31).** Files from `storage/` were committed then and removed later, with
+  passwords, API keys and tokens in them. The owner has replaced all of those credentials since. The history isn't rewritten: that needs a
+  force-push and a fresh clone on every host, and can't take back what was already copied. The secret scan in CI
+  (`.github/workflows/secret-scan.yml`) starts after these commits. Revisit if a credential from then turns out to be in use still.

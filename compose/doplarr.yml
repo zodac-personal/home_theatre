@@ -31,6 +31,7 @@ services:
         max-file: "3"
     networks:
       - servarr
+    read_only: true  # Writes nothing: its config is mounted
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

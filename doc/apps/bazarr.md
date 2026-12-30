@@ -10,10 +10,42 @@ recognition service in the same compose file, generates subtitles when none can 
 | **Host**         | Main                                                                                                                                           |
 | **Address**      | `bazarr.<domain>`, LAN port `4009`                                                                                                             |
 | **Compose file** | [`compose/bazarr.yml`](../../compose/bazarr.yml)                                                                                               |
-| **Sign-in**      | Forward-auth, 2FA (`servarr_admins`); `/api` needs only the API key                                                                            |
+| **Sign-in**      | Forward-auth and OIDC, 2FA (`servarr_admins`); `/api` needs only the API key                                                                   |
 | **Data**         | `storage/bazarr/`, `storage/whisper/`; media on the NAS                                                                                        |
 | **Backup**       | [Full backup](../backups.md#full-backups), with an [export](../backups.md#arr-exports); **System** > **Backup** > **Backup Now** (also weekly) |
 | **Upstream**     | [morpheus65535/bazarr](https://github.com/morpheus65535/bazarr), [whisper-asr-webservice](https://github.com/ahmetoner/whisper-asr-webservice) |
+
+## Sign-in
+
+Bazarr has an OIDC login of its own, behind Authelia's forward-auth. Its settings are in Bazarr itself, under **Settings** > **General** >
+**Security**, not in the compose file:
+
+| Setting            | Value                                                                                  |
+|--------------------|----------------------------------------------------------------------------------------|
+| Authentication     | OIDC                                                                                   |
+| Issuer URL         | `https://auth.<domain>`                                                                |
+| Client ID          | The `client_id` of `Bazarr OIDC` in `docker/authelia/config/configuration.yml`         |
+| Client secret file | `/run/secrets/bazarr_oidc_client_secret`                                               |
+| Redirect URI       | `https://bazarr.<domain>/auth/oidc/callback`                                           |
+| Allowed subjects   | The `sub` of each user to let in. Everyone else is refused, even in `servarr_admins`   |
+| Trusted Networks   | SER's LAN IP with `/32`, so that Bazarr believes only Traefik about who the visitor is |
+
+To see each user's `sub` (the identifier with the service `openid`), on SER:
+
+```bash
+docker compose -f docker-compose-ser.yml exec authelia sh -c \
+  'authelia storage user identifiers export --config /config/configuration.yml --file /tmp/ids.yml && cat /tmp/ids.yml; rm -f /tmp/ids.yml'
+```
+
+**If OIDC doesn't work,** go back to the password login, whose username and password were set before OIDC was turned on. On Main:
+
+```bash
+docker compose stop bazarr
+sudo sed -i '/^auth:/,/^[a-z]/s/^  type: oidc$/  type: form/' storage/bazarr/config/config/config.yaml
+docker compose up -d bazarr --wait
+```
+
+An invalid `type` there turns the login off altogether, and the page then gives the API key to anyone who opens it.
 
 ## Behaviour to know about
 
@@ -28,7 +60,7 @@ recognition service in the same compose file, generates subtitles when none can 
   compose file makes that rarer: lower it if quiet speech gets no subtitles. Bazarr doesn't correct the timing of an episode's
   subtitles from Whisper, as their score (61%) is just over its limit for syncing (60%).
 - Whisper unloads its model after 5 minutes without a request, to free memory. The next request takes a few seconds longer.
-- Bazarr has no login of its own turned on: Authelia is the only one. Its public API is protected by the API key alone.
+- Bazarr's public API is protected by the API key alone.
 - Bazarr only answers to the host names in **Settings** > **Application** > **General** > **Allowed hosts**, which protects it from DNS
   rebinding (a malicious web page reaching it through a browser on the LAN). It needs three, without `https://` or a port:
   `bazarr.<domain>`, `127.0.0.1` (the healthcheck) and Main's LAN IP (the backup's export). If something new can't connect, look in the

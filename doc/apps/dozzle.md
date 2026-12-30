@@ -7,7 +7,7 @@ Shows the logs of every container on all three hosts, and can start, stop and re
 | Item             | Details                                                                                                                                                                                    |
 |------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Host**         | SER, with an agent on every host                                                                                                                                                           |
-| **Address**      | `log.<domain>` (`logs.<domain>` redirects), LAN port `5005`                                                                                                                                |
+| **Address**      | `log.<domain>` (`logs.<domain>` redirects)                                                                                                                                                 |
 | **Compose file** | [`compose/dozzle.yml`](../../compose/dozzle.yml), [`compose/dozzle-agent.yml`](../../compose/dozzle-agent.yml), [`compose/dozzle-agent-oracle.yml`](../../compose/dozzle-agent-oracle.yml) |
 | **Sign-in**      | OIDC, 2FA (`dozzle_admins`)                                                                                                                                                                |
 | **Data**         | `storage/dozzle/`                                                                                                                                                                          |

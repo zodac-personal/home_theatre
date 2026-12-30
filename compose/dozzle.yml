@@ -92,8 +92,6 @@ services:
     networks:
       - dozzle
       - dozzle-agent-ser
-    ports:
-      - "${REVERSE_PROXY_HOST_IP}:5005:8080"
     read_only: true
     restart: unless-stopped
     secrets:

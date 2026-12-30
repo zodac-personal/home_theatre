@@ -370,9 +370,11 @@ identity_providers:
       tandoor:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:tandoor_admins" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:tandoor_users" ]
       diurnal:
         default_policy: 'deny'

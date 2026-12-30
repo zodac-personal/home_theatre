@@ -9,7 +9,7 @@ Recipe manager, meal planner and shopping list.
 | **Host**         | Main                                                                    |
 | **Address**      | `recipe.<domain>` (`tandoor.<domain>` redirects), LAN port `4014`       |
 | **Compose file** | [`compose/tandoor.yml`](../../compose/tandoor.yml)                      |
-| **Sign-in**      | OIDC, 1FA (`tandoor_admins`, `tandoor_users`)                           |
+| **Sign-in**      | OIDC (`tandoor_admins` 2FA, `tandoor_users` 1FA)                        |
 | **Data**         | `storage/tandoor/`, `storage/tandoor-db/`                               |
 | **Backup**       | [Full backup](../backups.md#full-backups); **Export** > **All recipes** |
 | **Upstream**     | [TandoorRecipes/recipes](https://github.com/TandoorRecipes/recipes)     |
@@ -30,6 +30,9 @@ docker compose exec tandoor-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
   SELECT username, is_superuser, EXISTS (SELECT 1 FROM socialaccount_socialaccount s WHERE s.user_id = u.id) AS oidc
   FROM auth_user u ORDER BY username"'
 ```
+
+Put every superuser in the LLDAP group `tandoor_admins` too, which needs a second factor to sign in. Tandoor doesn't read the groups, so a
+superuser who is only in `tandoor_users` can sign in with just a password.
 
 If OIDC is down and you need to get in, comment out `SOCIALACCOUNT_ONLY`, recreate `tandoor`, and sign in with a password. Put it back afterwards.
 

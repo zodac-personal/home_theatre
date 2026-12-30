@@ -7,7 +7,7 @@ services:
 
   # Subtitle downloader
   bazarr:
-    image: linuxserver/bazarr:1.6.3-development  # https://hub.docker.com/r/linuxserver/bazarr/tags?name=-development
+    image: linuxserver/bazarr:development-v1.6.4-beta.14-ls54  # https://hub.docker.com/r/linuxserver/bazarr/tags?name=development-v | https://github.com/morpheus65535/bazarr/releases
     container_name: bazarr
     hostname: bazarr
     cap_drop:

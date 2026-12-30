@@ -91,6 +91,7 @@ services:
       # Monitor config
       kuma.tandoor.http.name: "Tandoor (Recipes)"
       kuma.tandoor.http.url: "https://recipe.${DOMAIN_NAME}/api/server-settings/current/"
+      kuma.tandoor.http.interval: "60"  # AutoKuma's default is 300
     logging:
       driver: json-file
       options:

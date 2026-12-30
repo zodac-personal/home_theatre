@@ -19,6 +19,9 @@ Creates and updates [Uptime Kuma](uptime-kuma.md)'s monitors from the `kuma.*` l
 
 - It syncs once an hour. A new or changed label doesn't reach Uptime Kuma while it's stopped.
 - It never deletes a monitor (`AUTOKUMA__ON_DELETE` is `keep`), so remove a retired service's monitor in Uptime Kuma by hand.
+- Each app is checked every 5 minutes, as most log every check. Emby, Navidrome, AudioBookShelf, Tandoor, Authelia and Traefik are checked
+  every minute, through their own `kuma.<app>.http.interval` label. After a failed check, it retries 5 times, a minute apart, before
+  it alerts. Emby retries 3 times, and Apprise 30.
 - Monitors don't follow redirects, as Traefik redirects to the status page when a service is down. A monitored URL must
   return a 200 directly.
 - Main's monitors notify through [Apprise](apprise.md). SER's go straight to Discord, as they report that Apprise, SER or the home

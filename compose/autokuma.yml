@@ -38,10 +38,11 @@ services:
       # Monitor config
       # No redirects are followed, as Traefik redirects to the status page when a service is down: 302 if it has no route (container
       # is stopped), 307 if the route exists but the app or host isn't responding. Monitor URLs must return a 200 directly
+      # Checked every 5 minutes, as most apps log each check. The apps that matter most set their own http.interval label, of 60
       AUTOKUMA__DEFAULT_SETTINGS: |-
         http.accepted_statuscodes:  [ "200" ]
         http.expiry_notification: true
-        http.interval: 60
+        http.interval: 300
         http.max_redirects: 0
         http.max_retries: 5
         http.retry_interval: 60

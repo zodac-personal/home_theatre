@@ -60,6 +60,7 @@ services:
       # Monitor config
       kuma.emby.http.name: "Emby (Media Server)"
       kuma.emby.http.url: "https://emby.${DOMAIN_NAME}/emby/system/info/public?format=json"
+      kuma.emby.http.interval: "60"  # AutoKuma's default is 300
       kuma.emby.http.max_retries: "3"
       kuma.emby.http.notification_name_list: '["emby_status"]'
       kuma.emby.http.tag_names: '[{"name": "alertable"}]'

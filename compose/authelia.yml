@@ -119,6 +119,7 @@ services:
       # Monitor config
       kuma.authelia.http.name: "Authelia (Identity Platform)"
       kuma.authelia.http.url: "https://auth.${DOMAIN_NAME}/api/health"
+      kuma.authelia.http.interval: "60"  # AutoKuma's default is 300
     logging:
       driver: json-file
       options:

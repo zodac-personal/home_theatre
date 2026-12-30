@@ -464,7 +464,7 @@ services:
     networks:
       - emby
     ports:
-      - "${MAIN_HOST_IP}:4019:8000"
+      - "127.0.0.1:4019:8000"  # Main itself only, as Tunarr has no login. Dispatcharr uses http://tunarr:8000
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

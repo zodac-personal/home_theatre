@@ -7,9 +7,9 @@ Makes TV channels out of the series on the NAS. They reach [Emby](emby.md) throu
 | Item             | Details                                                           |
 |------------------|-------------------------------------------------------------------|
 | **Host**         | Main                                                              |
-| **Address**      | LAN port `4019` only                                              |
+| **Address**      | `http://localhost:4019`, on Main only                             |
 | **Compose file** | [`compose/emby.yml`](../../compose/emby.yml)                      |
-| **Sign-in**      | None: it isn't public                                             |
+| **Sign-in**      | None, so it isn't open to the LAN                                 |
 | **Data**         | `storage/tunarr/`; series on the NAS                              |
 | **Backup**       | [Full backup](../backups.md#full-backups)                         |
 | **Upstream**     | [chrisbenincasa/tunarr](https://github.com/chrisbenincasa/tunarr) |

@@ -41,7 +41,7 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | <img src="logos/navidrome.png" alt="Navidrome logo" width="24">           | [Navidrome](doc/apps/navidrome.md)           | Music and podcasts                | Main | `music.<domain>`       |
 | <img src="logos/romm.png" alt="RomM logo" width="24">                     | [RomM](doc/apps/romm.md)                     | Games, played in the browser      | Main | `game.<domain>`        |
 | <img src="logos/tracearr.png" alt="Tracearr logo" width="24">             | [Tracearr](doc/apps/tracearr.md)             | Emby statistics                   | Main | `tracearr.<domain>`    |
-| <img src="logos/tunarr.png" alt="Tunarr logo" width="24">                 | [Tunarr](doc/apps/tunarr.md)                 | Home-made TV channels, for Emby   | Main | LAN only               |
+| <img src="logos/tunarr.png" alt="Tunarr logo" width="24">                 | [Tunarr](doc/apps/tunarr.md)                 | Home-made TV channels, for Emby   | Main | Main itself only       |
 
 ### Downloads
 

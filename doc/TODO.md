@@ -27,12 +27,10 @@ for an emergency copy, where cost matters more than speed. Check the prices agai
 ### Avatars from LLDAP
 
 Avatars set in LLDAP don't reach OIDC apps. Authelia's `picture` claim must be an image URL, but LLDAP (v0.6.4)
-stores the avatar as JPEG bytes in `jpegPhoto` and serves it at no URL (requested upstream in
-[lldap#1557](https://github.com/lldap/lldap/issues/1557)). Chosen fix (2026-12-26): a small service that reads `jpegPhoto`
-over LDAP and serves each user's avatar at a URL. Authelia then needs that URL as a user attribute: check whether 4.39's
-derived attributes (built from the username) can feed the standard `picture` claim, or else store it in a custom LLDAP
-attribute mapped with `attributes.picture`. Then add `picture` to the clients' claims policies. It's bespoke, so drop it
-once lldap#1557 ships; the avatars would be readable without a login. Linkwarden ignores `picture` (raised upstream in
+stores the avatar as JPEG bytes in `jpegPhoto` and serves it at no URL. Waiting for LLDAP to add one (owner, 2026-12-30), requested
+upstream in [lldap#1557](https://github.com/lldap/lldap/issues/1557), rather than building a service of our own for it. Check for it on every
+LLDAP upgrade. When it ships, give Authelia the URL as a user attribute (`attributes.picture`, or a derived attribute if it can be built from
+the username), and add `picture` to the clients' claims policies. Linkwarden ignores `picture` (raised upstream in
 [linkwarden#1972](https://github.com/linkwarden/linkwarden/issues/1972)), so its users still upload a photo there.
 
 ### Tracearr roles from groups

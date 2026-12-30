@@ -61,6 +61,7 @@ services:
       - audiobookshelf
     ports:
       - "${MAIN_HOST_IP}:4005:80"
+    read_only: true  # Only writes are /config and /metadata (volumes) and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

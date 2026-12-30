@@ -38,6 +38,7 @@ services:
       interval: 30s
       retries: 3
       start_period: 30s
+      start_interval: 20s  # Delays the first check (default 5s): Apprise takes about 15s to start, and nginx logs an error for each check before then
       test: [ "CMD", "curl", "--silent", "--fail", "http://127.0.0.1:8000/status" ] # wget not installed
       timeout: 5s
     labels:

@@ -125,7 +125,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 |----------------------------|------------|--------------------------|-----------------------|-------------------------------------------------------------------------------------------------|
 | Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/<key>` is open, for the apps that send notifications                              |
 | AudioBookShelf             | Main       | OIDC                     | 1FA                   |                                                                                                 |
-| Bazarr                     | Main       | Forward-auth             | 2FA                   | `/api` is open: only Bazarr's API key protects it                                               |
+| Bazarr                     | Main       | OIDC                     | 2FA                   | Only users listed in Bazarr; the API needs only its API key                                     |
 | Beszel                     | SER        | Forward-auth and OIDC    | 2FA                   | `/api/health` and the agents' path are open; see [Beszel](doc/apps/beszel.md)                   |
 | Dispatcharr                | Main       | Forward-auth, basic auth | 2FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](doc/apps/dispatcharr.md)                   |
 | Diurnal                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |

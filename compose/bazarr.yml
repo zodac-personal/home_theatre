@@ -48,8 +48,16 @@ services:
       traefik.http.routers.bazarr.rule: "Host(`bazarr.${DOMAIN_NAME}`)"
       traefik.http.routers.bazarr.entrypoints: "websecure"
       traefik.http.routers.bazarr.tls: "true"
-      traefik.http.routers.bazarr.middlewares: "authelia-forward-auth@file"
+      traefik.http.routers.bazarr.middlewares: "no-forward-auth@file"  # Own login: OIDC via Authelia
       traefik.http.services.bazarr.loadbalancer.server.port: "4009"
+      # Closes the public route (503) while Bazarr's login is off. Bazarr turns it off by itself if its 'auth.type' is invalid, and its
+      # page then gives the API key to anyone. This path answers 401 with the login on, and 404 with it off (checked in
+      # v1.6.4-beta.14). Traefik calls it by Main's LAN IP, which must stay in Bazarr's Allowed hosts. The container's own healthcheck
+      # can't do this, as traefik-kop publishes unhealthy containers too
+      traefik.http.services.bazarr.loadbalancer.healthcheck.path: "/system/backup/download/login-check"
+      traefik.http.services.bazarr.loadbalancer.healthcheck.status: "401"
+      traefik.http.services.bazarr.loadbalancer.healthcheck.interval: "10s"
+      traefik.http.services.bazarr.loadbalancer.healthcheck.timeout: "5s"
       # Monitor config
       kuma.bazarr.http.name: "Bazarr (Subtitle Manager)"
       kuma.bazarr.http.url: "https://bazarr.${DOMAIN_NAME}/api/system/ping"

@@ -73,8 +73,8 @@ Remove an entry once it no longer applies.
 
 - **Uptime Kuma** on Oracle requests every service on SER about once a minute, from Oracle's IP (shown as `ORACLE_HOST_IP`
   when `env/base.env` has it).
-- **Beszel's agent on Main** opens `/api/beszel/agent-connect` on `dash.<domain>` from the home IP, and keeps the connection open. It's one
-  of two paths there without a login (`doc/apps/beszel.md`). Its token is in a header, so it isn't logged. Requests from anywhere else are
+- **Beszel's agents on Main and the NAS** open `/api/beszel/agent-connect` on `dash.<domain>` from the home IP, and keep the connection
+  open. It's one of two paths there without a login (`doc/apps/beszel.md`). Their tokens are in a header, so they aren't logged. Requests from anywhere else are
   strangers: the hub answers 400 or 401 without a valid token, and a 101 to one would be news.
 - **Homarr's board, opened by strangers** who then follow its links to the apps' login pages: it's public on purpose (accepted
   risk 29).

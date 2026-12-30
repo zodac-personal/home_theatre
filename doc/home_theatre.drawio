@@ -153,7 +153,7 @@
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-6" edge="1" parent="1" source="ROIVXRoGKlTalxw2WbaJ-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="0rjydeuM3OXjqDoLz8A_-4">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="ROIVXRoGKlTalxw2WbaJ-13" edge="1" parent="1" source="nFLrENYFJLQG_o7xyKyQ-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="oyaQrTRKLkGkAWCvTF3D-21">
+        <mxCell id="ROIVXRoGKlTalxw2WbaJ-13" edge="1" parent="1" source="nFLrENYFJLQG_o7xyKyQ-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.36;entryY=0;entryDx=0;entryDy=0;" target="oyaQrTRKLkGkAWCvTF3D-21">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="260" y="900" />
@@ -383,7 +383,7 @@
           <mxGeometry height="26.79" width="111" x="760" y="240" as="geometry" />
         </mxCell>
         <mxCell id="oyaQrTRKLkGkAWCvTF3D-21" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;opacity=30;container=0;" value="" vertex="1">
-          <mxGeometry height="160" width="360" x="80" y="1281" as="geometry" />
+          <mxGeometry height="160" width="500" x="80" y="1281" as="geometry" />
         </mxCell>
         <mxCell id="oyaQrTRKLkGkAWCvTF3D-38" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=5;container=0;" value="Synology NAS" vertex="1">
           <mxGeometry height="22.5" width="120" x="80" y="1280" as="geometry" />
@@ -423,7 +423,7 @@
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;" value="&lt;a href=&quot;https://github.com/BigBoot/AutoKuma/&quot;&gt;AutoKuma&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Monitor Generator&lt;/sub&gt;&lt;/i&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="560" y="480" as="geometry" />
         </mxCell>
-        <mxCell id="n2uqNcOl2qhzvm0Dekme-20" edge="1" parent="1" source="oyaQrTRKLkGkAWCvTF3D-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.043;entryY=0.998;entryDx=0;entryDy=0;entryPerimeter=0;" target="nFLrENYFJLQG_o7xyKyQ-1">
+        <mxCell id="n2uqNcOl2qhzvm0Dekme-20" edge="1" parent="1" source="oyaQrTRKLkGkAWCvTF3D-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.18;exitY=0;exitDx=0;exitDy=0;entryX=0.043;entryY=0.998;entryDx=0;entryDy=0;entryPerimeter=0;" target="nFLrENYFJLQG_o7xyKyQ-1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;" value="&lt;a href=&quot;https://github.com/BigBoot/AutoKuma/&quot;&gt;AutoKuma&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Monitor Generator&lt;/sub&gt;&lt;/i&gt;" vertex="1">
@@ -687,7 +687,7 @@
         <mxCell id="YQBcX_Swvy8vor0Dy6dl-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;a href=&quot;https://github.com/Kozea/Radicale&quot;&gt;Radicale&lt;/a&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;i&gt;CalDAV/CardDAV Server&lt;/i&gt;&lt;/span&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="1120" y="680" as="geometry" />
         </mxCell>
-        <mxCell id="Djf9BEhXH1LE4xuSKx_J-5" edge="1" parent="1" source="oyaQrTRKLkGkAWCvTF3D-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.604;entryY=0.005;entryDx=0;entryDy=0;entryPerimeter=0;" target="oyaQrTRKLkGkAWCvTF3D-21">
+        <mxCell id="Djf9BEhXH1LE4xuSKx_J-5" edge="1" parent="1" source="oyaQrTRKLkGkAWCvTF3D-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.435;entryY=0.005;entryDx=0;entryDy=0;entryPerimeter=0;" target="oyaQrTRKLkGkAWCvTF3D-21">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="297" y="1181" />
@@ -850,6 +850,18 @@
             </Array>
           </mxGeometry>
         </mxCell>
+      <mxCell id="beszelAgent-nas" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;" value="&lt;a href=&quot;https://www.beszel.dev/guide/third-party-integrations/synology-package&quot;&gt;Beszel Agent&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Host Metrics Agent&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+        <mxGeometry height="40" width="120" x="420" y="1340" as="geometry" />
+      </mxCell>
+      <mxCell id="beszelAgentEdge-nas" edge="1" parent="1" source="beszelAgent-nas" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="beszel">
+        <mxGeometry relative="1" as="geometry">
+          <Array as="points">
+            <mxPoint x="480" y="1270" />
+            <mxPoint x="1340" y="1270" />
+            <mxPoint x="1340" y="340" />
+          </Array>
+        </mxGeometry>
+      </mxCell>
     </root>
     </mxGraphModel>
   </diagram>

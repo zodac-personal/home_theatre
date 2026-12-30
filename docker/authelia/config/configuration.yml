@@ -138,7 +138,7 @@ access_control:
     - domain: 'dash.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/api/health$'
-        - '^/api/beszel/agent-connect$'  # Main's agent. The hub refuses it without a host's token
+        - '^/api/beszel/agent-connect$'  # Main's and the NAS's agents. The hub refuses them without a host's token
       policy: 'bypass'
       methods:
         - 'GET'

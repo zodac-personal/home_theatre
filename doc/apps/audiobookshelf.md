@@ -4,15 +4,15 @@
 
 Library, reader and player for ebooks and audiobooks.
 
-| Item             | Details                                                               |
-|------------------|-----------------------------------------------------------------------|
-| **Host**         | Main                                                                  |
-| **Address**      | `book.<domain>` (`books.<domain>` redirects), LAN port `4005`         |
-| **Compose file** | [`compose/audiobookshelf.yml`](../../compose/audiobookshelf.yml)      |
-| **Sign-in**      | OIDC, 1FA (`admin` and `user`)                                        |
-| **Data**         | `storage/audiobookshelf/`; books on the NAS                           |
-| **Backup**       | [Full backup](../backups.md#full-backups); **Settings** > **Backups** |
-| **Upstream**     | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf)   |
+| Item             | Details                                                                                    |
+|------------------|--------------------------------------------------------------------------------------------|
+| **Host**         | Main                                                                                       |
+| **Address**      | `book.<domain>` (`books.<domain>` and `audiobookshelf.<domain>` redirect), LAN port `4005` |
+| **Compose file** | [`compose/audiobookshelf.yml`](../../compose/audiobookshelf.yml)                           |
+| **Sign-in**      | OIDC, 1FA (`admin` and `user`)                                                             |
+| **Data**         | `storage/audiobookshelf/`; books on the NAS                                                |
+| **Backup**       | [Full backup](../backups.md#full-backups); **Settings** > **Backups**                      |
+| **Upstream**     | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf)                        |
 
 ## Setup
 

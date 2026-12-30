@@ -7,7 +7,7 @@ The traffic dashboard: who visits which app, from where, and Authelia's failed l
 | Item             | Details                                                                                                                                                                                  |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Host**         | SER                                                                                                                                                                                      |
-| **Address**      | `access.<domain>`                                                                                                                                                                        |
+| **Address**      | `access.<domain>` (`grafana.<domain>` redirects)                                                                                                                                         |
 | **Compose file** | [`compose/grafana.yml`](../../compose/grafana.yml)                                                                                                                                       |
 | **Sign-in**      | OIDC, 2FA (`grafana_admins` as Admin, `grafana_users` as Viewer)                                                                                                                         |
 | **Data**         | `storage/grafana/`, `storage/grafana-loki/`, `storage/grafana-alloy/`, `storage/grafana-geoip/`                                                                                          |

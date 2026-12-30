@@ -110,6 +110,14 @@ services:
       traefik.http.routers.grafana.tls: "true"
       traefik.http.routers.grafana.middlewares: "no-forward-auth@file"  # Own login: OIDC via Authelia
       traefik.http.services.grafana.loadbalancer.server.port: "3000"
+      # Redirect from 'grafana' subdomain to 'access' subdomain
+      traefik.http.routers.grafana-redirect.rule: "Host(`grafana.${DOMAIN_NAME}`)"
+      traefik.http.routers.grafana-redirect.entryPoints: "websecure"
+      traefik.http.routers.grafana-redirect.tls: "true"
+      traefik.http.routers.grafana-redirect.middlewares: "grafana-redirect-regex"
+      traefik.http.middlewares.grafana-redirect-regex.redirectregex.regex: "^https://grafana\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.grafana-redirect-regex.redirectregex.replacement: "https://access.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.grafana-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.grafana.http.name: "Grafana (Traffic Dashboard)"
       kuma.grafana.http.url: "https://access.${DOMAIN_NAME}/api/health"

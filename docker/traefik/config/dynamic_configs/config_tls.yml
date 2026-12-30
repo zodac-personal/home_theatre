@@ -23,11 +23,13 @@
 # !! fails, and EVERY site behind this proxy goes down at once. To roll back, comment out the
 # !! clientAuth block and restart Traefik - nothing else depends on it.
 #
-# LIMITATION. Zone-level Authenticated Origin Pulls uses one certificate shared by all Cloudflare
-# customers, so this proves "arrived via Cloudflare", not "arrived via our zone". It stops internet-wide
-# scanners and direct-to-IP probing; it does not stop someone with their own Cloudflare account pointing
-# their zone at this origin. Per-hostname AOP with a custom uploaded certificate closes that, at the cost
-# of managing the certificate and its expiry.
+# LIMITATION. This is global Authenticated Origin Pulls, whose certificate is shared by all Cloudflare customers, so
+# it proves "arrived via Cloudflare", not "arrived via our zone". It stops internet-wide scanners and direct-to-IP
+# probing, but not another Cloudflare account that manages to send our hostnames to this origin. An uploaded
+# certificate of our own, for the whole zone or per hostname, would close that: declined for now, see accepted
+# risk 33 in .claude/security-register.md.
+#
+# The shared CA expires on 2029-11-01: see "Authenticated Origin Pulls" in doc/reverse-proxy.md.
 tls:
   options:
     default:

@@ -23,16 +23,7 @@ that baseline.
 
 ## Open findings
 
-Most serious first. Item 33 is new (2026-12-29) and waits for the owner's decision.
-
-### 33. Authenticated Origin Pulls accepts any Cloudflare customer
-
-`config_tls.yml` trusts Cloudflare's shared certificate, which proves that a request came through Cloudflare, not through this domain's
-own settings (WAF rules, bot protection). Someone with a Cloudflare account who knows the origin's IP may be able to skip those. Authelia
-and the apps' logins still apply, so this is low. Cloudflare's docs list Authenticated Origin Pulls on every plan, and recommend an
-uploaded certificate of your own, for the whole zone, to be sure that requests come from your account. The comment in `config_tls.yml`
-is wrong here: it describes the shared certificate as the zone-level option, and says that only a certificate per hostname fixes it.
-The cost is a certificate to renew: if it expires, every site goes down.
+Most serious first.
 
 ### 9. Bazarr's public API with only the API key in the way
 
@@ -162,3 +153,15 @@ Decided by the owner; revisit only if the stated condition changes.
   read from `/sys/fs/cgroup`: Node.js saw 16 CPUs instead of 1), a tmpfs over each hardware directory (about eight mounts per container,
   and `/sys/devices` still shows the same devices), and gVisor (slower, and not every app works on it). `dispatcharr` hides its PCI list,
   but only to stop a warning about the GPU. Revisit if Docker gains a setting for it, or a container that runs untrusted code is added.
+- **33. Authenticated Origin Pulls accepts any Cloudflare customer (2026-12-29; accepted 2026-12-30).** `config_tls.yml` trusts the
+  certificate Cloudflare shares between all its customers, which proves that a request came through Cloudflare, not through this
+  domain's own settings. Someone who knows an origin's IP, and can make Cloudflare send this domain's hostnames to it from their own
+  account, would skip the country whitelist and the other WAF rules. Cloudflare's
+  [Origin Rules](https://developers.cloudflare.com/rules/origin-rules/#availability) allow that `Host` override only on Enterprise plans
+  (its other products weren't checked). Traefik's rate limit, Authelia and the apps' own logins would still apply. Declined: uploading
+  a certificate of our own for the whole zone. Renewing it is little work, but if it expires every site goes down, and so may the
+  switch itself: Cloudflare has a
+  [known issue](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other)
+  where uploading one can stop it sending any certificate, which deleting the upload doesn't undo. Revisit if that issue is fixed, if
+  the logs show requests that skipped the whitelist, if an app comes to rely on Cloudflare's rules as its only protection, or when the
+  shared CA expires (2029-11-01; `doc/reverse-proxy.md`).

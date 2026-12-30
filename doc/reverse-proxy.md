@@ -106,6 +106,19 @@ config. The other way round, Cloudflare presents no client certificate, every ha
 site behind the proxy goes down at once. To roll back, comment out the `clientAuth` block in
 `config_tls.yml` and restart Traefik.
 
+**Don't upload a certificate of your own** on that dashboard page without a plan: Cloudflare has a
+[known issue](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other)
+where that can stop it sending any certificate, which takes every site down. Why the shared one is kept is in the
+[security register](../.claude/security-register.md) (accepted risk 33).
+
+**The shared CA expires on 2029-11-01.** Keep a calendar reminder for a few months before that. Once Cloudflare publishes
+its replacement, both hosts must trust it before Cloudflare starts using it: add it as a second file under `caFiles`,
+next to the old one. Check the date of the copy on a host with:
+
+```bash
+openssl x509 -enddate -noout -in docker/traefik/certs/cloudflare_origin_pull_ca.pem
+```
+
 ## Synology DSM
 
 DSM (the NAS's admin page) is at `synology.<domain>`. Its route is a file,

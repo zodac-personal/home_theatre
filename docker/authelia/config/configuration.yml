@@ -306,12 +306,16 @@ identity_providers:
         key: |
           {{- fileContent "/etc/certs/authelia_private_key.pem" | nindent 10 }}
     authorization_policies:
+      # 'admin' matches first: admins can restore an uploaded backup, which replaces everything there. The group names are fixed
+      # by AudioBookShelf
       audiobookshelf:
         default_policy: 'deny'
         rules:
-          - policy: 'one_factor'
+          - policy: 'two_factor'
             subject:
               - [ "group:admin" ]
+          - policy: 'one_factor'
+            subject:
               - [ "group:user" ]
       homarr:
         default_policy: 'deny'

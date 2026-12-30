@@ -131,6 +131,8 @@ Notes from past review findings, worth checking against when writing a new rule:
   `DISABLE_USERPASS_LOGIN` is on).
   Also (2026-12-30) `tandoor_admins`, whose `tandoor_users` stay on `one_factor` (Tandoor's `SOCIALACCOUNT_ONLY` is on). Tandoor doesn't
   read the groups, so its superusers (Django admin console) must be put in `tandoor_admins` by hand (`doc/apps/tandoor.md`).
+  Also (2026-12-31) AudioBookShelf's `admin` group, whose `user` group stays on `one_factor` (its password login is off, in its own
+  settings).
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
   matches): on the whole host for both qBittorrents, on `/api` only for Lidarr and Prowlarr. Kept by `user:`, not by an

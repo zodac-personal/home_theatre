@@ -116,8 +116,9 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark, SonarQube, Tandoor
-- **1FA**: AudioBookShelf, Linkwarden, Navidrome, Speedtest Watcher
+- **2FA for admins, 1FA for users**: AudioBookShelf, Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark,
+  SonarQube, Tandoor
+- **1FA**: Linkwarden, Navidrome, Speedtest Watcher
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
 ### Sign-in by app
@@ -125,7 +126,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | App                        | Host       | Authelia                 | Factor                | Notes                                                                                           |
 |----------------------------|------------|--------------------------|-----------------------|-------------------------------------------------------------------------------------------------|
 | Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/<key>` is open, for the apps that send notifications                              |
-| AudioBookShelf             | Main       | OIDC                     | 1FA                   |                                                                                                 |
+| AudioBookShelf             | Main       | OIDC                     | Admins 2FA, users 1FA | Its password login is off                                                                       |
 | Bazarr                     | Main       | OIDC                     | 2FA                   | Only users listed in Bazarr; the API needs only its API key                                     |
 | Beszel                     | SER        | Forward-auth and OIDC    | 2FA                   | `/api/health` and the agents' path are open; see [Beszel](doc/apps/beszel.md)                   |
 | Dispatcharr                | Main       | Forward-auth, basic auth | 2FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](doc/apps/dispatcharr.md)                   |

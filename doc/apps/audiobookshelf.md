@@ -9,7 +9,7 @@ Library, reader and player for ebooks and audiobooks.
 | **Host**         | Main                                                                                       |
 | **Address**      | `book.<domain>` (`books.<domain>` and `audiobookshelf.<domain>` redirect), LAN port `4005` |
 | **Compose file** | [`compose/audiobookshelf.yml`](../../compose/audiobookshelf.yml)                           |
-| **Sign-in**      | OIDC, 1FA (`admin` and `user`)                                                             |
+| **Sign-in**      | OIDC, admins 2FA (`admin`), users 1FA (`user`)                                             |
 | **Data**         | `storage/audiobookshelf/`; books on the NAS                                                |
 | **Backup**       | [Full backup](../backups.md#full-backups); **Settings** > **Backups**                      |
 | **Upstream**     | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf)                        |
@@ -25,7 +25,8 @@ Library, reader and player for ebooks and audiobooks.
 - It uses the `metadata.opf` and cover that [Shelfmark's script](shelfmark.md#metadata-for-audiobookshelf) puts beside each book, and keeps
   author pictures itself. The books are mounted read-only.
 - If books show **Invalid Cover**, use **Settings** > **Purge All Cache**, then reload the page without the browser's cache (Ctrl+Shift+R).
-- OIDC is set up in AudioBookShelf's own settings, not in the compose file. The `AudioBookShelf OIDC` client is in
+- OIDC is set up in AudioBookShelf's own settings, not in the compose file. Keep **Password Authentication** off there, or admins can skip
+  the second factor. The `AudioBookShelf OIDC` client is in
   `docker/authelia/config/configuration.yml`.
 
 ### Email

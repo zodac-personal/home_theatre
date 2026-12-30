@@ -23,31 +23,7 @@ that baseline.
 
 ## Open findings
 
-Most serious first. Items 31, 33 and 34 are new (2026-12-29) and wait for the owner's decision.
-
-### 31. Dash has root on Main and SER
-
-`dash` and `dash-ser` run as root with `/` mounted at `/mnt/host` and the `SYS_PTRACE` and `DAC_READ_SEARCH` capabilities. Anyone who
-finds a bug in Dashdot that runs their code gets root on the host, despite the `:ro` mount and the end of privileged mode (2026-12-20).
-Tested in the sandbox with the same image and mounts, without `DAC_READ_SEARCH`, which the sandbox can't grant:
-
-- The host's Docker socket answers at `/mnt/host/run/docker.sock`, and creating a privileged container through it worked, even with no
-  capabilities at all. So the socket proxies don't protect these two hosts from Dash.
-- With `SYS_PTRACE`, `/mnt/host/proc/1/root` is the host's own root filesystem, and it's writable: `:ro` doesn't apply there.
-- Every file on the host can be read, `env/secrets/` and Authelia's signing key included.
-
-Its public route needs an Authelia login (2FA) except for `/main/info` and `/ser/info`, but the LAN ports `4012` and `5008` have no login.
-
-Hiding `/run` with a tmpfs isn't enough: the socket is still reachable through `/mnt/host/proc/1/root`. Dashdot 8.0.0 reads the disks'
-usage through that same path, so it can't keep the storage widget's usage without this access.
-
-**Decided (owner, 2026-12-30): replace Dash with [Beszel](../doc/apps/beszel.md)**, whose agents have none of this access. Its hub and
-both agents have been running since 2026-12-30. What's left is to remove Dash from both hosts, and close this item. The options weighed were:
-
-- **Remove Dash**, or replace it with a monitor that doesn't need the host's root filesystem.
-- **Keep it without disk usage:** drop both capabilities, and mount only the host's `os-release` files and `/sys/class/net` instead of
-  `/`. Not tested yet: check which widgets still work, and whether it still needs root.
-- **At the least**, remove `dash-ser`'s port `5008`, which nothing needs (item 34).
+Most serious first. Items 33 and 34 are new (2026-12-29) and wait for the owner's decision.
 
 ### 33. Authenticated Origin Pulls accepts any Cloudflare customer
 
@@ -60,10 +36,10 @@ The cost is a certificate to renew: if it expires, every site goes down.
 
 ### 34. LAN ports that aren't needed, or have no login
 
-- **SER:** Homarr (`5000`), Dozzle (`5005`) and `dash-ser` (`5008`) publish a LAN port, but Traefik reaches all three over their Docker
-  networks. Removing the ports takes away the plain HTTP way in, and for Dash the one with no login. First check that nothing uses them.
-- **Main:** Tunarr (`4019`) and `dash` (`4012`) have no login on the LAN either. They're the same case as accepted risk 12, which only
-  names Lidarr, Prowlarr and Bazarr, so ask the owner whether it covers them.
+- **SER:** Homarr (`5000`) and Dozzle (`5005`) publish a LAN port, but Traefik reaches both over their Docker networks. Removing the
+  ports takes away the plain HTTP way in. First check that nothing uses them.
+- **Main:** Tunarr (`4019`) has no login on the LAN either. It's the same case as accepted risk 12, which only names Lidarr, Prowlarr
+  and Bazarr, so ask the owner whether it covers it.
 
 ### 9. Bazarr's public API with only the API key in the way
 

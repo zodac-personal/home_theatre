@@ -57,6 +57,7 @@ services:
       - filebrowser
     ports:
       - "${MAIN_HOST_IP}:4007:80"
+    read_only: true  # Only writes are /shared (uploads), its data volume (cache included) and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

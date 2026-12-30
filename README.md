@@ -116,8 +116,8 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
   Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
-- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Reitti, Shelfmark, SonarQube
-- **1FA**: AudioBookShelf, Linkwarden, Navidrome, RomM, Speedtest Watcher, Tandoor
+- **2FA for admins, 1FA for users**: Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark, SonarQube
+- **1FA**: AudioBookShelf, Linkwarden, Navidrome, Speedtest Watcher, Tandoor
 - **Not behind Authelia**: Emby, LLDAP, Uptime Kuma, Traefik dashboard (Oracle)
 
 ### Sign-in by app
@@ -144,7 +144,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | qBittorrent (both)         | Main       | Forward-auth             | 2FA, `nzb360` 1FA     | nzb360 signs in with basic auth, which can't do 2FA; see [qBittorrent](doc/apps/qbittorrent.md) |
 | Radarr, Sonarr             | Main       | OIDC (a single user)     | 2FA                   | The API is protected by the app's API key                                                       |
 | Reitti                     | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off; API tokens (e.g. OwnTracks) still work                                      |
-| RomM                       | Main       | OIDC                     | 1FA                   |                                                                                                 |
+| RomM                       | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |
 | Shelfmark                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login is off                                                                              |
 | SonarQube                  | Main       | OIDC                     | Admins 2FA, users 1FA | Local login works on the LAN port only; see [SonarQube](doc/apps/sonarqube.md)                  |
 | Speedtest Watcher          | SER        | OIDC                     | 1FA                   |                                                                                                 |

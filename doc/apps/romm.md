@@ -10,7 +10,7 @@ streamed from Main.
 | **Host**         | Main                                                                             |
 | **Address**      | `game.<domain>` (`games.<domain>` and `romm.<domain>` redirect), LAN port `4006` |
 | **Compose file** | [`compose/romm.yml`](../../compose/romm.yml)                                     |
-| **Sign-in**      | OIDC, 1FA (`romm_admins`, `romm_users`)                                          |
+| **Sign-in**      | OIDC (`romm_admins` 2FA, `romm_users` 1FA)                                       |
 | **Data**         | `storage/romm*/`; ROMs and saves on the NAS                                      |
 | **Backup**       | [Full backup](../backups.md#full-backups); by hand before an upgrade (see below) |
 | **Upstream**     | [rommapp/romm](https://github.com/rommapp/romm)                                  |

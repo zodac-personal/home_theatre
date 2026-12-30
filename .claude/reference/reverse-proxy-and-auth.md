@@ -127,6 +127,8 @@ Notes from past review findings, worth checking against when writing a new rule:
   `^/api/beszel/agent-connect$`, where the hub asks for a token;
   and (2026-12-30) `sonarqube_admins`, who can install plugins (code that runs on Main), whose `sonarqube_users` stay on `one_factor`.
   SonarQube can't turn its password login off, so its router's rule leaves out password requests, and only the LAN port takes them.
+  Also (2026-12-30) `romm_admins`, who can open the emulator containers' desktops, whose `romm_users` stay on `one_factor` (RomM's
+  `DISABLE_USERPASS_LOGIN` is on).
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
   `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
   matches): on the whole host for both qBittorrents, on `/api` only for Lidarr and Prowlarr. Kept by `user:`, not by an

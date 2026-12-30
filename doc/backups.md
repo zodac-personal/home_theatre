@@ -212,4 +212,5 @@ the app's database and its config file, API key included.
 A full backup only holds files inside the repository's directory, and those in `BACKUP_EXTRA_PATHS`. It leaves out everything on the
 NAS: the media, the downloads, [RomM](apps/romm.md#backups)'s saves directory, and the files shared with [FileBrowser](apps/filebrowser.md).
 
-The repository itself is on the NAS as well, and there is no off-site copy yet ([TODO list](TODO.md)).
+The repository itself is on the NAS as well, and there is no off-site copy yet ([TODO list](TODO.md)). The NAS takes snapshots of it with
+Synology's Snapshot Replication, in case it's deleted or damaged from Main. The media has no snapshots, as it matters less.

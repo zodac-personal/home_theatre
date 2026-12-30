@@ -68,12 +68,12 @@ services:
       traefik.http.routers.linkwarden-archives.tls: "true"
       traefik.http.routers.linkwarden-archives.middlewares: "no-forward-auth-app-policy@file"
       traefik.http.routers.linkwarden-archives.service: "linkwarden"
-      # Redirect from 'bookmarks' subdomain to 'bookmark' subdomain
-      traefik.http.routers.linkwarden-redirect.rule: "Host(`bookmarks.${DOMAIN_NAME}`)"
+      # Redirect from 'bookmarks' and 'linkwarden' subdomains to 'bookmark' subdomain
+      traefik.http.routers.linkwarden-redirect.rule: "Host(`bookmarks.${DOMAIN_NAME}`) || Host(`linkwarden.${DOMAIN_NAME}`)"
       traefik.http.routers.linkwarden-redirect.entryPoints: "websecure"
       traefik.http.routers.linkwarden-redirect.tls: "true"
       traefik.http.routers.linkwarden-redirect.middlewares: "linkwarden-redirect-regex"
-      traefik.http.middlewares.linkwarden-redirect-regex.redirectregex.regex: "^https://bookmarks\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.linkwarden-redirect-regex.redirectregex.regex: "^https://(?:bookmarks|linkwarden)\\.${DOMAIN_NAME}(.*)"
       traefik.http.middlewares.linkwarden-redirect-regex.redirectregex.replacement: "https://bookmark.${DOMAIN_NAME}$${1}"
       traefik.http.middlewares.linkwarden-redirect-regex.redirectregex.permanent: "true"
       # Monitor config

@@ -7,7 +7,7 @@ Streams the music and podcast library, to a browser or to any Subsonic app.
 | Item             | Details                                                                                         |
 |------------------|-------------------------------------------------------------------------------------------------|
 | **Host**         | Main                                                                                            |
-| **Address**      | `music.<domain>`, LAN port `4003`                                                               |
+| **Address**      | `music.<domain>` (`navidrome.<domain>` redirects), LAN port `4003`                              |
 | **Compose file** | [`compose/navidrome.yml`](../../compose/navidrome.yml)                                          |
 | **Sign-in**      | Forward-auth with `Remote-User`, 1FA (`navidrome_admins`); `/rest/*` uses Navidrome's own login |
 | **Data**         | `storage/navidrome/`; music on the NAS                                                          |

@@ -65,6 +65,14 @@ services:
       traefik.http.routers.navidrome.tls: "true"
       traefik.http.routers.navidrome.middlewares: "authelia-forward-auth@file"
       traefik.http.services.navidrome.loadbalancer.server.port: "4003"
+      # Redirect from 'navidrome' subdomain to 'music' subdomain
+      traefik.http.routers.navidrome-redirect.rule: "Host(`navidrome.${DOMAIN_NAME}`)"
+      traefik.http.routers.navidrome-redirect.entryPoints: "websecure"
+      traefik.http.routers.navidrome-redirect.tls: "true"
+      traefik.http.routers.navidrome-redirect.middlewares: "navidrome-redirect-regex"
+      traefik.http.middlewares.navidrome-redirect-regex.redirectregex.regex: "^https://navidrome\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.navidrome-redirect-regex.redirectregex.replacement: "https://music.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.navidrome-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.navidrome.http.name: "Navidrome (Music Player)"
       kuma.navidrome.http.url: "https://music.${DOMAIN_NAME}/ping"

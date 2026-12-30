@@ -90,9 +90,6 @@ A database's password is only worth moving if its app reads it from a file too, 
   ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
 - **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
   itself (a book's **Tools** tab), but its books folder is read-only.
-- **NAS in Beszel:** show the NAS's status too. It doesn't need Docker: Beszel's docs have a
-  [Synology package](https://www.beszel.dev/guide/third-party-integrations/synology-package) of its agent, from the SynoCommunity repository.
-  Check first which user it runs as, and leave SMART off, as that means running the agent as root.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
 
 ## Maintenance

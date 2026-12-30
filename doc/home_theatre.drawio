@@ -23,7 +23,7 @@
           <mxGeometry height="360" width="840" x="240" y="840" as="geometry" />
         </mxCell>
         <mxCell id="dgM-4BmzPYSXpo5_9bCQ-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;opacity=40;fillColor=#d5e8d4;strokeColor=#82b366;" value="" vertex="1">
-          <mxGeometry height="120" width="320" x="880" y="1280" as="geometry" />
+          <mxGeometry height="140" width="320" x="880" y="1280" as="geometry" />
         </mxCell>
         <mxCell id="ByP5D_G1rsHgrG0Wdw6j-15" parent="1" style="rounded=0;whiteSpace=wrap;html=1;opacity=40;fillColor=#d5e8d4;strokeColor=#82b366;" value="" vertex="1">
           <mxGeometry height="360" width="760" x="200" y="200" as="geometry" />
@@ -415,7 +415,7 @@
         <mxCell id="n2uqNcOl2qhzvm0Dekme-4" connectable="0" parent="1" style="group;rounded=1;fillColor=default;fillStyle=solid;strokeColor=default;gradientColor=default;container=0;" value="" vertex="1">
           <mxGeometry height="40" width="120" x="640" y="680" as="geometry" />
         </mxCell>
-        <mxCell id="n2uqNcOl2qhzvm0Dekme-12" edge="1" parent="1" source="n2uqNcOl2qhzvm0Dekme-22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.934;entryDx=0;entryDy=0;entryPerimeter=0;" target="6X1RMtc413aK-zR1KFE_-32">
+        <mxCell id="n2uqNcOl2qhzvm0Dekme-12" edge="1" parent="1" source="n2uqNcOl2qhzvm0Dekme-22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.881;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" target="6X1RMtc413aK-zR1KFE_-32">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1020" y="1360" as="sourcePoint" />
           </mxGeometry>
@@ -430,7 +430,7 @@
           <mxGeometry height="40" width="120" x="800" y="680" as="geometry" />
         </mxCell>
         <mxCell id="n2uqNcOl2qhzvm0Dekme-22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://nzb360.com/&quot;&gt;nzb360&lt;/a&gt;&lt;div&gt;&lt;i&gt;Admin Access&lt;/i&gt;&lt;/div&gt;" vertex="1">
-          <mxGeometry height="40" width="120" x="1040" y="1320" as="geometry" />
+          <mxGeometry height="40" width="120" x="920" y="1320" as="geometry" />
         </mxCell>
         <mxCell id="Q6Jxrl3DY5_jXdF7SZNn-2" edge="1" parent="1" source="Q6Jxrl3DY5_jXdF7SZNn-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="oyaQrTRKLkGkAWCvTF3D-13">
           <mxGeometry relative="1" as="geometry">
@@ -442,7 +442,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="Q6Jxrl3DY5_jXdF7SZNn-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/aimok04/kitshn&quot;&gt;kitshn&lt;/a&gt;&lt;br&gt;&lt;div&gt;&lt;i&gt;Recipe App&lt;/i&gt;&lt;/div&gt;" vertex="1">
-          <mxGeometry height="40" width="120" x="920" y="1321" as="geometry" />
+          <mxGeometry height="40" width="120" x="920" y="1360" as="geometry" />
         </mxCell>
         <mxCell id="ZHVau_gpumx4E9w_0-pG-4" edge="1" parent="1" source="ZHVau_gpumx4E9w_0-pG-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="ByP5D_G1rsHgrG0Wdw6j-18">
           <mxGeometry relative="1" as="geometry" />
@@ -826,6 +826,29 @@
         </mxCell>
         <mxCell id="tunarr-dispatcharr" edge="1" parent="1" source="HCQHgh5ILe631yiaYYjY-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="dispatcharr">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="still" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://apps.apple.com/app/still-for-audiobookshelf/id6754208326&quot;&gt;Still&lt;/a&gt;&lt;div&gt;&lt;i&gt;Audiobook App&lt;/i&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="40" width="120" x="1040" y="1320" as="geometry" />
+        </mxCell>
+        <mxCell id="symfonium" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://play.google.com/store/apps/details?id=app.symfonik.music.player&quot;&gt;Symfonium&lt;/a&gt;&lt;div&gt;&lt;i&gt;Music App&lt;/i&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="40" width="120" x="1040" y="1360" as="geometry" />
+        </mxCell>
+        <mxCell id="still-audiobookshelf" edge="1" parent="1" source="still" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="0rjydeuM3OXjqDoLz8A_-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="830" />
+              <mxPoint x="860" y="830" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="symfonium-navidrome" edge="1" parent="1" source="symfonium" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="0rjydeuM3OXjqDoLz8A_-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="1470" />
+              <mxPoint x="50" y="1470" />
+              <mxPoint x="50" y="740" />
+            </Array>
+          </mxGeometry>
         </mxCell>
     </root>
     </mxGraphModel>

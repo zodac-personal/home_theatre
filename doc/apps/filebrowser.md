@@ -7,7 +7,7 @@ Browses, shares and uploads files on the NAS from a browser (FileBrowser Quantum
 | Item             | Details                                                                                          |
 |------------------|--------------------------------------------------------------------------------------------------|
 | **Host**         | Main                                                                                             |
-| **Address**      | `file.<domain>` (`files.<domain>` redirects), LAN port `4007`                                    |
+| **Address**      | `file.<domain>` (`files.<domain>` and `filebrowser.<domain>` redirect), LAN port `4007`          |
 | **Compose file** | [`compose/filebrowser.yml`](../../compose/filebrowser.yml)                                       |
 | **Sign-in**      | OIDC, admins 2FA (`filebrowser_admins`), users 1FA (`filebrowser_users`); public shares are open |
 | **Data**         | `storage/filebrowser/`; files on the NAS                                                         |

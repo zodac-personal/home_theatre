@@ -34,7 +34,7 @@ services:
 
   # Identity platform (authentication and SSO)
   authelia:
-    image: authelia/authelia:4.39.28  # https://github.com/authelia/authelia/releases
+    image: authelia/authelia:4.39.28@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54  # https://github.com/authelia/authelia/releases
     container_name: authelia
     hostname: authelia
     cap_drop:

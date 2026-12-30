@@ -50,6 +50,8 @@ tables:
   browser a per-session token, the broker API needs the shared broker secret, and access logs are off as the
   tokens are in the URL. Don't "fix" this by adding forward-auth: it breaks every launch once Authelia's session
   lapses.
+- An app whose own login can switch itself off needs a check that fails closed when it goes behind `no-forward-auth@file`. Bazarr has one
+  (`compose/bazarr.yml`): a Traefik service healthcheck that expects 401 from a page which needs a login, and stops routing otherwise.
 - Every router should have *one* of these. A router with neither is a gap, and so is one that picked
   `no-forward-auth@file` without actually having a login worth trusting (qBittorrent was, until 2026-12-18).
 - A mobile app that can't use Authelia's login page can still go through forward-auth with basic auth: use
@@ -107,15 +109,15 @@ Notes from past review findings, worth checking against when writing a new rule:
   `authelia access-control check-policy` before relying on it.
 - `bypass` should cover only paths a genuinely external, unauthenticated caller needs (health checks, public
   webhooks). Services reachable from other containers over the Docker network don't need their API
-  bypassed for that — see `.claude/security-register.md` #9 for Bazarr's overly broad `^/api.*$` bypass, the last of its kind.
+  bypassed for that. No app has a bypass on its whole API any more: Bazarr's `^/api.*$` was the last (removed 2026-12-30).
 - Use `two_factor` only where a takeover is high-value, and `one_factor` elsewhere so family stay on a password.
   Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
   `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
-  (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
+  (2026-12-19) the `servarr` policy, i.e. Radarr, Sonarr and (2026-12-30) Bazarr, whose API sits behind the app's API key rather than an
   Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all)
   and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`
   stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Also (2026-12-24, security register #17) the
-  forward-auth `qbittorrent`, `torrent`, `lidarr`, `prowlarr`, `bazarr` and `dispatcharr` hosts;
+  forward-auth `qbittorrent`, `torrent`, `lidarr`, `prowlarr` and `dispatcharr` hosts;
   and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only);
   and (2026-12-26, when it was added) `lancensus_admins`, who can port-scan the LAN, whose `lancensus_users` stay on
   `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off); and (2026-12-29, when it was added) `shelfmark_admins`, whose
@@ -133,8 +135,7 @@ Notes from past review findings, worth checking against when writing a new rule:
   hosts. If more service accounts arrive, add a `user:` line per account to the rules it needs; switch to groups, one
   per app (e.g. `qbittorrent_service_accounts`), only once listing users gets unwieldy. Deliberately left at
   `one_factor`: Linkwarden (no admin role to protect) and Navidrome's `music` host (owner, 2026-12-24; security register
-  accepted risk 28). Bazarr's `/api` bypass still skips Authelia altogether (#9), so `two_factor` there covers only
-  its UI.
+  accepted risk 28).
   For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, except DSM).
   DSM's stays on, as the way in by IP address on the LAN if Authelia is down, so its public route also has forward-auth
   (`two_factor`) in front (owner, 2026-12-28; "Synology DSM" in `doc/reverse-proxy.md`).

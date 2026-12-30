@@ -239,24 +239,6 @@ access_control:
       policy: 'two_factor'
       subject:
         - [ "group:servarr_admins" ]
-    - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/system/ping$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/api.*$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-        - 'POST'
-    - domain: 'bazarr.{{ env "DOMAIN_NAME" }}'
-      policy: 'two_factor'
-      subject:
-        - [ "group:servarr_admins" ]
     - domain: 'prowlarr.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/favicon\.ico$'
@@ -460,9 +442,9 @@ identity_providers:
           - policy: 'two_factor'
             subject:
               - [ "group:tracearr_admins" ]
-      # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user. Second factor
-      # (owner, 2026-12-19): their only UI login is OIDC (*__AUTH__METHOD 'Oidc'), so it can't be skipped there; their
-      # API is gated by the app's API key, not by Authelia
+      # Shared by the *arr OIDC clients. Radarr/Sonarr also only accept their single configured OIDC user, and Bazarr
+      # the users listed in its settings. Second factor (owner, 2026-12-19): their only UI login is OIDC, so it can't be skipped there;
+      # their API is gated by the app's API key, not by Authelia
       servarr:
         default_policy: 'deny'
         rules:

@@ -48,3 +48,7 @@ Requests must name a key: `POST /notify/` on its own, with the addresses to send
 
 Alerts about SER itself, Apprise included, skip Apprise and go straight to Discord (`UPTIME_KUMA_NOTIFICATION_CHANNEL` in
 `env/autokuma-ser.env`).
+
+[Radarr](radarr.md), [Sonarr](sonarr.md) and [Lidarr](lidarr.md) also go straight to Discord, from each app's **Settings** > **Connect** (owner,
+2026-12-30). Their own Discord messages are cards with the quality, size and links in separate fields, while through Apprise they can only send
+a title and a line of text, with the poster from Radarr and Sonarr. Prowlarr and Bazarr send no notifications.

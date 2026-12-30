@@ -78,8 +78,6 @@ services:
         max-file: "3"
     networks:
       - homarr
-    ports:
-      - "${REVERSE_PROXY_HOST_IP}:5000:7575"
     restart: unless-stopped
     secrets:
       - homarr_oidc_client_secret

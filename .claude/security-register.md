@@ -59,9 +59,10 @@ Decided by the owner; revisit only if the stated condition changes.
 - **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20, again 2026-12-24).** Lidarr
   and Prowlarr have `AuthenticationMethod` `External`, and each publishes its
   port on `${MAIN_HOST_IP}` (Lidarr `4002`, Prowlarr `4016`) so Traefik on SER can reach
-  it through traefik-kop. So any LAN device, any container on Main or SER, or a malicious web page in a LAN browser (DNS
-  rebinding) gets full control with no login. The API key is no barrier: Lidarr's `/initialize.json`
-  hands it out to anyone (checked in the sandbox, 2026-12-24). Bazarr was the third such app until 2026-12-30, when it got an OIDC login,
+  it through traefik-kop. So any LAN device, or any container on Main or SER, gets full control with no login. A malicious web page in a
+  LAN browser can no longer do so through DNS rebinding: since 2026-12-30 both apps refuse host names they don't know, and
+  believe `X-Forwarded-Host` only from SER (`*__SERVER__ALLOWEDHOSTS` and `*__SERVER__TRUSTEDNETWORKS`; checked in the sandbox). The API key
+  is no barrier: Lidarr's `/initialize.json` hands it out to anyone (checked in the sandbox, 2026-12-24). Bazarr was the third such app until 2026-12-30, when it got an OIDC login,
   which covers its LAN port too. The router forwards none of these ports. The owner
   judges the risk low and won't add host firewall rules for any item. The shelved gateway plan
   ([`main-gateway.md`](main-gateway.md)) is the fix if this is ever revisited. Revisit if these apps get a login of their

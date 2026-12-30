@@ -86,6 +86,7 @@ services:
       - navidrome
     ports:
       - "${MAIN_HOST_IP}:4003:4533"
+    read_only: true  # Only writes are /data (volume) and /tmp
     restart: unless-stopped
     secrets:
       - source: navidrome_config

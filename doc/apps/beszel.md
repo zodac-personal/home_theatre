@@ -20,8 +20,8 @@ the NAS sends it the figures.
 - **No access to the hosts:** an agent reads the host's CPU, memory, load and temperatures from `/proc` and `/sys`, which every container
   can see. It runs without root, capabilities, host files or host networking, so breaking into it doesn't give control of the host.
 - **Connection:** the agents connect to the hub, never the other way round. SER's uses Docker's network. Main's and the NAS's use
-  `dash.<domain>`, where Authelia lets only `/api/beszel/agent-connect` through without a login: the hub refuses it without a host's token, and the agent checks
-  the hub's key before it sends anything.
+  `dash.<domain>`, where Authelia lets only `/api/beszel/agent-connect` through without a login: the hub refuses it without a host's
+  token, and the agent checks the hub's key before it sends anything.
 - **Containers:** the agent gets the container list and their CPU, memory and network figures from Docker, through a socket proxy that
   refuses everything else, including settings and logs ([Dozzle](dozzle.md) has the logs). Clicking a container still opens a panel for
   them, which stays empty: Beszel has no setting to hide it.

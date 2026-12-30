@@ -269,7 +269,9 @@ services:
       interval: 30s
       retries: 3
       start_period: 2m
-      test: [ "CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/streaming/api/health" ]
+      # Not the broker's own /api/health, as it logs every request and has no setting to stop that. This opens a connection to the broker
+      # (8000), which isn't logged, and asks Selkies for its status through nginx (3000). Uptime Kuma still requests /api/health
+      test: [ "CMD-SHELL", "nc -z 127.0.0.1 8000 && curl -fsS -o /dev/null http://127.0.0.1:3000/streaming/stream/api/status" ]
       timeout: 5s
     labels:
       # Reverse proxy config
@@ -367,7 +369,8 @@ services:
       interval: 30s
       retries: 3
       start_period: 2m
-      test: [ "CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/streaming-retro/api/health" ]
+      # Avoids the broker's request log, as for romm-webstation
+      test: [ "CMD-SHELL", "nc -z 127.0.0.1 8000 && curl -fsS -o /dev/null http://127.0.0.1:3000/streaming-retro/stream/api/status" ]
       timeout: 5s
     labels:
       # Reverse proxy config

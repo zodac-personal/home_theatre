@@ -37,6 +37,7 @@ services:
       - uptime-kuma
     # No published port: this host is on the internet, and a direct port would skip Traefik's TLS and Cloudflare-only
     # check. Traefik reaches it over the uptime-kuma network.
+    read_only: true  # Only writes are /app/data (volume), which has the embedded MariaDB and its socket, and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

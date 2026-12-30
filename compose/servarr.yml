@@ -56,6 +56,10 @@ services:
       FILE__RADARR__AUTH__OIDCCLIENTSECRET: "/run/secrets/radarr_oidc_client_secret"
       RADARR__AUTH__OIDCUSERIDENTIFIER: "${RADARR_OIDC_USER_IDENTIFIER:?[radarr] OIDC user identifier missing}"  # Single user only
       RADARR__AUTH__OIDCSCOPES: "openid profile email"
+      # Network config
+      # The only host names it answers to, which stops DNS rebinding (a web page reaching it through a browser on the LAN): its public
+      # name, its container name (other apps) and Main's LAN IP (Homarr, the backup's export). Loopback is always allowed
+      RADARR__SERVER__ALLOWEDHOSTS: "radarr.${DOMAIN_NAME:?Domain name missing},radarr,${MAIN_HOST_IP:?Main host IP missing}"
       # Trust X-Forwarded-* from Traefik, else the OIDC redirect_uri is built as http:// and Authelia rejects it
       RADARR__SERVER__TRUSTEDNETWORKS: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}/32"
     group_add:

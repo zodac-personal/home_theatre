@@ -164,7 +164,7 @@ services:
   # Filtered Docker API for beszel-agent-ser. CetusGuard rather than linuxserver/socket-proxy, which can't allow the container list and
   # stats without 'inspect' too ("Docker socket access" in .claude/reference/compose-hardening.md)
   beszel-agent-ser-socket-proxy:
-    image: hectorm/cetusguard:v1.2.1  # https://github.com/hectorm/cetusguard/releases
+    image: hectorm/cetusguard:v1.2.1@sha256:f1d135fe4da93a8064854ae74d75c4c895d70056422033ff11425ebc591bf6ad  # https://github.com/hectorm/cetusguard/releases
     container_name: beszel-agent-ser-socket-proxy
     hostname: beszel-agent-ser-socket-proxy
     cap_drop:

@@ -22,6 +22,10 @@ Bookmark manager that also saves a screenshot, a PDF and a readable copy of each
 - Saving pages runs Chromium inside the container. If pages show every format as unavailable, check that the container isn't
   at its memory limit.
 
+## Phone apps
+
+- **Android:** [Linkwarden](https://play.google.com/store/apps/details?id=app.linkwarden), the official app
+
 ## Backups
 
 **Settings** > **Account** > **Export Data** downloads your collections, links and tags as JSON. **Import Links** > **From

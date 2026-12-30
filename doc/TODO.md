@@ -88,8 +88,6 @@ A database's password is only worth moving if its app reads it from a file too, 
 - **Shelfmark's metadata script:** remove `docker/shelfmark/scripts/write_metadata.py` once AudioBookShelf can prefer an ebook's metadata and
   cover over the audiobook's, and Shelfmark can write the series itself
   ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
-- **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
-  itself (a book's **Tools** tab), but its books folder is read-only.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
 
 ## Maintenance

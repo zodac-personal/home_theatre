@@ -84,6 +84,7 @@ services:
       - homebox-internal
     ports:
       - "${MAIN_HOST_IP}:4011:7745"
+    read_only: true  # Only writes are /data (volume, TMPDIR included)
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

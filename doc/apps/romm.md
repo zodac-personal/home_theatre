@@ -8,7 +8,7 @@ streamed from Main.
 | Item             | Details                                                                          |
 |------------------|----------------------------------------------------------------------------------|
 | **Host**         | Main                                                                             |
-| **Address**      | `game.<domain>` (`games.<domain>` redirects), LAN port `4006`                    |
+| **Address**      | `game.<domain>` (`games.<domain>` and `romm.<domain>` redirect), LAN port `4006` |
 | **Compose file** | [`compose/romm.yml`](../../compose/romm.yml)                                     |
 | **Sign-in**      | OIDC, 1FA (`romm_admins`, `romm_users`)                                          |
 | **Data**         | `storage/romm*/`; ROMs and saves on the NAS                                      |

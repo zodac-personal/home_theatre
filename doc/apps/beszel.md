@@ -182,3 +182,7 @@ The agent doesn't start if one of its disks isn't mounted, so Main then shows as
 `docker compose up -d beszel-agent`.
 
 Leave network mounts out: the agent could hang while the NAS is off.
+
+Main's data disks are NTFS, so they take one owner and mode for the whole disk, from `/etc/fstab`. They're closed to everyone but their
+owner and root with `uid=1000,gid=1000,dmask=0066,fmask=0077`: give a new disk the same. Don't use `umask=0077`, which also stops others
+from passing through the folders, as the script's check and Main's NFS shares need to.

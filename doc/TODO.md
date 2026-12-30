@@ -120,3 +120,9 @@ folder with confidential files in it, `DATA_DIRECTORY` above all, as several app
   pass was on 2026-12-27, but most of them had been recreated a day or two before, so their logs were short.
 - **Access logs:** repeat the review with the `access-log-review` Claude skill in the week of 2027-01-04. Check that Dispatcharr's
   page no longer floods Authelia with token refreshes (fixed 2026-12-28), and that no new secrets reach Loki unmasked.
+- **\*arr allowed hosts:** on 2027-01-04, check on Main that no app was refused by the host names set on 2026-12-30. Only the `==` headings
+  means nothing was. If a name that is needed shows up, add it to that app's `ALLOWEDHOSTS` line in `compose/`:
+
+  ```bash
+  for a in radarr sonarr lidarr prowlarr; do echo "== $a"; docker logs "$a" 2>&1 | grep 'does not match an allowed host' | sort | uniq -c; done
+  ```

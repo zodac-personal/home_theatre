@@ -24,7 +24,10 @@ afterward — the line-length and heading-style rules in particular are easy to 
   `docker compose config -q` on the three root compose files, then `.github/scripts/check_compose_baseline.py`, which
   checks every service against the checklist in [`compose-hardening.md`](compose-hardening.md) (pinned tag,
   `cap_drop: ALL`, `no-new-privileges`, cpu/memory/pids limits, rotated json-file logging, tmpfs `/tmp`, non-root user,
-  healthcheck). A service that misses a check needs an entry in the script's `EXCEPTIONS`, with its reason; an
+  healthcheck), and for anything that weakens a container's isolation: no `read_only`, `cap_add`, `privileged`, the host's
+  namespaces, devices, an unconfined security profile, a port open on every interface, or the Docker socket outside a
+  read-only socket proxy on an internal network. Each capability, port and device is a check of its own
+  (`cap_add:NET_RAW`), so allowing one doesn't allow the next. A service that misses a check needs an entry in the script's `EXCEPTIONS`, with its reason; an
   exception that's no longer needed fails too. Run it locally the same way, in a scratch copy of the repo
   (`git archive HEAD | tar -x -C <dir>`), so the copied templates don't overwrite the real env files.
 

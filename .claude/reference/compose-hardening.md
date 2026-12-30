@@ -9,7 +9,9 @@ baseline for anything new regardless — a new service that's missing several of
 add a fresh finding to `.claude/security-register.md`, not just reopen an old one.
 
 CI checks the checklist below on every push (`.github/scripts/check_compose_baseline.py`, see
-[`ci-and-linting.md`](ci-and-linting.md)). A service that genuinely can't meet a check goes in that script's
+[`ci-and-linting.md`](ci-and-linting.md)), and that nothing weakens a container's isolation: a writable root filesystem, added
+capabilities, `privileged`, the host's namespaces, devices, ports open on every interface, or the Docker socket outside a socket
+proxy. A service that genuinely can't meet a check goes in that script's
 `EXCEPTIONS` with its reason, matching the comment beside its config.
 
 ## The checklist
@@ -249,7 +251,7 @@ socket and lock file, with `uid=`/`gid=` set to its `user:` (as `romm-db`). A `r
 It works well for any stateless service: if you're adding one, set it there rather than waiting for a follow-up pass.
 Test it first: run the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real
 workload (for a database: a fresh init, a write, a restart), and check `docker diff` shows nothing outside its mounts.
-Not every image can take it, and those keep a comment with the reason beside their config. A single file the entrypoint rewrites can be mounted on its own instead:
+Not every image can take it, and those keep a comment with the reason beside their config. The ones not tried yet are in `doc/TODO.md`. A single file the entrypoint rewrites can be mounted on its own instead:
 `reitti-tile-cache` renders `/etc/nginx/nginx.conf` at every start, so that file is a host bind mount owned by its UID. A
 failed startup may not name the path: Authelia only logged "Errors occurred performing startup checks" when it couldn't
 write `/app/.healthcheck.env` (fixed with its documented `server.disable_healthcheck` and a compose healthcheck), so

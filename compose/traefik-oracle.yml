@@ -42,6 +42,7 @@ services:
     ports:
       - "443:443"
       - "5555:8080"
+    read_only: true  # Only writes are the mounted access log dir and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

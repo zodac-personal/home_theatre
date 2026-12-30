@@ -30,6 +30,7 @@ socket access").
 
 ## Setup
 
+The hub and agents only trust one shared certificate. Never rely on Dozzle's built-in one, which is the same in every
 install. Generate it once, from the repo root on SER:
 
 ```shell

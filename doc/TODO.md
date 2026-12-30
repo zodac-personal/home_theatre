@@ -90,8 +90,6 @@ A database's password is only worth moving if its app reads it from a file too, 
 - **Shelfmark's metadata script:** remove `docker/shelfmark/scripts/write_metadata.py` once AudioBookShelf can prefer an ebook's metadata and
   cover over the audiobook's, and Shelfmark can write the series itself
   ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
-- **\*arr notifications:** send Radarr's, Sonarr's, Lidarr's, Prowlarr's and Bazarr's notifications through [Apprise](apps/apprise.md)
-  instead of straight to Discord. Low priority. Each app gets its own key with a random suffix, and a row in that page's table.
 - **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
   itself (a book's **Tools** tab), but its books folder is read-only.
 - **NAS in Beszel:** show the NAS's status too. It doesn't need Docker: Beszel's docs have a

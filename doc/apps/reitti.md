@@ -7,7 +7,7 @@ Location history on a map, in place of Google Maps Timeline. Phones send their l
 | Item             | Details                                                                                        |
 |------------------|------------------------------------------------------------------------------------------------|
 | **Host**         | Main                                                                                           |
-| **Address**      | `map.<domain>`, LAN port `4010`                                                                |
+| **Address**      | `map.<domain>` (`reitti.<domain>` redirects), LAN port `4010`                                  |
 | **Compose file** | [`compose/reitti.yml`](../../compose/reitti.yml)                                               |
 | **Sign-in**      | OIDC, admins 2FA (`reitti_admins`), users 1FA (`reitti_users`)                                 |
 | **Data**         | `storage/reitti/`, `storage/reitti-db/`, `storage/reitti-cache/`, `storage/reitti-tile-cache/` |

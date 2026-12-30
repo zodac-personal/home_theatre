@@ -82,6 +82,14 @@ services:
       traefik.http.routers.reitti.tls: "true"
       traefik.http.routers.reitti.middlewares: "no-forward-auth@file"
       traefik.http.services.reitti.loadbalancer.server.port: "4010"
+      # Redirect from 'reitti' subdomain to 'map' subdomain
+      traefik.http.routers.reitti-redirect.rule: "Host(`reitti.${DOMAIN_NAME}`)"
+      traefik.http.routers.reitti-redirect.entryPoints: "websecure"
+      traefik.http.routers.reitti-redirect.tls: "true"
+      traefik.http.routers.reitti-redirect.middlewares: "reitti-redirect-regex"
+      traefik.http.middlewares.reitti-redirect-regex.redirectregex.regex: "^https://reitti\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.reitti-redirect-regex.redirectregex.replacement: "https://map.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.reitti-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.reitti.http.name: "Reitti (Maps Timeline)"
       kuma.reitti.http.url: "https://map.${DOMAIN_NAME}/actuator/health"

@@ -31,6 +31,16 @@ Each root compose file is just an `include:` list of per-service files from `com
 real `compose/*.yml` entry and gets folded into version control. Gitignored, not part of the deployed
 topology — if you find something there, it's an in-progress experiment, not dead code.
 
+## Which checkout this is
+
+This repo is always worked on in Main's own checkout, the one its containers run from (the ai-sandbox mounts it). So:
+
+- **Main never needs a push or `git pull`.** An edit is there as soon as it's saved, committed or not, and the next
+  `docker compose up -d <service>` deploys it. Leave both out of any steps for Main.
+- **Don't leave a half-finished edit** to a compose or config file: a restart or `up` on Main could pick it up. If a backup has to come
+  before a change, ask for it before editing.
+- **SER and Oracle have checkouts of their own**, so a change for them still has to be pushed, then pulled there.
+
 ## How cross-host routing works
 
 One Traefik instance (on the SER host) serves routes for containers running on a *different* host (Main).

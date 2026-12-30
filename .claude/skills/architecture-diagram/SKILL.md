@@ -38,7 +38,7 @@ Conventions (read the legend at the top of the PNG if unsure):
 | Service (exposed) | `rounded=1;whiteSpace=wrap;html=1;`, 120x40, label `<a href="upstream repo">Name</a><br><i><sub>Role</sub></i>` |
 | Internal service | as above + `fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;` |
 | New / planned / deprecated | dashed blue `#dae8fc` / dashed yellow `#fff2cc` / red `#f8cecc` |
-| SSO status | a 10x10 `ellipse;...aspect=fixed` at `x=110` inside a `group` with the box: green `#00ff00` = SSO on, yellow `#fff2cc` = not yet, grey `#cdcdcd` = unsupported, red `#f8cecc` = not planned |
+| SSO status | a 10x10 `ellipse;...aspect=fixed` at `x=110` inside a `group` with the box: green `#00ff00` = the app signs in with OIDC, yellow `#fff2cc` = it doesn't, forward-auth included. LLDAP never gets a dot: Authelia depends on it, so it could never use OIDC (owner, 2026-12-30) |
 | Database / cache | 30x20 `PSQL` / `Valkey` boxes in the service's top-left corner, same group |
 | Proxied by Traefik | edge Traefik -> service (`edgeStyle=orthogonalEdgeStyle;...`) |
 | Log / agent links | dashed edges (`dashed=1`) |

@@ -63,7 +63,9 @@ Decided by the owner; revisit only if the stated condition changes.
   LAN browser can no longer do so through DNS rebinding: since 2026-12-30 both apps refuse host names they don't know, and
   believe `X-Forwarded-Host` only from SER (`*__SERVER__ALLOWEDHOSTS` and `*__SERVER__TRUSTEDNETWORKS`; checked in the sandbox). The API key
   is no barrier: Lidarr's `/initialize.json` hands it out to anyone (checked in the sandbox, 2026-12-24). Bazarr was the third such app until 2026-12-30, when it got an OIDC login,
-  which covers its LAN port too. The router forwards none of these ports. The owner
+  which covers its LAN port too. Bragibooks (`4020`, no login and no public address; opened to the LAN by the owner, 2026-12-30) is the same,
+  but reaches less: it reads the whole book library, and writes only to its own output folder. It refuses unknown host names too.
+  The router forwards none of these ports. The owner
   judges the risk low and won't add host firewall rules for any item. The shelved gateway plan
   ([`main-gateway.md`](main-gateway.md)) is the fix if this is ever revisited. Revisit if these apps get a login of their
   own, or Traefik moves to the same host.

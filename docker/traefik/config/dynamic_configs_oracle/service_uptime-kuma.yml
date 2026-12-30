@@ -27,7 +27,24 @@ http:
         - secure-headers@file
         - redirect-to-status-page
 
+    # Redirect from 'uptime-kuma' subdomain to 'monitor' subdomain
+    uptime-kuma-name-redirect:
+      rule: "Host(`uptime-kuma.{{ env "DOMAIN_NAME" | trimAll "\"" }}`)"
+      entryPoints:
+        - websecure
+      service: uptime-kuma  # Never reached, as above
+      tls: {}
+      middlewares:
+        - rate-limit@file
+        - secure-headers@file
+        - redirect-to-monitor
+
   middlewares:
+    redirect-to-monitor:
+      redirectRegex:
+        regex: "^https?://uptime-kuma\\.{{ env "DOMAIN_NAME" | trimAll "\"" }}(.*)"
+        replacement: "https://monitor.{{ env "DOMAIN_NAME" | trimAll "\"" }}${1}"
+        permanent: true
     redirect-to-status-page:
       redirectRegex:
         regex: "^https?://status\\.{{ env "DOMAIN_NAME" | trimAll "\"" }}(.*)"

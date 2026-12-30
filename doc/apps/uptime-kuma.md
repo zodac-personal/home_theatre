@@ -5,15 +5,15 @@
 Checks every app through its public URL, sends an alert when one is down, and hosts the status page. It runs on Oracle, outside the home
 network, so it still works when the home connection or SER is down.
 
-| Item             | Details                                                             |
-|------------------|---------------------------------------------------------------------|
-| **Host**         | Oracle                                                              |
-| **Address**      | `monitor.<domain>` (`status.<domain>` redirects to the status page) |
-| **Compose file** | [`compose/uptime-kuma.yml`](../../compose/uptime-kuma.yml)          |
-| **Sign-in**      | Its own login: it has to work when SER is down                      |
-| **Data**         | `storage/uptime-kuma/`                                              |
-| **Backup**       | [Full backup](../backups.md#full-backups)                           |
-| **Upstream**     | [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma)     |
+| Item             | Details                                                                                         |
+|------------------|-------------------------------------------------------------------------------------------------|
+| **Host**         | Oracle                                                                                          |
+| **Address**      | `monitor.<domain>` (`uptime-kuma.<domain>` redirects, and `status.<domain>` to the status page) |
+| **Compose file** | [`compose/uptime-kuma.yml`](../../compose/uptime-kuma.yml)                                      |
+| **Sign-in**      | Its own login: it has to work when SER is down                                                  |
+| **Data**         | `storage/uptime-kuma/`                                                                          |
+| **Backup**       | [Full backup](../backups.md#full-backups)                                                       |
+| **Upstream**     | [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma)                                 |
 
 ## Monitors
 

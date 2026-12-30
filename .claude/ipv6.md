@@ -74,9 +74,9 @@ IPv4 stays as the rollback until phase 8: if an app fails, point its CNAME back 
   Never use "exposed host" or disable the IPv6 firewall. Create `origin6`.
   *Gate:* from outside over IPv6, SER:443 demands a client certificate, and no port on Main is reachable (everything
   `ss -ltn` shows on a wildcard address).
-- [ ] **2. Canary.** Move `dash.`. It is low-stakes, behind Authelia, and covers a local (`/ser`) and a cross-host
-  (`/main`) backend.
-  *Gate:* one week with both monitors green, and `sudo tcpdump -ni any 'ip6 and tcp port 443'` on SER shows traffic.
+- [ ] **2. Canary.** Move `dash.` (Beszel). It is low-stakes, behind Authelia, and Main's agent keeps a connection open through it. Its
+  backend is on SER, so phase 4 is the first with a cross-host one.
+  *Gate:* one week with its monitor green and Main connected, and `sudo tcpdump -ni any 'ip6 and tcp port 443'` on SER shows traffic.
 - [ ] **3. DDNS.** Add an updater for `origin6` on SER (see "Repo changes").
   *Gate:* it fixes a deliberately wrong record and survives a router reboot.
 - [ ] **4. First app.** Move one low-risk app, such as Homebox.

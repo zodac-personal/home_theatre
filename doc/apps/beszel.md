@@ -8,7 +8,7 @@ figures.
 | Item             | Details                                                                                                            |
 |------------------|--------------------------------------------------------------------------------------------------------------------|
 | **Host**         | SER (hub and agent), Main (agent)                                                                                  |
-| **Address**      | `beszel.<domain>`                                                                                                  |
+| **Address**      | `dash.<domain>` (`beszel.<domain>` redirects)                                                                      |
 | **Compose file** | [`compose/beszel.yml`](../../compose/beszel.yml), [`compose/beszel-agent.yml`](../../compose/beszel-agent.yml)     |
 | **Sign-in**      | Forward-auth on the whole site, then OIDC, both 2FA (`beszel_admins`); `/api/health` and the agents' path are open |
 | **Data**         | `storage/beszel/data/` (hub), `storage/beszel/agent/` (each host's agent)                                          |
@@ -19,7 +19,7 @@ figures.
 
 - **No access to the hosts:** an agent reads the host's CPU, memory, load and temperatures from `/proc` and `/sys`, which every container
   can see. It runs without root, capabilities, host files or host networking, so breaking into it doesn't give control of the host.
-- **Connection:** the agents connect to the hub, never the other way round. SER's uses Docker's network. Main's uses `beszel.<domain>`, where
+- **Connection:** the agents connect to the hub, never the other way round. SER's uses Docker's network. Main's uses `dash.<domain>`, where
   Authelia lets only `/api/beszel/agent-connect` through without a login: the hub refuses it without a host's token, and the agent checks
   the hub's key before it sends anything.
 - **Containers:** the agent gets the container list and their CPU, memory and network figures from Docker, through a socket proxy that
@@ -39,8 +39,8 @@ figures.
 
 ## Setup
 
-On SER, from the repo root, after pulling this repo's changes. If Cloudflare has no wildcard DNS record, first add a proxied one for
-`beszel`, the same as the other apps'.
+On SER, from the repo root, after pulling this repo's changes. If Cloudflare has no wildcard DNS record, first add proxied ones for
+`dash` and `beszel`, the same as the other apps'.
 
 1. In LLDAP, create the group `beszel_admins` and add yourself to it.
 2. Check that the agent may use ZFS: this should start with `crw-rw-rw-`.
@@ -72,7 +72,7 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
 
    It should say `User created`. Save the password it prints: it's the superuser's, for the console. Your own user is made with it, and
    signs in with OIDC only. Everyone else is created by OIDC.
-5. Open `https://beszel.<domain>/_/`, sign in as the superuser with that password, and set up OIDC
+5. Open `https://dash.<domain>/_/`, sign in as the superuser with that password, and set up OIDC
    ([Authelia's guide](https://www.authelia.com/integration/openid-connect/clients/beszel/) has the same steps):
     1. Under **Settings**, turn off **Hide collection create and edit controls**
     2. Open the `users` collection's settings (the cog), then **Options** > **OAuth2**. Enable it, and add the provider **OpenID Connect**:
@@ -88,7 +88,7 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
         | **User info URL**        | `https://auth.<domain>/api/oidc/userinfo`                                        |
 
     3. Save, and turn **Hide collection create and edit controls** back on
-6. Go back to `https://beszel.<domain>`. It signs in through Authelia by itself, and shows an empty dashboard.
+6. Go back to `https://dash.<domain>`. It signs in through Authelia by itself, and shows an empty dashboard.
 7. Click **Add System**, with the name `SER` and the host `beszel-agent-ser`. Save its public key and token on SER (paste each one, then
    press Enter), and only then click **Add System** in the dialog:
 

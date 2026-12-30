@@ -135,14 +135,14 @@ access_control:
       subject:
         - [ "group:apprise_admins" ]
     # Beszel, over the whole site: OIDC (below) signs people in to the app, but its superuser login also takes a password
-    - domain: 'beszel.{{ env "DOMAIN_NAME" }}'
+    - domain: 'dash.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/api/health$'
         - '^/api/beszel/agent-connect$'  # Main's agent. The hub refuses it without a host's token
       policy: 'bypass'
       methods:
         - 'GET'
-    - domain: 'beszel.{{ env "DOMAIN_NAME" }}'
+    - domain: 'dash.{{ env "DOMAIN_NAME" }}'
       policy: 'two_factor'
       subject:
         - [ "group:beszel_admins" ]
@@ -983,7 +983,7 @@ identity_providers:
         grant_types:
           - 'authorization_code'
         redirect_uris:
-          - 'https://beszel.{{ env "DOMAIN_NAME" }}/'  # With OAUTH_DISABLE_POPUP, Beszel returns to its front page
+          - 'https://dash.{{ env "DOMAIN_NAME" }}/'  # With OAUTH_DISABLE_POPUP, Beszel returns to its front page
         response_types:
           - 'code'
         scopes:

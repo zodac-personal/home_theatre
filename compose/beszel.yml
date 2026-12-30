@@ -37,7 +37,7 @@ services:
           pids: 128
     environment:
       # Base config
-      APP_URL: "https://beszel.${DOMAIN_NAME:?[beszel] Domain name missing}"  # Used for the links in notifications
+      APP_URL: "https://dash.${DOMAIN_NAME:?[beszel] Domain name missing}"  # Used for the links in notifications
       # Authentication config (OIDC via Authelia, set up in the console: doc/apps/beszel.md)
       DISABLE_PASSWORD_AUTH: "true"  # Users only. The superuser's password still works, so Authelia guards the whole site (see the labels)
       OAUTH_DISABLE_POPUP: "true"  # Sign in on the same page: it starts by itself, and browsers block a pop-up that nobody clicked for
@@ -58,14 +58,22 @@ services:
       # enough, as the same login also answers under the collection's ID. Anyone could also create the first user on a new instance
       traefik.enable: "true"
       traefik.docker.network: "beszel"
-      traefik.http.routers.beszel.rule: "Host(`beszel.${DOMAIN_NAME}`)"
+      traefik.http.routers.beszel.rule: "Host(`dash.${DOMAIN_NAME}`)"
       traefik.http.routers.beszel.entrypoints: "websecure"
       traefik.http.routers.beszel.tls: "true"
       traefik.http.routers.beszel.middlewares: "authelia-forward-auth@file"
       traefik.http.services.beszel.loadbalancer.server.port: "8090"
+      # Redirect from 'beszel' subdomain to 'dash' subdomain
+      traefik.http.routers.beszel-redirect.rule: "Host(`beszel.${DOMAIN_NAME}`)"
+      traefik.http.routers.beszel-redirect.entryPoints: "websecure"
+      traefik.http.routers.beszel-redirect.tls: "true"
+      traefik.http.routers.beszel-redirect.middlewares: "beszel-redirect-regex"
+      traefik.http.middlewares.beszel-redirect-regex.redirectregex.regex: "^https://beszel\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.beszel-redirect-regex.redirectregex.replacement: "https://dash.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.beszel-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.beszel.http.name: "Beszel (Host Monitoring)"
-      kuma.beszel.http.url: "https://beszel.${DOMAIN_NAME}/api/health"
+      kuma.beszel.http.url: "https://dash.${DOMAIN_NAME}/api/health"
     logging:
       driver: json-file
       options:

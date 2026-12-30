@@ -38,7 +38,7 @@ services:
       # Hub config
       # The public address: the hub publishes no port on the LAN. Authelia lets only this one path through (its access_control rules), and
       # the hub proves its identity with its key before anything is sent
-      HUB_URL: "https://beszel.${DOMAIN_NAME:?[beszel-agent] Domain name missing}"
+      HUB_URL: "https://dash.${DOMAIN_NAME:?[beszel-agent] Domain name missing}"
       KEY_FILE: "/run/secrets/beszel_hub_public_key"
       TOKEN_FILE: "/run/secrets/beszel_agent_token"
       DISABLE_SSH: "true"  # Don't listen for connections from the hub

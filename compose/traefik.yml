@@ -19,7 +19,7 @@ services:
 
   # Reverse proxy
   traefik:
-    image: traefik:v3.8.2  # https://github.com/traefik/traefik/releases
+    image: traefik:v3.8.2@sha256:941d9c397e4e3a22376d0c7d188c441375f42ff6314330a67ab9ea5a21c32968  # https://github.com/traefik/traefik/releases
     container_name: traefik
     hostname: traefik
     # The static config is rendered into tmpfs before Traefik starts, because Traefik ignores environment

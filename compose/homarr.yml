@@ -68,6 +68,14 @@ services:
       traefik.http.routers.homarr.tls: "true"
       traefik.http.routers.homarr.middlewares: "no-forward-auth@file"
       traefik.http.services.homarr.loadbalancer.server.port: "7575"
+      # Redirect from 'homarr' subdomain to the root domain
+      traefik.http.routers.homarr-redirect.rule: "Host(`homarr.${DOMAIN_NAME}`)"
+      traefik.http.routers.homarr-redirect.entryPoints: "websecure"
+      traefik.http.routers.homarr-redirect.tls: "true"
+      traefik.http.routers.homarr-redirect.middlewares: "homarr-redirect-regex"
+      traefik.http.middlewares.homarr-redirect-regex.redirectregex.regex: "^https://homarr\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.homarr-redirect-regex.redirectregex.replacement: "https://${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.homarr-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.homarr.http.name: "Homarr (HomePage)"
       kuma.homarr.http.url: "https://${DOMAIN_NAME}/api/health/live"

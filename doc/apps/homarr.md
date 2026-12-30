@@ -7,7 +7,7 @@ The home page: links to every app, with live information from some of them.
 | Item             | Details                                                        |
 |------------------|----------------------------------------------------------------|
 | **Host**         | SER                                                            |
-| **Address**      | `<domain>`                                                     |
+| **Address**      | `<domain>` (`homarr.<domain>` redirects)                       |
 | **Compose file** | [`compose/homarr.yml`](../../compose/homarr.yml)               |
 | **Sign-in**      | OIDC, admins 2FA (`homarr_admins`), users 1FA (`homarr_users`) |
 | **Data**         | `storage/homarr/`                                              |

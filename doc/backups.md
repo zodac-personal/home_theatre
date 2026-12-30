@@ -55,7 +55,8 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 
 Setup, once, on Main (`sudo apt install restic jq rsync`):
 
-1. Copy `env/backup.env.template` to `env/backup.env` and fill it in (repository path, staging directory, SSH aliases
+1. Copy `env/backup.env.template` to `env/backup.env`, run `chmod 600 env/backup.env` (it holds API keys), and
+   fill it in (repository path, staging directory, SSH aliases
    and checkout paths for SER and Oracle, Uptime Kuma windows, optional names for the hosts). SER and Oracle need
    key-based SSH from Main and passwordless `sudo rsync`: the template has the details.
 2. Create the restic password (`(umask 077; openssl rand -base64 32 > env/secrets/restic_password)`) and the repository

@@ -72,3 +72,4 @@ again. The LAN port is open to anyone until then.
   rebinding (a malicious web page reaching it through a browser on the LAN). It needs three, without `https://` or a port:
   `bazarr.<domain>`, `127.0.0.1` (the healthcheck) and Main's LAN IP (the backup's export, and Traefik's login check). If something
   new can't connect, look in the log for "Refused request for host".
+- Leave **Address**, on the same page, at `0.0.0.0`: with `127.0.0.1`, neither Traefik nor the LAN port would work.

@@ -43,7 +43,7 @@ Every report takes `--since`. Cloudflare has blocked all but a few countries sin
 use `--since 2026-12-18T01:00` or later, and look at older requests only for successes.
 
 - **`overview`**: check the period and the NOTE lines first. Services nobody uses from outside may not need to be public.
-- **`api`**: the most important one. Radarr, Sonarr and Bazarr need only an API key (security register, item 9 and accepted
+- **`api`**: the most important one. Radarr, Sonarr and Bazarr need only an API key (security register, accepted
   risk 9), so a successful API request there from an unknown visitor may mean a leaked key. Some paths answer anyone, such as
   `/ping`, health checks and `/initialize.json`: check before raising it. A visitor who also sends locations to `reitti` with
   success is one of the household's phones, as that needs its token.

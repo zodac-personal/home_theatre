@@ -23,16 +23,7 @@ that baseline.
 
 ## Open findings
 
-Most serious first.
-
-### 9. Bazarr's public API with only the API key in the way
-
-Anyone holding the API key has full control of Bazarr from the internet; nzb360 is its external caller. Lidarr and
-Prowlarr had the same problem and now need an Authelia login on `/api` too (2026-12-22; `doc/apps/nzb360.md`). Radarr and Sonarr are an [accepted risk](#accepted-risks).
-
-**On hold (owner, 2026-12-18).** Its `^/api.*$` bypass (GET and POST, also matching `/apifoo`) stays until it
-moves to app-native OIDC, once a stable v1.6.4+ has the scope fix. It's then in the same position as Radarr and Sonarr, so
-ask the owner whether the same acceptance covers it.
+None at the moment (2026-12-30). List the most serious first.
 
 ----
 
@@ -66,12 +57,12 @@ Decided by the owner; revisit only if the stated condition changes.
   stacks' DB passwords are the same, and move to files as they're touched. Revisit if the database is ever reachable
   from anything else.
 - **12. Forward-auth-only apps have no login on the LAN (2026-12-18; accepted 2026-12-20, again 2026-12-24).** Lidarr
-  and Prowlarr have `AuthenticationMethod` `External` and Bazarr has `auth.type: null`, and each publishes its
-  port on `${MAIN_HOST_IP}` (Lidarr `4002`, Bazarr `4009`, Prowlarr `4016`) so Traefik on SER can reach
+  and Prowlarr have `AuthenticationMethod` `External`, and each publishes its
+  port on `${MAIN_HOST_IP}` (Lidarr `4002`, Prowlarr `4016`) so Traefik on SER can reach
   it through traefik-kop. So any LAN device, any container on Main or SER, or a malicious web page in a LAN browser (DNS
-  rebinding) gets full control with no login. The API key is no barrier: Lidarr's `/initialize.json` and Bazarr's home
-  page hand it out to anyone (checked in the sandbox, 2026-12-24). DNS rebinding no longer works on Bazarr, whose Allowed hosts
-  setting has been on since 2026-12-29 (tested by the owner: another host name gets a 400). The router forwards none of these ports. The owner
+  rebinding) gets full control with no login. The API key is no barrier: Lidarr's `/initialize.json`
+  hands it out to anyone (checked in the sandbox, 2026-12-24). Bazarr was the third such app until 2026-12-30, when it got an OIDC login,
+  which covers its LAN port too. The router forwards none of these ports. The owner
   judges the risk low and won't add host firewall rules for any item. The shelved gateway plan
   ([`main-gateway.md`](main-gateway.md)) is the fix if this is ever revisited. Revisit if these apps get a login of their
   own, or Traefik moves to the same host.
@@ -83,14 +74,14 @@ Decided by the owner; revisit only if the stated condition changes.
   for #12 (same cause, no host firewall rules). The fix, if wanted later, is the shelved plan in
   [`main-gateway.md`](main-gateway.md): an mTLS gateway on Main that only Traefik on SER can reach. Revisit if Traefik
   moves to the same host, or an internet-facing app on SER is ever found compromised.
-- **9. Radarr's and Sonarr's public APIs need only the API key (2026-12-23).** They use app-native OIDC behind
+- **9. Radarr's, Sonarr's and Bazarr's public APIs need only the API key (2026-12-23; Bazarr 2026-12-30).** They use app-native OIDC behind
   `no-forward-auth@file`, which protects only the UI, so anyone holding an app's API key has full control of it from the
   internet. Without the key, API, artwork and calendar requests are refused (checked on Radarr 7.1.2 and Sonarr 5.0.0, in
-  test containers without OIDC on). The owner wants a single login screen and no change here. Not taken: forward-auth in front of OIDC (tried on Radarr and rolled
+  test containers without OIDC on, and API requests on Bazarr v1.6.4-beta.14 with it on). The owner wants a single login screen and no change here. Not taken: forward-auth in front of OIDC (tried on Radarr and rolled
   back: Radarr's own login page and an OIDC confirmation still followed Authelia's login); forward-auth with the app's
   OIDC off, as Lidarr (the LAN ports would open without a login, and all of `servarr_admins` could log in, not one named
   user); and forward-auth on `/api` only (the UI breaks when the Authelia session ends). Replace a key if it's ever
-  exposed. Revisit if either app can require more than the key on its API.
+  exposed. Revisit if any of them can require more than the key on its API.
 - **7. Dozzle's container actions stay on (2026-12-18).** They're a requirement. The `dozzle` OIDC
   `authorization_policy` denies everyone outside `dozzle_admins`, and only that group gets the `all` role. Dozzle
   also needs a second factor (2026-12-19).

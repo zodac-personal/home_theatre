@@ -92,14 +92,6 @@ A database's password is only worth moving if its app reads it from a file too, 
   ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
 - **\*arr notifications:** send Radarr's, Sonarr's, Lidarr's, Prowlarr's and Bazarr's notifications through [Apprise](apps/apprise.md)
   instead of straight to Discord. Low priority. Each app gets its own key with a random suffix, and a row in that page's table.
-- **\*arr network settings:** review these in Radarr, Sonarr, Lidarr, Prowlarr and Bazarr, where they exist. Then update each app's page and
-  [accepted risk 12](../.claude/security-register.md#accepted-risks), which covers Lidarr and Prowlarr:
-    - **Allowed Hosts:** only Bazarr's has been set (2026-12-29), which stops DNS rebinding there: [its page](apps/bazarr.md) lists the names
-      it needs. The others also need every name that other apps and scripts reach them by
-    - **Address** (the one the app listens on): Bazarr's is `0.0.0.0`, all interfaces, which looks like the default. `127.0.0.1` alone would
-      cut the app off from Traefik, as it's the container's own loopback
-    - **Trusted Networks:** [Bazarr's page](apps/bazarr.md#sign-in) has its value, SER's LAN IP with `/32`. Check whether the others have the
-      setting, and whether the same value suits them
 - **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
   itself (a book's **Tools** tab), but its books folder is read-only.
 - **NAS in Beszel:** show the NAS's status too. It doesn't need Docker: Beszel's docs have a

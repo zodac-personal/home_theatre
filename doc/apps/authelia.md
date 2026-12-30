@@ -8,7 +8,7 @@ The identity provider: every sign-in that isn't an app's own goes through it, as
 | Item             | Details                                                                |
 |------------------|------------------------------------------------------------------------|
 | **Host**         | SER                                                                    |
-| **Address**      | `auth.<domain>`                                                        |
+| **Address**      | `auth.<domain>` (`authelia.<domain>` redirects)                        |
 | **Compose file** | [`compose/authelia.yml`](../../compose/authelia.yml)                   |
 | **Sign-in**      | Its own portal                                                         |
 | **Data**         | `storage/authelia/`, `storage/authelia-db/`, `storage/authelia-cache/` |

@@ -108,6 +108,14 @@ services:
       traefik.http.services.authelia.loadbalancer.server.port: "${AUTHELIA_INTERNAL_PORT:-9091}"
       # Closes idle connections before Authelia does (docker/traefik/config/dynamic_configs/serverstransport_authelia.yml)
       traefik.http.services.authelia.loadbalancer.serverstransport: "authelia@file"
+      # Redirect from 'authelia' subdomain to 'auth' subdomain
+      traefik.http.routers.authelia-redirect.rule: "Host(`authelia.${DOMAIN_NAME}`)"
+      traefik.http.routers.authelia-redirect.entryPoints: "websecure"
+      traefik.http.routers.authelia-redirect.tls: "true"
+      traefik.http.routers.authelia-redirect.middlewares: "authelia-redirect-regex"
+      traefik.http.middlewares.authelia-redirect-regex.redirectregex.regex: "^https://authelia\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.authelia-redirect-regex.redirectregex.replacement: "https://auth.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.authelia-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.authelia.http.name: "Authelia (Identity Platform)"
       kuma.authelia.http.url: "https://auth.${DOMAIN_NAME}/api/health"

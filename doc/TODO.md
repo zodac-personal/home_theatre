@@ -104,7 +104,7 @@ A database's password is only worth moving if its app reads it from a file too, 
       `linkwarden.` to `bookmark.`, `navidrome.` to `music.`, `ottrbox.` to `ftp.`, `romm.` to `game.` and `tandoor.` to `recipe.`
     - `homarr.` to the root domain
     - `uptime-kuma.` to `monitor.`, in Oracle's file-based routes (`service_uptime-kuma.yml`) instead of labels
-- **NAS in Beszel:** show the NAS's status too, once Beszel is running. It doesn't need Docker: Beszel's docs have a
+- **NAS in Beszel:** show the NAS's status too. It doesn't need Docker: Beszel's docs have a
   [Synology package](https://www.beszel.dev/guide/third-party-integrations/synology-package) of its agent, from the SynoCommunity repository.
   Check first which user it runs as, and leave SMART off, as that means running the agent as root.
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.

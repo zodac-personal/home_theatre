@@ -32,6 +32,11 @@ To send books to an e-reader, set up a mail server under **Settings** > **Email*
 
 ![AudioBookShelf email settings, for Gmail](../abs_email_config.png)
 
+## Phone apps
+
+- **Android:** [Audiobookshelf](https://play.google.com/store/apps/details?id=com.audiobookshelf.app), the official app
+- **iOS:** [Still](https://apps.apple.com/app/still-for-audiobookshelf/id6754208326), a third-party app
+
 ## Backups
 
 **Settings** > **Backups** > **Create Backup** makes a file with the database (users, progress and settings), and the items' and

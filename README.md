@@ -36,6 +36,7 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | Logo                                                                      | App                                          | What it does                      | Host | Address                |
 |---------------------------------------------------------------------------|----------------------------------------------|-----------------------------------|------|------------------------|
 | <img src="logos/audiobookshelf.png" alt="AudioBookShelf logo" width="24"> | [AudioBookShelf](doc/apps/audiobookshelf.md) | Ebooks and audiobooks             | Main | `book.<domain>`        |
+| <img src="logos/bragibooks.png" alt="Bragibooks logo" width="24">         | [Bragibooks](doc/apps/bragibooks.md)         | Audiobook converter, to M4B       | Main | LAN only, port `4020`  |
 | <img src="logos/dispatcharr.png" alt="Dispatcharr logo" width="24">       | [Dispatcharr](doc/apps/dispatcharr.md)       | IPTV channels and guide, for Emby | Main | `dispatcharr.<domain>` |
 | <img src="logos/emby.png" alt="Emby logo" width="24">                     | [Emby](doc/apps/emby.md)                     | Films, series, live TV and sport  | Main | `emby.<domain>`        |
 | <img src="logos/navidrome.png" alt="Navidrome logo" width="24">           | [Navidrome](doc/apps/navidrome.md)           | Music and podcasts                | Main | `music.<domain>`       |

@@ -20,6 +20,8 @@ Library, reader and player for ebooks and audiobooks.
   `.m4b`), so an ebook and its audiobook are one item here.
 - Make one library per person, with any name and the folder `/ebooks/<username>`, and choose who can open it under **Settings** >
   **Users**. `/ebooks` is where `BOOKS_DIRECTORY` is mounted in the container, not a folder on the NAS.
+- [Bragibooks](bragibooks.md) turns an audiobook in several files, or one without chapters or details, into a single M4B. If the book still shows its
+  old chapters afterwards, [clear its saved details](bragibooks.md#audiobookshelf-still-shows-the-old-chapters).
 - It uses the `metadata.opf` and cover that [Shelfmark's script](shelfmark.md#metadata-for-audiobookshelf) puts beside each book, and keeps
   author pictures itself. The books are mounted read-only.
 - If books show **Invalid Cover**, use **Settings** > **Purge All Cache**, then reload the page without the browser's cache (Ctrl+Shift+R).

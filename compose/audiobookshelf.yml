@@ -2,6 +2,9 @@ networks:
   audiobookshelf:
     name: audiobookshelf
     driver: bridge
+  bragibooks:
+    name: bragibooks
+    driver: bridge
 
 services:
 
@@ -82,3 +85,76 @@ services:
       # Persistent volumes
       - ../storage/audiobookshelf/config/:/config/
       - ../storage/audiobookshelf/metadata/:/metadata/
+
+  # Audiobook converter, to a single M4B with metadata and chapters
+  bragibooks:
+    image: ghcr.io/djdembeck/bragibooks:2.5.0  # https://github.com/djdembeck/bragibooks/releases
+    container_name: bragibooks
+    hostname: bragibooks
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: "1024M"
+          pids: 256
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+      DIRECTORIES_INPUT_DIR: "/input"  # Without DIRECTORIES_COMPLETED_DIR, source files stay where they are, so /input can be read-only
+      DIRECTORIES_OUTPUT_DIR: "/output"
+      SERVER_API_ENDPOINT_ENABLED: "false"  # The API for external tools. The web page doesn't need it
+      # Conversion. Same layout as Shelfmark's, so a finished book can be moved beside its ebook
+      PROCESSING_PATH_FORMAT: "{author}/({year}) {title}/{title}"
+      # On by default, and then a book without chapters in AudiobookDB gets none, rather than one per file
+      PROCESSING_METADATA_UPSTREAM_ONLY: "false"
+    group_add:
+      - "${MEDIA_GID:?Media group ID missing}"  # DSM group 'media', the NAS's only grant (env/shared/media-paths.env.template)
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      # The image has no wget or curl, so use bash's own TCP support
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"ok\"' <&3" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - bragibooks
+    ports:
+      - "${MAIN_HOST_IP}:4020:8000"  # LAN only (no Traefik labels), as Bragibooks has no login: .claude/security-register.md #12
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev  # Only holds small job files: audio is written straight to /output
+    # Dedicated ID 2219 (same on every host, no host account). NAS paths are reached through the DSM group 'media'
+    # (group_add above), never this UID
+    # Host setup, from the repo root on Main:
+    #   One-off, before the first start:
+    #     sudo mkdir -p storage/bragibooks/config
+    #     sudo chown -R 2219:2219 storage/bragibooks
+    #     (. env/shared/media-paths.env && sudo mkdir -p "${DATA_DIRECTORY}/bragibooks/output")
+    #     docker compose up -d bragibooks
+    user: "2219:2219"
+    volumes:
+      # Volume mounts from host system. NAS paths: create_host_path: false, so the container won't start without the
+      # NAS rather than Docker creating them empty on the local disk (see compose/emby.yml)
+      - type: bind
+        source: "${BOOKS_DIRECTORY:?Books directory missing}"  # The library itself, never writable: files can be hardlinks to seeding torrents
+        target: /input
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${DATA_DIRECTORY:?Data directory missing}/bragibooks/output"
+        target: /output
+        bind:
+          create_host_path: false
+      # Persistent volumes
+      - ../storage/bragibooks/config/:/config/

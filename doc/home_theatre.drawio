@@ -862,7 +862,10 @@
           </Array>
         </mxGeometry>
       </mxCell>
-    </root>
+          <mxCell id="bragibooks" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;" value="&lt;a href=&quot;https://github.com/djdembeck/bragibooks&quot;&gt;Bragibooks&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Audiobook Converter&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+        <mxGeometry height="40" width="120" x="1120" y="760" as="geometry" />
+      </mxCell>
+</root>
     </mxGraphModel>
   </diagram>
 </mxfile>

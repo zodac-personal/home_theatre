@@ -73,12 +73,12 @@ services:
       traefik.http.routers.dozzle.tls: "true"
       traefik.http.routers.dozzle.middlewares: "no-forward-auth@file"
       traefik.http.services.dozzle.loadbalancer.server.port: "8080"
-      # Redirect from 'logs' subdomain to 'log' subdomain
-      traefik.http.routers.dozzle-redirect.rule: "Host(`logs.${DOMAIN_NAME}`)"
+      # Redirect from 'logs' and 'dozzle' subdomains to 'log' subdomain
+      traefik.http.routers.dozzle-redirect.rule: "Host(`logs.${DOMAIN_NAME}`) || Host(`dozzle.${DOMAIN_NAME}`)"
       traefik.http.routers.dozzle-redirect.entryPoints: "websecure"
       traefik.http.routers.dozzle-redirect.tls: "true"
       traefik.http.routers.dozzle-redirect.middlewares: "dozzle-redirect-regex"
-      traefik.http.middlewares.dozzle-redirect-regex.redirectregex.regex: "^https://logs\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.dozzle-redirect-regex.redirectregex.regex: "^https://(?:logs|dozzle)\\.${DOMAIN_NAME}(.*)"
       traefik.http.middlewares.dozzle-redirect-regex.redirectregex.replacement: "https://log.${DOMAIN_NAME}$${1}"
       traefik.http.middlewares.dozzle-redirect-regex.redirectregex.permanent: "true"
       # Monitor config

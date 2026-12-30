@@ -14,9 +14,7 @@ jobs:
     name: Documentation Analysis
     runs-on: ubuntu-latest
     permissions:
-      actions: read
       contents: read
-      security-events: write
 
     steps:
       - name: Checkout repository

@@ -34,6 +34,12 @@ services:
       # The app copies its whole database to its temporary directory for each backup (System > Backup, also weekly). The
       # image's default is under /run, whose tmpfs is far too small, so it goes on disk too
       TMPDIR: "/config/tmp"
+      # Network config
+      # The only host names it answers to, which stops DNS rebinding (a web page reaching it through a browser on the LAN): its public
+      # name, its container name (other apps) and Main's LAN IP (Homarr, the backup's export). Loopback is always allowed
+      PROWLARR__SERVER__ALLOWEDHOSTS: "prowlarr.${DOMAIN_NAME:?Domain name missing},prowlarr,${MAIN_HOST_IP:?Main host IP missing}"
+      # Trust X-Forwarded-* from Traefik only, never the whole LAN: whoever is trusted can get past the allowed hosts
+      PROWLARR__SERVER__TRUSTEDNETWORKS: "${REVERSE_PROXY_HOST_IP:?Reverse proxy host IP missing}/32"
     healthcheck:
       interval: 30s
       retries: 3

@@ -123,9 +123,9 @@ Decided by the owner; revisit only if the stated condition changes.
 - **19. Emby can write to the whole media library (2026-12-19; accepted 2026-12-24).** `compose/emby.yml` mounts every
   media directory read-write, and Emby is public with only its own login (no Authelia), so a compromise could wipe or
   encrypt every library. Read-only mounts aren't an option: Emby saves its metadata (NFO files, artwork) alongside the
-  media, and the owner uses it to delete media. The NAS's snapshots don't cover the
-  media, which the owner considers less important (2026-12-31), so a wipe couldn't be undone. Revisit if Emby stops saving metadata into media folders and deletion
-  moves elsewhere.
+  media, and the owner uses it to delete media. The NAS takes snapshots of the
+  media (owner, 2026-12-31), so a wipe can be undone if it's noticed before they expire. Revisit if Emby stops saving
+  metadata into media folders and deletion moves elsewhere, or if the snapshots stop.
 - **21. Uptime Kuma's 2FA isn't checked (2026-12-19; accepted 2026-12-24).** `monitor.<domain>` on Oracle is public with
   only Uptime Kuma's own login, by design (no dependency on SER), and it holds the notification credentials and AutoKuma's
   login. The owner judges it low risk: it's only a monitor, and AutoKuma recreates its monitors from the container labels.

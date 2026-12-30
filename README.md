@@ -78,7 +78,6 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 | <img src="logos/apprise.png" alt="Apprise logo" width="24">                     | [Apprise](doc/apps/apprise.md)                     | Sends notifications to Discord         | SER                | `apprise.<domain>`   |
 | <img src="logos/autokuma.png" alt="AutoKuma logo" width="24">                   | [AutoKuma](doc/apps/autokuma.md)                   | Creates Uptime Kuma's monitors         | Main, SER          | -                    |
 | <img src="logos/beszel.png" alt="Beszel logo" width="24">                       | [Beszel](doc/apps/beszel.md)                       | Host status, history and alerts        | SER, agent on Main | `beszel.<domain>`    |
-| <img src="logos/dash.png" alt="Dash logo" width="24">                           | [Dash](doc/apps/dash.md)                           | Server usage                           | Main, SER          | `dash.<domain>`      |
 | <img src="logos/dozzle.png" alt="Dozzle logo" width="24">                       | [Dozzle](doc/apps/dozzle.md)                       | Container logs                         | SER, agents on all | `log.<domain>`       |
 | <img src="logos/grafana.png" alt="Grafana logo" width="24">                     | [Grafana](doc/apps/grafana.md)                     | Traffic dashboard, with Loki and Alloy | SER                | `access.<domain>`    |
 | <img src="logos/lancensus.png" alt="LANCensus logo" width="24">                 | [LANCensus](doc/apps/lancensus.md)                 | Network scanner                        | SER                | `lancensus.<domain>` |
@@ -112,7 +111,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 ### Second factor by app
 
-- **2FA for everyone**: Apprise, Bazarr, Beszel, Dash, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr,
+- **2FA for everyone**: Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr,
   Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
@@ -128,7 +127,6 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 | AudioBookShelf             | Main       | OIDC                     | 1FA                   |                                                                                                 |
 | Bazarr                     | Main       | Forward-auth             | 2FA                   | `/api` is open: only Bazarr's API key protects it                                               |
 | Beszel                     | SER        | Forward-auth and OIDC    | 2FA                   | `/api/health` and the agents' path are open; see [Beszel](doc/apps/beszel.md)                   |
-| Dash                       | Main + SER | Forward-auth             | 2FA                   | `/main/info` and `/ser/info` are open                                                           |
 | Dispatcharr                | Main       | Forward-auth, basic auth | 2FA                   | Once **Reverse Proxy Auth** is on; see [Dispatcharr](doc/apps/dispatcharr.md)                   |
 | Diurnal                    | Main       | OIDC                     | Admins 2FA, users 1FA |                                                                                                 |
 | Dozzle                     | SER        | OIDC                     | 2FA                   |                                                                                                 |

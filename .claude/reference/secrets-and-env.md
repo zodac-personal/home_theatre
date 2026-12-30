@@ -142,12 +142,8 @@ avoid that:
 ## User/group IDs
 
 Each app has its own hard-coded UID (same on every host), not an env variable — see "Container user IDs" in
-`compose-hardening.md` for the convention and ID list. The exceptions:
-
-- `PUID_ROOT` / `PGID_ROOT` (`0:0`) — only for containers that genuinely need root (document why in a
-  comment next to the `user:` line). Docker API access is not a reason: use a socket proxy ("Docker socket access" in
-  `compose-hardening.md`).
-- Oracle has no ID variables; its services already use hard-coded IDs.
+`compose-hardening.md` for the convention and ID list. A container that genuinely needs root gets `user: "0:0"`, with the reason
+in a comment next to it. Docker API access is not a reason: use a socket proxy ("Docker socket access" in `compose-hardening.md`).
 
 ## Directory mount variables
 

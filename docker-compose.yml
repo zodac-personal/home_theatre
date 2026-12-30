@@ -9,8 +9,6 @@ include:
     env_file: [ ./env/base.env, ./env/shared/media-paths.env ]
   - path: ./compose/beszel-agent.yml
     env_file: [ ./env/base.env, ./env/beszel-agent.env ]
-  - path: ./compose/dash.yml
-    env_file: [ ./env/base.env, ./env/dash.env ]
   - path: ./compose/diurnal.yml
     env_file: [ ./env/base.env, ./env/diurnal.env ]
   - path: ./compose/doplarr.yml

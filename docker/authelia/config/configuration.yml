@@ -146,18 +146,6 @@ access_control:
       policy: 'two_factor'
       subject:
         - [ "group:beszel_admins" ]
-    # Dash
-    - domain: 'dash.{{ env "DOMAIN_NAME" }}'
-      resources:
-        - '^/favicon\.ico$'
-        - '^/(main|ser)/info$'
-      policy: 'bypass'
-      methods:
-        - 'GET'
-    - domain: 'dash.{{ env "DOMAIN_NAME" }}'
-      policy: 'two_factor'
-      subject:
-        - [ "group:dash_admins" ]
     # Traefik (/ping has its own router without forward-auth, in compose/traefik.yml)
     - domain: 'traefik.{{ env "DOMAIN_NAME" }}'
       resources:

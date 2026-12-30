@@ -94,7 +94,6 @@ services:
       - apprise
       - authelia
       - beszel
-      - dash-ser
       - dozzle
       - grafana
       - homarr

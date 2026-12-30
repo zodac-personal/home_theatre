@@ -9,8 +9,6 @@ include:
     env_file: [ ./env/base.env, ./env/shared/uptime-kuma-login.env, ./env/autokuma-ser.env ]
   - path: ./compose/beszel.yml
     env_file: [ ./env/base.env ]
-  - path: ./compose/dash-ser.yml
-    env_file: [ ./env/base.env, ./env/dash-ser.env ]
   - path: ./compose/dozzle.yml
     env_file: [ ./env/base.env, ./env/dozzle.env ]
   - path: ./compose/grafana.yml

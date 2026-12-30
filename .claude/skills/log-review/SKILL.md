@@ -79,12 +79,4 @@ Remove an entry once it no longer applies.
 - **Beszel's agents (Main, SER):** "Connection closed" and "WebSocket connection failed" for a minute or so while the hub, Traefik or
   Authelia restarts. If it goes on, the code says why: 401 is a token the hub doesn't know, 302, 303 or 403 is Authelia, 307 is Traefik not
   reaching the hub. On Main, also from 2026-12-30 02:19 to 02:24 UTC (401), while it was being set up.
-- **Dashdot (Main, SER), at each start:**
-    - "Could not write the config file ... These changes are applied, but not saved" (twice): `docker/dash/config/dashdot.yaml` is
-      mounted read-only on purpose, as Dashdot would otherwise fill the tracked file with its defaults and each host's drives. Any other
-      config error is real, and stops it from starting.
-    - "Reading storage info through /mnt/host, because the host's processes are not visible": it isn't privileged and has no
-      `pid: host`, as either would weaken the host's protection. "Some drives have no usage info" is a different warning, and is real.
-    - SER only: a long list of `/var/lib/docker/zfs/graph/...` mounts, "not part of any shown drive". Docker's `zfs` storage driver
-      gives each container its own dataset, and Dashdot lists every mount it sees.
 - **Whisper:** "HF_TOKEN is not set, so WhisperX speaker diarization is disabled" at start. Bazarr never asks for speaker labels.

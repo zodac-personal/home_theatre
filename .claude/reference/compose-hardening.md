@@ -45,7 +45,7 @@ CI checks the checklist below on every push (`.github/scripts/check_compose_base
 - **Explicit non-root `user:`, one ID per app** — see "Container user IDs" below for the convention and the
   ID list. Docker API access never needs root, and never means mounting the socket into the app: see "Docker socket
   access" below. Only use
-  `${PUID_ROOT}:${PGID_ROOT}` when the image genuinely needs root, and say why in a comment (`dash`: host metrics).
+  `user: "0:0"` when the image genuinely needs root, and say why in a comment. No service does today.
   Don't treat "this existing service runs as root" as proof it's necessary: Tunarr's "root needed for MeiliSearch DB"
   turned out to be two unwritable default paths, each fixed with an env var, Linkwarden's "root needed for
   Playwright" was never true (its Chromium archives fine as `2103`), and `reitti-db`/`reitti-tile-cache` ran
@@ -103,7 +103,7 @@ Rules:
 
 | Range / ID    | Assigned to                                                                       | Status                                       |
 |---------------|-----------------------------------------------------------------------------------|----------------------------------------------|
-| `0`           | Only where the image needs root, with a reason (`dash`, `dash-ser`: host metrics) | —                                            |
+| `0`           | Only where the image needs root, with a reason (no service today)                 | —                                            |
 | `1000`        | `uptime-kuma` (Oracle) — image-fixed, embedded MariaDB requires it                | done                                         |
 | **2000–2099** | **Platform**                                                                      |                                              |
 | `2000`        | `traefik` + `traefik-provider` (SER), `traefik-oracle` (Oracle)                   | done                                         |

@@ -3,7 +3,7 @@
 <img src="../../logos/beszel.png" alt="Beszel logo" width="64">
 
 Status of the hosts and their containers, with history and alerts. The hub on SER has the website, and an agent on each host sends it the
-figures. It will replace [Dash](dash.md).
+figures.
 
 | Item             | Details                                                                                                            |
 |------------------|--------------------------------------------------------------------------------------------------------------------|

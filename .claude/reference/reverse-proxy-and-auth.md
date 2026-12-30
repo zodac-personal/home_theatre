@@ -112,7 +112,7 @@ Notes from past review findings, worth checking against when writing a new rule:
   Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
   `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
   (2026-12-19) the `servarr` policy, i.e. Radarr and Sonarr, whose API sits behind the app's API key rather than an
-  Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all), `dash`
+  Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all)
   and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`
   stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Also (2026-12-24, security register #17) the
   forward-auth `qbittorrent`, `torrent`, `lidarr`, `prowlarr`, `bazarr` and `dispatcharr` hosts;

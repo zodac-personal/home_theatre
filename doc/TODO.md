@@ -94,13 +94,6 @@ A database's password is only worth moving if its app reads it from a file too, 
   instead of straight to Discord. Low priority. Each app gets its own key with a random suffix, and a row in that page's table.
 - **Audiobooks:** find a way to turn the MP3 ones into a single M4B, as Shelfmark also downloads MP3s. AudioBookShelf can make an M4B
   itself (a book's **Tools** tab), but its books folder is read-only.
-- **App names as hostnames:** make each app's own name redirect to its current URL, for the apps whose URL uses another word: `reitti.`
-  to `map.` and `homebox.` to `inventory.`, for example. The current URLs stay the main ones. Copy the redirect that Dozzle has from
-  `logs.` to `log.` (`compose/dozzle.yml`), and check that each new name has a DNS record in Cloudflare. The rest are:
-    - `audiobookshelf.` to `book.`, `authelia.` to `auth.`, `dozzle.` to `log.`, `filebrowser.` to `file.`, `grafana.` to `access.`,
-      `linkwarden.` to `bookmark.`, `navidrome.` to `music.`, `romm.` to `game.` and `tandoor.` to `recipe.`
-    - `homarr.` to the root domain
-    - `uptime-kuma.` to `monitor.`, in Oracle's file-based routes (`service_uptime-kuma.yml`) instead of labels
 - **NAS in Beszel:** show the NAS's status too. It doesn't need Docker: Beszel's docs have a
   [Synology package](https://www.beszel.dev/guide/third-party-integrations/synology-package) of its agent, from the SynoCommunity repository.
   Check first which user it runs as, and leave SMART off, as that means running the agent as root.

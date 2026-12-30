@@ -121,7 +121,8 @@ Notes from past review findings, worth checking against when writing a new rule:
   `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off); and (2026-12-29, when it was added) `shelfmark_admins`, whose
   `shelfmark_users` stay on `one_factor` (Shelfmark's `DISABLE_LOCAL_AUTH` is on); and (2026-12-30, when it was added) `beszel`, with
   forward-auth over the whole host on top of OIDC. Its superuser password login can't be turned off, and blocking that path isn't enough:
-  the same login also answers under the collection's fixed ID (`/api/collections/pbc_3142635823/auth-with-password`, tested on 0.21.2);
+  the same login also answers under the collection's fixed ID (`/api/collections/pbc_3142635823/auth-with-password`, tested on 0.21.2). Main's agent gets one exact `GET` bypass,
+  `^/api/beszel/agent-connect$`, where the hub asks for a token;
   and (2026-12-30) `sonarqube_admins`, who can install plugins (code that runs on Main), whose `sonarqube_users` stay on `one_factor`.
   SonarQube can't turn its password login off, so its router's rule leaves out password requests, and only the LAN port takes them.
   A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own

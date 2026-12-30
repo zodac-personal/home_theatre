@@ -138,6 +138,7 @@ access_control:
     - domain: 'beszel.{{ env "DOMAIN_NAME" }}'
       resources:
         - '^/api/health$'
+        - '^/api/beszel/agent-connect$'  # Main's agent. The hub refuses it without a host's token
       policy: 'bypass'
       methods:
         - 'GET'

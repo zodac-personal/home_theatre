@@ -1,0 +1,166 @@
+networks:
+  beszel-agent:
+    name: beszel-agent
+    driver: bridge
+  beszel-agent-socket-proxy:
+    name: beszel-agent-socket-proxy
+    driver: bridge
+    internal: true  # No egress: only beszel-agent and its socket proxy
+
+# Bind-mounted from env/secrets/, so the host files' owner and mode decide who can read them: host setup is above
+# beszel-agent's user: line. https://docs.docker.com/reference/compose-file/secrets/ | .claude/reference/secrets-and-env.md
+secrets:
+  beszel_agent_token:
+    file: ../env/secrets/beszel_agent_token
+  beszel_hub_public_key:
+    file: ../env/secrets/beszel_hub_public_key
+
+services:
+
+  # Beszel agent for the Main host. Reads the host's figures from /proc and /sys, which every container can see: no host files, no
+  # capabilities and no host networking. It connects to the hub and listens on nothing.
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2-alpine  # https://github.com/henrygd/beszel/releases - the same as SER's agent
+    container_name: beszel-agent
+    hostname: beszel-agent
+    cap_drop:
+      - ALL
+    depends_on:
+      beszel-agent-socket-proxy:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "128M"
+          pids: 64
+    environment:
+      # Hub config
+      # The public address: the hub publishes no port on the LAN. Authelia lets only this one path through (its access_control rules), and
+      # the hub proves its identity with its key before anything is sent
+      HUB_URL: "https://beszel.${DOMAIN_NAME:?[beszel-agent] Domain name missing}"
+      KEY_FILE: "/run/secrets/beszel_hub_public_key"
+      TOKEN_FILE: "/run/secrets/beszel_agent_token"
+      DISABLE_SSH: "true"  # Don't listen for connections from the hub
+      # Agent config
+      DOCKER_HOST: "tcp://beszel-agent-socket-proxy:2375"  # Filtered: container list and stats only
+      DOCKER_IMAGE_CHECK: "false"  # Tags are pinned, and the socket proxy refuses image reads
+      PACKAGE_UPDATES_INTERVAL: "0"  # It would check this container's packages, not the host's
+      SKIP_SYSTEMD: "true"  # Needs the host's D-Bus socket
+    healthcheck:
+      interval: 60s  # Upstream recommends 60s or more
+      retries: 3
+      start_period: 30s
+      test: [ "CMD", "/agent", "health" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - beszel-agent
+      - beszel-agent-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    secrets:
+      - beszel_agent_token
+      - beszel_hub_public_key
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    # Dedicated ID 2012 (same on every host, no host account). Host setup, from the repo root on Main:
+    #   One-off:
+    #     sudo install -d -o 2012 -g 2012 -m 700 storage/beszel storage/beszel/agent
+    #   Whenever a secret is created or changed (doc/apps/beszel.md says where they come from):
+    #     sudo chown 2012:2012 env/secrets/beszel_agent_token env/secrets/beszel_hub_public_key
+    #     sudo chmod 400 env/secrets/beszel_agent_token env/secrets/beszel_hub_public_key
+    user: "2012:2012"
+    volumes:
+      # Persistent volumes (the fingerprint that ties this host to its token)
+      - ../storage/beszel/agent/:/var/lib/beszel-agent/
+      # Volume mounts from host system: an empty folder on each data disk, enough to read the disk's size but none of its files ("Disks" in
+      # doc/apps/beszel.md). create_host_path: false, so the agent won't start without a disk rather than show the wrong one's figures
+      - type: bind
+        source: /mnt/${BESZEL_DISK_1:?[beszel-agent] Disk 1 missing}/.beszel
+        target: /extra-filesystems/disk1__${BESZEL_DISK_1}  # Shown as the name after the '__'
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/${BESZEL_DISK_2:?[beszel-agent] Disk 2 missing}/.beszel
+        target: /extra-filesystems/disk2__${BESZEL_DISK_2}  # Shown as the name after the '__'
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/${BESZEL_DISK_3:?[beszel-agent] Disk 3 missing}/.beszel
+        target: /extra-filesystems/disk3__${BESZEL_DISK_3}  # Shown as the name after the '__'
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/${BESZEL_DISK_4:?[beszel-agent] Disk 4 missing}/.beszel
+        target: /extra-filesystems/disk4__${BESZEL_DISK_4}  # Shown as the name after the '__'
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/${BESZEL_DISK_5:?[beszel-agent] Disk 5 missing}/.beszel
+        target: /extra-filesystems/disk5__${BESZEL_DISK_5}  # Shown as the name after the '__'
+        read_only: true
+        bind:
+          create_host_path: false
+
+  # Filtered Docker API for beszel-agent. CetusGuard rather than linuxserver/socket-proxy, which can't allow the container list and
+  # stats without 'inspect' too ("Docker socket access" in .claude/reference/compose-hardening.md)
+  beszel-agent-socket-proxy:
+    image: hectorm/cetusguard:v1.2.1  # https://github.com/hectorm/cetusguard/releases
+    container_name: beszel-agent-socket-proxy
+    hostname: beszel-agent-socket-proxy
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: "64M"
+          pids: 64
+    environment:
+      CETUSGUARD_BACKEND_ADDR: "unix:///var/run/docker.sock"
+      CETUSGUARD_FRONTEND_ADDR: "tcp://:2375"
+      # Everything else is refused, apart from the built-in rules (/_ping, /info, /version)
+      CETUSGUARD_RULES: |
+        ! Container list
+        GET %API_PREFIX_CONTAINERS%/json
+        ! CPU, memory and network figures
+        GET %API_PREFIX_CONTAINERS%/%CONTAINER_ID_OR_NAME%/stats
+    group_add:
+      - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
+    healthcheck:
+      # Only shows that the process is alive: the image has nothing but this binary, so it can't send a request to itself
+      interval: 60s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "/cetusguard", "-version" ]
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - beszel-agent-socket-proxy
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    # Dedicated ID 2011, shared by every socket proxy (same on every host, no host account); the socket is reached
+    # through group_add, not root. No host setup needed.
+    user: "2011:2011"
+    volumes:
+      # Docker socket mount from host system: read-only here, but that doesn't limit the API, the proxy's rules do
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"

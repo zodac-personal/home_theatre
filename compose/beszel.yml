@@ -100,7 +100,7 @@ services:
       beszel:
         condition: service_healthy
       beszel-agent-ser-socket-proxy:
-        condition: service_started  # Its image has nothing to run a healthcheck with
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -178,7 +178,13 @@ services:
         GET %API_PREFIX_CONTAINERS%/%CONTAINER_ID_OR_NAME%/stats
     group_add:
       - "${DOCKER_GID:?Docker group ID missing}"  # The host's docker group, which owns the socket (env/base.env)
-    # Healthcheck: none, as the image holds only the CetusGuard binary, which has no check of its own (v1.2.1)
+    healthcheck:
+      # Only shows that the process is alive: the image has nothing but this binary, so it can't send a request to itself
+      interval: 60s
+      retries: 3
+      start_period: 10s
+      test: [ "CMD", "/cetusguard", "-version" ]
+      timeout: 5s
     logging:
       driver: json-file
       options:

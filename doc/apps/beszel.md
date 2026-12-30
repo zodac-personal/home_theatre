@@ -3,28 +3,32 @@
 <img src="../../logos/beszel.png" alt="Beszel logo" width="64">
 
 Status of the hosts and their containers, with history and alerts. The hub on SER has the website, and an agent on each host sends it the
-figures. So far only SER has an agent. It will replace [Dash](dash.md) once Main has one too.
+figures. It will replace [Dash](dash.md).
 
-| Item             | Details                                                                                               |
-|------------------|-------------------------------------------------------------------------------------------------------|
-| **Host**         | SER (hub and agent)                                                                                   |
-| **Address**      | `beszel.<domain>`                                                                                     |
-| **Compose file** | [`compose/beszel.yml`](../../compose/beszel.yml)                                                      |
-| **Sign-in**      | Forward-auth on the whole site, then OIDC, both 2FA (`beszel_admins`); `/api/health` is open          |
-| **Data**         | `storage/beszel/data/` (hub), `storage/beszel/agent/` (SER's agent)                                   |
-| **Backup**       | [Full backup](../backups.md#full-backups)                                                             |
-| **Upstream**     | [henrygd/beszel](https://github.com/henrygd/beszel)                                                   |
+| Item             | Details                                                                                                            |
+|------------------|--------------------------------------------------------------------------------------------------------------------|
+| **Host**         | SER (hub and agent), Main (agent)                                                                                  |
+| **Address**      | `beszel.<domain>`                                                                                                  |
+| **Compose file** | [`compose/beszel.yml`](../../compose/beszel.yml), [`compose/beszel-agent.yml`](../../compose/beszel-agent.yml)     |
+| **Sign-in**      | Forward-auth on the whole site, then OIDC, both 2FA (`beszel_admins`); `/api/health` and the agents' path are open |
+| **Data**         | `storage/beszel/data/` (hub), `storage/beszel/agent/` (each host's agent)                                          |
+| **Backup**       | [Full backup](../backups.md#full-backups)                                                                          |
+| **Upstream**     | [henrygd/beszel](https://github.com/henrygd/beszel)                                                                |
 
 ## How it works
 
 - **No access to the hosts:** an agent reads the host's CPU, memory, load and temperatures from `/proc` and `/sys`, which every container
   can see. It runs without root, capabilities, host files or host networking, so breaking into it doesn't give control of the host.
+- **Connection:** the agents connect to the hub, never the other way round. SER's uses Docker's network. Main's uses `beszel.<domain>`, where
+  Authelia lets only `/api/beszel/agent-connect` through without a login: the hub refuses it without a host's token, and the agent checks
+  the hub's key before it sends anything.
 - **Containers:** the agent gets the container list and their CPU, memory and network figures from Docker, through a socket proxy that
   refuses everything else, including settings and logs ([Dozzle](dozzle.md) has the logs). Clicking a container still opens a panel for
   them, which stays empty: Beszel has no setting to hide it.
 - **Network traffic:** use the containers' graphs, such as Traefik's for SER's traffic (it counts proxied traffic twice: from the visitor,
   and to the app). The host's own network graph shows only the agent's traffic, as it isn't on the host's network.
-- **Disks:** the agent finds the disk Docker is on, and SER's ZFS pools through `/dev/zfs`. It can't tell which disk a pool is on, so
+- **Disks:** the agent finds the disk Docker is on, SER's ZFS pools through `/dev/zfs`, and Main's other disks through an empty folder on
+  each ([Disks](#disks)). It can't tell which disk a pool is on, so
   `FILESYSTEM` names SER's for the read and write figures (without it, the agent guesses and logs a warning).
 - **ZFS sizes:** a pool shows about 3% smaller than in `zpool list`, because ZFS keeps that space for itself. `zfs list` has the same
   figures as Beszel.
@@ -99,6 +103,32 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
 SER should turn green within a minute. The agent's container is healthy even when the hub refuses it, so if SER stays red, look in its log:
 `invalid signature` means the public key is wrong.
 
+### Main's agent
+
+1. On SER, restart Authelia for the rule that lets the agent through:
+
+    ```bash
+    docker compose -f docker-compose-ser.yml up -d --force-recreate authelia --wait
+    ```
+
+2. On Main, from the repo root, copy `env/beszel-agent.env.template` to `env/beszel-agent.env` and fill in the disks. Each needs its folder
+   first ([Disks](#disks)).
+3. In Beszel, click **Add System**, with the name `Main` and the host `beszel-agent`. Save its public key (the same as SER's) and token on
+   Main, and only then click **Add System** in the dialog:
+
+    ```bash
+    (umask 077 && read -rp 'Public key: ' v && printf '%s\n' "${v}" > env/secrets/beszel_hub_public_key)
+    (umask 077 && read -rsp 'Token: ' v && printf '%s\n' "${v}" > env/secrets/beszel_agent_token)
+    sudo chown 2012:2012 env/secrets/beszel_hub_public_key env/secrets/beszel_agent_token
+    sudo chmod 400 env/secrets/beszel_hub_public_key env/secrets/beszel_agent_token
+    sudo install -d -o 2012 -g 2012 -m 700 storage/beszel storage/beszel/agent
+    docker compose up -d beszel-agent --wait
+    ```
+
+4. Set Main's alerts with the bell beside it.
+
+If Main stays red, its agent's log says why: `403` or `302` means that Authelia didn't let it through, and `401` that the token is wrong.
+
 ### Client secret
 
 Beszel keeps the OIDC client secret in its database, so there is no file for it on SER. To make a new one, run Authelia's
@@ -145,6 +175,10 @@ New disks aren't found automatically. For each one, from the repo root on its ho
    sudo ./scripts/create-beszel-folders.sh /mnt/<disk>
    ```
 
-2. Add the folder to the agent's volumes, and recreate the agent
+2. Add the disk to `env/beszel-agent.env` and its template, and its folder to the volumes in `compose/beszel-agent.yml`, then recreate the
+   agent
+
+The agent doesn't start if one of its disks isn't mounted, so Main then shows as down. Once the disk is back, start the agent again with
+`docker compose up -d beszel-agent`.
 
 Leave network mounts out: the agent could hang while the NAS is off.

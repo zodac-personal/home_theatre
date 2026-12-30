@@ -7,7 +7,7 @@ Inventory of household belongings: where they are, what they cost, and their rec
 | Item             | Details                                                                                       |
 |------------------|-----------------------------------------------------------------------------------------------|
 | **Host**         | Main                                                                                          |
-| **Address**      | `inventory.<domain>`, LAN port `4011`                                                         |
+| **Address**      | `inventory.<domain>` (`homebox.<domain>` redirects), LAN port `4011`                          |
 | **Compose file** | [`compose/homebox.yml`](../../compose/homebox.yml)                                            |
 | **Sign-in**      | OIDC, 2FA (`homebox_admins`)                                                                  |
 | **Data**         | `storage/homebox/data/` (attachments), `storage/homebox-db/`                                  |

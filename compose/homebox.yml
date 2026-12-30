@@ -63,6 +63,14 @@ services:
       traefik.http.routers.homebox.tls: "true"
       traefik.http.routers.homebox.middlewares: "no-forward-auth@file"
       traefik.http.services.homebox.loadbalancer.server.port: "4011"
+      # Redirect from 'homebox' subdomain to 'inventory' subdomain
+      traefik.http.routers.homebox-redirect.rule: "Host(`homebox.${DOMAIN_NAME}`)"
+      traefik.http.routers.homebox-redirect.entryPoints: "websecure"
+      traefik.http.routers.homebox-redirect.tls: "true"
+      traefik.http.routers.homebox-redirect.middlewares: "homebox-redirect-regex"
+      traefik.http.middlewares.homebox-redirect-regex.redirectregex.regex: "^https://homebox\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.homebox-redirect-regex.redirectregex.replacement: "https://inventory.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.homebox-redirect-regex.redirectregex.permanent: "true"
       # Monitor config
       kuma.homebox.http.name: "Homebox (House Inventory)"
       kuma.homebox.http.url: "https://inventory.${DOMAIN_NAME}/api/v1/status"

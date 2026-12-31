@@ -3,7 +3,7 @@
 The security of the setup as it is now: what is open, what is in place, and the risks the owner has accepted. Check it before raising a
 finding, as it may already be accepted. Other planned work is in [`doc/TODO.md`](../doc/TODO.md).
 
-- **A new finding** goes under [Open findings](#open-findings), with the next free number (37), most serious first.
+- **A new finding** goes under [Open findings](#open-findings), with the next free number (38), most serious first.
 - **A fixed finding** is removed. If it added a protection worth knowing about, add that to [In place](#in-place).
 - **An accepted finding** moves to [Accepted risks](#accepted-risks): the risk, why it's accepted, and what would reopen it. Keep it short, as
   git has the history.
@@ -26,7 +26,7 @@ Don't weaken any of these. Exceptions are in `EXCEPTIONS` in `.github/scripts/ch
 - **Images:** all pinned to a version, and Traefik, Authelia, LLDAP and the socket proxies to a digest too
   ([`upgrades.md`](reference/upgrades.md)).
 - **Public access** ([`reverse-proxy.md`](../doc/reverse-proxy.md)): only through Cloudflare, with a country whitelist (except
-  SonarQube's API, for GitHub's runners), Authenticated Origin Pulls and TLS 1.3. Traefik adds a rate limit and security headers, and
+  SonarQube's API: accepted risk 37), Authenticated Origin Pulls and TLS 1.3. Traefik adds a rate limit and security headers, and
   removes forged identity headers.
 - **Sign-in** ([`reverse-proxy-and-auth.md`](reference/reverse-proxy-and-auth.md)): Authelia denies by default, and bans after three failed
   logins. High-value apps and most apps' admins need a second factor. Basic auth works only on the routers nzb360 needs.
@@ -88,3 +88,6 @@ Decided by the owner. Raise one again only if its "Revisit if" has happened. The
 - **36. Emby's login is public, and outside Authelia.** Its TV and mobile apps can't use Authelia. It checks passwords against LLDAP, so
   Authelia's ban doesn't apply to guesses there, and a guessed password also works on that user's `one_factor` apps. It's behind Traefik, with
   the shared rate limit.
+- **37. SonarQube's API is open to every country.** GitHub's runners send analyses to it, from networks and addresses that change too often to
+  list. Only `/api/` skips the country whitelist. SonarQube's login protects it, and Traefik refuses passwords there and limits the request
+  rate. Revisit if scans stop coming from GitHub's runners, or SonarQube has a flaw that can be used without logging in.

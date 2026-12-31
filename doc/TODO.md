@@ -38,6 +38,16 @@ first (these are from 2026-12-27):
 [Copy](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#copying-snapshots-between-repositories) the snapshots to a second
 repository created with `--copy-chunker-params`, back the other files up straight to it, and test a restore.
 
+## IoT network
+
+Put the smart home devices on a VLAN of their own, so that one that is hacked can't reach the other devices or the hosts. No VLANs are set up yet.
+
+- Find out whether the router (TP-Link HB410) can do it: its guest network may be enough, if it separates devices from the main one. Otherwise it
+  needs a router or firewall that supports VLANs, and a switch and access points that do too.
+- Decide what the VLAN may still reach, such as [AdGuard Home](apps/adguard-home.md) for DNS, and whether LANCensus should scan it.
+- Until then, the router's **Condition Pool** can give a type of device its own range of addresses, which AdGuard can apply rules to. That only
+  groups them: it doesn't separate them.
+
 ## Waiting for a release
 
 Check these when upgrading the app.

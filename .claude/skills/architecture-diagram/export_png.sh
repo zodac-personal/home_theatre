@@ -2,7 +2,7 @@
 # Exports a draw.io diagram to PNG headlessly, with the diagram embedded (so the PNG reopens in draw.io).
 #
 # Usage:  .claude/skills/architecture-diagram/export_png.sh [<diagram.drawio> [<output.png>]]
-#         Defaults: doc/home_theatre.drawio -> doc/home_theatre.png (the README's architecture diagram).
+#         Defaults: doc/homelab.drawio -> doc/homelab.png (the README's architecture diagram).
 #         Paths are relative to the repository root and must be inside it.
 #
 # Runs draw.io desktop from a pinned image (pulled on first use, ~2 GB): no draw.io install needed, in the
@@ -16,7 +16,7 @@ set -euo pipefail
 DRAWIO_IMAGE="rlespinasse/drawio-desktop-headless:v1.80.0@sha256:f651eedf650c1a54703c0a6e4f6135c133a0b90213e0560913fd0bc823e2d733"
 
 cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
-input="${1:-doc/home_theatre.drawio}"
+input="${1:-doc/homelab.drawio}"
 output="${2:-${input%.drawio}.png}"
 
 [[ -f "${input}" ]] || { echo "❌ No such diagram: ${input}" >&2; exit 1; }

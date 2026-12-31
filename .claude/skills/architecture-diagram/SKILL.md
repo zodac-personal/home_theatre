@@ -1,11 +1,11 @@
 ---
 name: architecture-diagram
-description: Update the architecture diagram (doc/home_theatre.drawio) and regenerate the README's PNG (doc/home_theatre.png) from it. Use whenever a service is added, moved between hosts, removed, renamed, or changes how it connects (proxy, SSO, logs, DB), or when the owner says the diagram or its PNG is out of date. The .drawio and the .png always change together.
+description: Update the architecture diagram (doc/homelab.drawio) and regenerate the README's PNG (doc/homelab.png) from it. Use whenever a service is added, moved between hosts, removed, renamed, or changes how it connects (proxy, SSO, logs, DB), or when the owner says the diagram or its PNG is out of date. The .drawio and the .png always change together.
 ---
 
 # Architecture diagram
 
-`README.md` shows `doc/home_theatre.png`; its source is `doc/home_theatre.drawio` (one page, ~80 KB of escaped
+`README.md` shows `doc/homelab.png`; its source is `doc/homelab.drawio` (one page, ~80 KB of escaped
 HTML). **Every change to the .drawio must re-export the PNG** in the same piece of work - a .drawio-only change
 leaves the README stale.
 
@@ -18,7 +18,7 @@ python3 .claude/skills/architecture-diagram/list_cells.py                       
 python3 .claude/skills/architecture-diagram/list_cells.py --area 200 200 960 560   # one region (e.g. the SER box)
 ```
 
-Then `grep -n '<id>' doc/home_theatre.drawio` for the exact XML of only the cells you will change.
+Then `grep -n '<id>' doc/homelab.drawio` for the exact XML of only the cells you will change.
 
 ## Editing
 
@@ -50,7 +50,7 @@ Keep the 40px grid: boxes at multiples of 20/40, with room for edges between the
 ## Export the PNG
 
 ```bash
-.claude/skills/architecture-diagram/export_png.sh                          # doc/home_theatre.drawio -> doc/home_theatre.png
+.claude/skills/architecture-diagram/export_png.sh                          # doc/homelab.drawio -> doc/homelab.png
 .claude/skills/architecture-diagram/export_png.sh <in.drawio> [<out.png>]  # anything else (repo-relative paths)
 ```
 

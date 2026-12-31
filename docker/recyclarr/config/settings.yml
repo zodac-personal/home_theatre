@@ -6,11 +6,11 @@ resource_providers:
   # Radarr API's format, with its own 'trash_id' (a UUID). It's then used by that ID in recyclarr.yml like a guide one.
   # Read when the server starts: restart Recyclarr after changing a file.
   # https://recyclarr.dev/reference/settings/resource-providers/
-  - name: home-theatre-radarr
+  - name: homelab-radarr
     type: custom-formats
     path: custom-formats/radarr  # Relative to the config directory, /config
     service: radarr
-  - name: home-theatre-sonarr  # Custom formats aren't interchangeable between Radarr and Sonarr, so each has its own
+  - name: homelab-sonarr  # Custom formats aren't interchangeable between Radarr and Sonarr, so each has its own
     type: custom-formats
     path: custom-formats/sonarr
     service: sonarr

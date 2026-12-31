@@ -71,11 +71,11 @@ loki.process "traefik_access" {
 	}
 
 	// 'emby@redis' -> 'emby'. A router with no explicit traefik.http.services.<name> label gets a service Traefik names
-	// '<compose service>-<compose project>' ('authelia-home-theatre@docker' -> 'authelia'). Requests no router matched
+	// '<compose service>-<compose project>' ('authelia-homelab@docker' -> 'authelia'). Requests no router matched
 	// have no service
 	stage.template {
 		source   = "service"
-		template = `{{ if .service_name }}{{ regexReplaceAll "(-home-theatre)?@.*$" .service_name "" }}{{ else }}unmatched{{ end }}`
+		template = `{{ if .service_name }}{{ regexReplaceAll "(-homelab)?@.*$" .service_name "" }}{{ else }}unmatched{{ end }}`
 	}
 
 	// Sets home_ip when client_ip starts with one of HOME_IP_PREFIXES (literal prefixes; '.' is escaped)

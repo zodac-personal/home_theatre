@@ -1,5 +1,5 @@
 # Settings for the secret scan (.github/workflows/secret-scan.yml): Gitleaks' own rules, minus one false positive
-title = "home_theatre"
+title = "homelab"
 
 [extend]
 useDefault = true

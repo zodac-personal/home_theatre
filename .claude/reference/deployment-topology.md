@@ -76,7 +76,7 @@ health/logs on Main before assuming the label is wrong.
 - `env/` — per-include env files: gitignored `*.env` beside each tracked `*.env.template`, plus `env/secrets/` (one
   secret per file, beside its `.template`); see `secrets-and-env.md`.
 - `doc/` — the documentation: a page per app in `doc/apps/`, `backups.md`, `database-upgrades.md`, `reverse-proxy.md` and
-  `TODO.md`; also the architecture diagram (`home_theatre.drawio`/`.png`) and the markdownlint config.
+  `TODO.md`; also the architecture diagram (`homelab.drawio`/`.png`) and the markdownlint config.
 - `.claude/` — AI-facing material: `CLAUDE.md` (index), `reference/` (this directory), `security-register.md`
   (live security backlog).
 - `ai-sandbox/` (git submodule) + `ai-sandbox-configuration/` (repo root, not under `.claude/`) — a disposable

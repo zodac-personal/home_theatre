@@ -1,4 +1,4 @@
-# home_theatre
+# homelab
 
 @../ai-sandbox/rules/CLAUDE.md
 

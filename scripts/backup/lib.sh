@@ -31,7 +31,7 @@ readonly WORK_DIR_NAME="backup_work"  # Per group dumps and manifest, inside the
 readonly SAFETY_DIR_PREFIX="backup_pre-restore"  # What a restore replaced, inside the host's checkout (gitignored too)
 readonly CONFIG_GROUP="config"
 readonly EXTRAS_GROUP="extras"
-readonly RESTIC_TAG="home-theatre"
+readonly RESTIC_TAG="homelab"
 
 # Emby's storage dwarfs everything else, so its group is backed up last, on its own, once the rest of Main is back up.
 readonly EMBY_GROUP="emby"

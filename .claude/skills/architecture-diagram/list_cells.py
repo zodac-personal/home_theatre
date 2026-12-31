@@ -2,7 +2,7 @@
 """Compact map of a draw.io diagram: every box with its ABSOLUTE position, and every edge by its end labels.
 
 Reading the raw .drawio (~80 KB of escaped HTML) costs far more than this map. Usage (from the repo root):
-    python3 .claude/skills/architecture-diagram/list_cells.py [doc/home_theatre.drawio] [--area X0 Y0 X1 Y1]
+    python3 .claude/skills/architecture-diagram/list_cells.py [doc/homelab.drawio] [--area X0 Y0 X1 Y1]
 --area keeps only boxes whose top-left corner is inside that rectangle (and edges touching them).
 """
 import html
@@ -16,7 +16,7 @@ if "--area" in args:
     i = args.index("--area")
     area = tuple(float(v) for v in args[i + 1:i + 5])
     del args[i:i + 5]
-path = args[0] if args else "doc/home_theatre.drawio"
+path = args[0] if args else "doc/homelab.drawio"
 
 cells = {c.get("id"): c for c in ET.parse(path).getroot().iter("mxCell")}
 

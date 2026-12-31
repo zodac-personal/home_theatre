@@ -1,9 +1,9 @@
-# Home Theatre
+# Homelab
 
 A self-hosted homelab, run with Docker Compose across three hosts: media, downloads, household apps, and the sign-in, proxy and
 monitoring that tie them together.
 
-![Architecture diagram](./doc/home_theatre.png)
+![Architecture diagram](./doc/homelab.png)
 
 ## Documentation
 
@@ -189,7 +189,7 @@ To rebuild a host from a backup, restore its env files and secrets first ([Backu
 | `env/`            | Templates for the settings and secrets. The real files are ignored by git                               |
 | `storage/`        | The apps' data. Ignored by git                                                                          |
 | `scripts/backup/` | The backup and restore scripts                                                                          |
-| `doc/`            | These documents, and the diagram's source (`home_theatre.drawio`)                                       |
+| `doc/`            | These documents, and the diagram's source (`homelab.drawio`)                                            |
 | `logos/`          | App logos, named after the app's page in `doc/apps/`, plus the site's branding (`site/`) and Emby icons |
 | `.claude/`        | Notes and rules for working on the repository with Claude Code, and the security register               |
 | `ai-sandbox/`     | The sandbox that Claude Code runs in (a submodule), with its settings in `ai-sandbox-configuration/`    |

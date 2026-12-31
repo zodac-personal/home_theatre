@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# home_theatre's layer of the sandbox image: the tools it needs on top of the shared base (Debian 13,
+# homelab's layer of the sandbox image: the tools it needs on top of the shared base (Debian 13,
 # nested Docker + compose plugin, Node, git, gh, jq, python3 - see ai-sandbox/image/base/Dockerfile,
 # whose pins belong to that repo). Claude Code and the sandbox scripts are added ABOVE this layer, so
 # a Claude release never rebuilds anything here. Built by ai-sandbox/sandbox.sh with this directory

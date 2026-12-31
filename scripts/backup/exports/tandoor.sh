@@ -24,7 +24,7 @@ key="${BACKUP_TANDOOR_API_TOKEN:-}"
 [[ -n "${key}" ]] || die "BACKUP_TANDOOR_API_TOKEN is empty in env/backup.env"
 main_ip="$(base_env MAIN_HOST_IP)" || die "Tandoor's export failed"
 readonly URL="http://${main_ip}:4014"  # The port published in compose/tandoor.yml
-readonly IMAGE="home-theatre/tandoor-recipe-book"
+readonly IMAGE="homelab/tandoor-recipe-book"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 

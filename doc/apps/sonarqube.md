@@ -38,6 +38,12 @@ the SonarQube group of the same name, which makes them administrators. What each
 **Security** > **Global Permissions**: only `sonarqube_admins` and the built-in `sonar-administrators` should have **Administer
 System**, as `sonar-users` is everyone.
 
+## Scans from GitHub Actions
+
+GitHub's runners are outside the allowed countries, so Cloudflare's [country whitelist](../reverse-proxy.md#country-whitelist) has an
+exception for them, for `/api/` only. If a scan fails with `403 Forbidden`, look for the request in Cloudflare under **Security** >
+**Analytics** > **Events** before changing the token.
+
 ## Upgrades
 
 SonarQube must be upgraded one step at a time: check its release notes for the versions that can't be skipped. Its database stays on

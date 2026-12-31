@@ -118,7 +118,7 @@ def visitor(entry):
 
 def service_name(entry):
     name = str(entry.get("ServiceName") or "")
-    return re.sub(r"(-homelab)?@.*$", "", name) or "unmatched"
+    return re.sub(r"(-homelab-(main|ser|oracle))?@.*$", "", name) or "unmatched"
 
 
 def collect_requests(host, alias, container, cutoff, masker, target):

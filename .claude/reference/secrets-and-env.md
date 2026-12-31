@@ -93,7 +93,7 @@ A secret is any password, key, token, client secret, or URL containing one. Use 
    file holding only the secrets, mounted with the secret's `target:`, as for AutoKuma, Navidrome, Recyclarr and SonarQube), and only then a plain `environment:` value with the `:?` guard above. Say in a comment beside it that the app has no file
    option, and in which version that was checked.
 
-An existing service that doesn't follow this yet is in `doc/TODO.md` ("More secrets from files"), with what each app supports: update that
+An existing service that doesn't follow this yet is in `doc/TODO.md` ("Secrets from files"), with what each app supports: update that
 list when one moves.
 
 `environment:` values are visible via `docker inspect`, `/proc/<pid>/environ`, and crash dumps. The patterns in this repo that

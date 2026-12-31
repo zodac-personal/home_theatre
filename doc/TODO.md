@@ -96,6 +96,17 @@ A database's password is only worth moving if its app reads it from a file too, 
   pass was on 2026-12-27, but most of them had been recreated a day or two before, so their logs were short.
 - **Access logs:** repeat the review with the `access-log-review` Claude skill in the week of 2027-01-04. Check that Dispatcharr's
   page no longer floods Authelia with token refreshes (fixed 2026-12-28), and that no new secrets reach Loki unmasked.
+- **Read-only file systems:** on 2027-01-01, once the nightly jobs have run, check on Main that none of the 13 containers made read-only on
+  2026-12-31 failed to write a file. Only the `==` headings means none did. If one shows up, remove its `read_only: true` or give it a mount
+  for that path:
+
+  ```bash
+  for c in autokuma recyclarr dispatcharr-celery sonarqube tunarr romm emby bazarr lidarr prowlarr qbittorrent radarr sonarr; do
+    echo "== $c"
+    docker logs "$c" 2>&1 | grep -iE 'read-only file system|EROFS|no space left'
+  done
+  ```
+
 - **\*arr allowed hosts:** on 2027-01-04, check on Main that no app was refused by the host names set on 2026-12-30. Only the `==` headings
   means nothing was. If a name that is needed shows up, add it to that app's `ALLOWEDHOSTS` line in `compose/`:
 

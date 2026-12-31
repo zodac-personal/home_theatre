@@ -88,8 +88,3 @@ If OIDC breaks, turn password sign-in back on and set a password for the owner, 
 docker compose exec tracearr sh -c 'DATABASE_URL="$(cat "$DATABASE_URL_FILE")" exec node apps/server/dist/scripts/cli.js enable-local-login'
 docker compose exec -it tracearr sh -c 'DATABASE_URL="$(cat "$DATABASE_URL_FILE")" exec node apps/server/dist/scripts/cli.js reset-password'
 ```
-
-## Jellystat
-
-Tracearr replaced Jellystat, which was removed on 2026-12-26 once its history was imported. Jellystat's snapshots are kept in the
-restic repository (host `main`, container group `jellystat`), which is why each backup flags that group.

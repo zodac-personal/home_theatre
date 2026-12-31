@@ -147,6 +147,7 @@ For an OIDC app, 2FA only holds if the app's own password login is off. Check th
 - **Beszel:** its superuser password login can't be turned off, so forward-auth covers the whole host as well as OIDC. Blocking only the login's
   path isn't enough, as it also answers under the collection's fixed ID. The agents get one exact `GET` bypass, `^/api/beszel/agent-connect$`.
 - **SonarQube:** its password login can't be turned off, so its router's rule leaves out password requests. Only the LAN port takes them.
+  Scanners send their token as basic auth, so the rule lets that through if the user name starts like a token.
 - **Tandoor:** it doesn't read groups, so put its superusers in `tandoor_admins` by hand (`doc/apps/tandoor.md`).
 
 ## Monitoring labels

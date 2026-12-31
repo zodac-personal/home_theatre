@@ -52,9 +52,11 @@ services:
       # Reverse proxy config
       traefik.enable: "true"
       # SonarQube can't turn its password login off, so password requests don't match here, and Traefik's catch-all sends them to the status
-      # page. Only the LAN port takes them, for when OIDC is down. SonarQube accepts a password as basic auth on every API path too, so
-      # scanners must send their token as 'Bearer'
-      traefik.http.routers.sonarqube.rule: "Host(`sonarqube.${DOMAIN_NAME}`) && !PathRegexp(`(?i)^/+api/+authentication/+login`) && !HeaderRegexp(`Authorization`, `(?i)basic`)"
+      # page. Only the LAN port takes them, for when OIDC is down. SonarQube accepts a password as basic auth on every API path too, but
+      # scanners send their token that way (as the user name, with no password), so basic auth is allowed only if the user name starts
+      # with 'squ_', 'sqp_' or 'sqa_' ('c3F1X', 'c3FwX' or 'c3FhX' in base64). Go's regular expressions have no negative lookahead, so the
+      # last one lists every other way to continue after 'basic'. Never give a user a name that starts like a token
+      traefik.http.routers.sonarqube.rule: "Host(`sonarqube.${DOMAIN_NAME}`) && !PathRegexp(`(?i)^/+api/+authentication/+login`) && !HeaderRegexp(`Authorization`, `(?i:basic)([^ ]|$$| ([^c]|$$)| c([^3]|$$)| c3([^F]|$$)| c3F([^1wh]|$$)| c3F[1wh]([^X]|$$))`)"
       traefik.http.routers.sonarqube.entrypoints: "websecure"
       traefik.http.routers.sonarqube.tls: "true"
       traefik.http.routers.sonarqube.middlewares: "no-forward-auth@file"

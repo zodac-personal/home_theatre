@@ -44,6 +44,11 @@ GitHub's runners are outside the allowed countries, so Cloudflare's [country whi
 exception for them, for `/api/` only. If a scan fails with `403 Forbidden`, look for the request in Cloudflare under **Security** >
 **Analytics** > **Events** before changing the token.
 
+If the scan fails with `Failed to load global settings: HTTP code 403`, and the blocked request is for the status page's address instead of
+SonarQube's, Traefik's router has refused the token and redirected the scanner there. The scanner sends its token as `Bearer` at first, then
+as basic auth. Check the router's rule in [`compose/sonarqube.yml`](../../compose/sonarqube.yml), and that the token starts with `squ_`,
+`sqp_` or `sqa_`: older ones have no prefix, so they are refused.
+
 ## Upgrades
 
 SonarQube must be upgraded one step at a time: check its release notes for the versions that can't be skipped. Its database stays on
@@ -61,7 +66,8 @@ If so, take a [backup](../backups.md), then open `https://sonarqube.<domain>/set
 
 If OIDC fails, sign in with the admin password at `http://<main-lan-ip>:4013/?auto-login=false`, from the LAN. The public address sends
 password logins to the status page instead, as SonarQube can't turn its own login off and never locks an account. That includes basic auth,
-so a scanner that uses the public address must send its token as `Bearer`: one too old for that has to use the LAN port.
+unless the user name starts like a token (`squ_`, `sqp_` or `sqa_`), as scanners send their token that way. So never give a user a name
+that starts like one: their password would work on the public address.
 
 To reset that password to `admin`, open the database:
 

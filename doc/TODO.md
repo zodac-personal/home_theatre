@@ -46,6 +46,8 @@ Check these when upgrading the app.
   `Updating notification` on every sync, which is harmless.
 - **Dispatcharr:** once its page stops refreshing its token forever (`logout()` in its `frontend/src/store/auth.jsx`; still in 0.35.1, and not
   reported upstream), remove the `dispatcharr-api` router from `compose/emby.yml`, and `middleware_script-request.yml` if nothing else uses it.
+- **Dispatcharr's Celery container:** each stop takes 10s and ends in a kill, as its start script ignores the stop signal (still in 0.35.1, and
+  not reported upstream yet: the draft is `drafts/dispatcharr-celery-stop.md`). Nothing to change here once it's fixed.
 - **LLDAP avatars:** OIDC apps need an image URL, which LLDAP doesn't have yet ([lldap#1557](https://github.com/lldap/lldap/issues/1557)). Once it
   does, set it in Authelia as `attributes.picture`, or as a derived attribute, and add `picture` to the clients' claims policies. Linkwarden
   ignores it ([linkwarden#1972](https://github.com/linkwarden/linkwarden/issues/1972)).

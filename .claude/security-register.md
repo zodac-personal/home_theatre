@@ -89,5 +89,6 @@ Decided by the owner. Raise one again only if its "Revisit if" has happened. The
   Authelia's ban doesn't apply to guesses there, and a guessed password also works on that user's `one_factor` apps. It's behind Traefik, with
   the shared rate limit.
 - **37. SonarQube's API is open to every country.** GitHub's runners send analyses to it, from networks and addresses that change too often to
-  list. Only `/api/` skips the country whitelist. SonarQube's login protects it, and Traefik refuses passwords there and limits the request
-  rate. Revisit if scans stop coming from GitHub's runners, or SonarQube has a flaw that can be used without logging in.
+  list. Only `/api/` and `/batch/project.protobuf` skip the country whitelist. SonarQube's login protects it, and Traefik refuses passwords
+  there and limits the request rate. Revisit if scans stop coming from GitHub's runners, or SonarQube has a flaw that can be used without
+  logging in.

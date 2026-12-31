@@ -21,8 +21,9 @@ proxy. A service that genuinely can't meet a check goes in that script's
   socket proxy also have a digest (`upgrades.md`).
 - **`cap_drop: [ALL]`** on every service. Add back only the specific capabilities actually needed via
   `cap_add` (e.g. the RomM webstations' `CHOWN`/`SETGID`/`SETUID` for their root init's startup chown, in
-  `compose/romm.yml`), never drop the blanket `cap_drop`. Linuxserver images whose docs list non-root operation
-  need none: run them with `user:` and a `/run` tmpfs (below), as `compose/servarr.yml` does.
+  `compose/romm.yml`), never drop the blanket `cap_drop`. An image whose root init runs its app as another user (s6-overlay: Emby, the
+  webstations) also needs `KILL`: without it a stop never reaches the app, and Docker kills it after the timeout. Linuxserver
+  images whose docs list non-root operation need none: run them with `user:` and a `/run` tmpfs (below), as `compose/servarr.yml` does.
 - **`security_opt: [no-new-privileges=true]`** on every service.
 - **`tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]`** — containers get a `/tmp` that's memory-backed and can't
   execute or hold setuid binaries. Add extra tmpfs mounts the same way if a service needs another

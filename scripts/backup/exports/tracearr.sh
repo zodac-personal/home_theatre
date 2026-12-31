@@ -26,7 +26,9 @@ load_config
 
 in_tracearr() { host_compose "${host}" exec -T tracearr "$@" </dev/null; }
 
-reply="$(in_tracearr node apps/server/scripts/backup.ts --json)" || die "Tracearr's backup failed (is it running?)"
+# Only the image's entrypoint reads DATABASE_URL_FILE, and 'exec' doesn't go through it
+# shellcheck disable=SC2016  # Expanded by the container's shell
+reply="$(in_tracearr sh -c 'DATABASE_URL="$(cat "${DATABASE_URL_FILE}")" exec node apps/server/scripts/backup.ts --json')" || die "Tracearr's backup failed (is it running?)"
 path="$(tail -n 1 <<<"${reply}" | jq -r '.filePath // empty' 2>/dev/null)" || path=""
 [[ "${path}" =~ ^/[0-9A-Za-z/_-]+/tracearr-backup-[0-9]+-[0-9]+\.zip$ ]] || die "Unexpected path for Tracearr's backup: '${path}'"
 

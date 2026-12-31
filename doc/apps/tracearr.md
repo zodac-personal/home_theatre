@@ -67,6 +67,9 @@ directory on a local disk.
 
 Each [full backup](../backups.md#export-keys) makes one too, puts it in the snapshot and deletes it from Tracearr.
 
+Backups log a `pg_dump` warning about circular foreign-key constraints on `continuous_agg`. TimescaleDB says such warnings can be
+[ignored](https://www.tigerdata.com/docs/deploy/self-hosted/troubleshooting): they only matter for data-only dumps, and these are full ones.
+
 Tracearr downloads the full world map (540 MB) into `storage/tracearr/image-cache/`, so full backups hold it too. To do without it, choose
 the standard map under **Settings** > **General** > **Behavior**, which deletes the download.
 
@@ -82,8 +85,8 @@ If OIDC breaks, turn password sign-in back on and set a password for the owner, 
 `https://tracearr.<domain>/login?all`. Turn **Single sign-on only** back on once OIDC is fixed:
 
 ```bash
-docker compose exec tracearr node apps/server/dist/scripts/cli.js enable-local-login
-docker compose exec -it tracearr node apps/server/dist/scripts/cli.js reset-password
+docker compose exec tracearr sh -c 'DATABASE_URL="$(cat "$DATABASE_URL_FILE")" exec node apps/server/dist/scripts/cli.js enable-local-login'
+docker compose exec -it tracearr sh -c 'DATABASE_URL="$(cat "$DATABASE_URL_FILE")" exec node apps/server/dist/scripts/cli.js reset-password'
 ```
 
 ## Jellystat

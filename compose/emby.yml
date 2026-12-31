@@ -15,8 +15,11 @@ services:
     container_name: emby
     hostname: emby
     # No CHOWN: the image's run script chowns /config only when its owner doesn't match UID/GID, which the host setup
-    # below makes true. SETGID/SETUID stay: see the comment above `volumes:`
+    # below makes true. SETGID/SETUID stay: see the comment above `volumes:`. KILL lets the image's init (root) signal
+    # EmbyServer (2211): without it a stop never reaches Emby, which Docker then kills with its databases still open
+    # (checked on 4.11.0.27)
     cap_add:
+      - KILL
       - SETGID
       - SETUID
     cap_drop:
@@ -77,8 +80,8 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    # Docker's 10s default kills Emby before it has checkpointed its SQLite WAL (a 387MB library.db-wal was left behind
-    # on 2026-12-21), so give it time to close its databases cleanly
+    # Time to checkpoint its SQLite WAL (which can reach 400MB) and close its databases cleanly, as Docker's default is
+    # only 10s. Needs KILL in `cap_add` above
     stop_grace_period: 60s
     # Not for transcoding: the transcoding temp path (Settings > Transcoding) is unset, so Emby uses
     # /config/transcoding-temp (storage/emby/config/transcoding-temp on Main's disk). Never set it to /tmp: that is too

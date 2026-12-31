@@ -25,8 +25,9 @@ Don't weaken any of these. Exceptions are in `EXCEPTIONS` in `.github/scripts/ch
 - **Networks:** databases and caches are on internal networks. Ports are bound to one host address, not to every interface.
 - **Images:** all pinned to a version, and Traefik, Authelia, LLDAP and the socket proxies to a digest too
   ([`upgrades.md`](reference/upgrades.md)).
-- **Public access** ([`reverse-proxy.md`](../doc/reverse-proxy.md)): only through Cloudflare, with a country whitelist, Authenticated Origin
-  Pulls and TLS 1.3. Traefik adds a rate limit and security headers, and removes forged identity headers.
+- **Public access** ([`reverse-proxy.md`](../doc/reverse-proxy.md)): only through Cloudflare, with a country whitelist (except
+  SonarQube's API, for GitHub's runners), Authenticated Origin Pulls and TLS 1.3. Traefik adds a rate limit and security headers, and
+  removes forged identity headers.
 - **Sign-in** ([`reverse-proxy-and-auth.md`](reference/reverse-proxy-and-auth.md)): Authelia denies by default, and bans after three failed
   logins. High-value apps and most apps' admins need a second factor. Basic auth works only on the routers nzb360 needs.
 - **Secrets** ([`secrets-and-env.md`](reference/secrets-and-env.md)): never in git, and read from files wherever the app supports it.

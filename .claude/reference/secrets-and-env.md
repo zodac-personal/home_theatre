@@ -136,7 +136,7 @@ avoid that:
   makes Spring read each file there as a setting named after the file, so each secret's `target:` is the name of the variable it replaces.
   A trailing newline is dropped. The variable itself must not be set too, as it wins over the file.
 - **What's not done, on purpose**: LLDAP's DB password stays inside `LLDAP_DATABASE_URL`, an accepted risk
-  (`.claude/security-register.md`, accepted risk 11, which has the options that were weighed). Other stacks still pass DB
+  (`.claude/security-register.md`, accepted risk 11). Other stacks still pass DB
   passwords as plain `environment:` values: the rule above applies when one is next updated.
 
 ## User/group IDs

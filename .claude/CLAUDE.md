@@ -93,15 +93,12 @@ Open work goes in `doc/TODO.md`, never as a `TODO` in the documents themselves.
 
 ## Security register
 
-[`security-register.md`](security-register.md) holds the open security findings (all on hold or deferred) and the risks the owner has
-accepted, each with its reasons and what would reopen it. Check it whenever a change touches Traefik, Authelia, LLDAP, or any
-internet-facing router, and before raising a security finding: it may already be accepted. Several of the reference docs above point at
-its numbered items.
+[`security-register.md`](security-register.md) holds the open security findings, the protections in place, and the risks the owner has
+accepted, each with its reason and what would reopen it. Check it whenever a change touches Traefik, Authelia, LLDAP, or any
+internet-facing router, and before raising a security finding: it may already be accepted. Don't regress anything under its "In place"
+heading. Several of the reference docs above point at its numbered items.
 
-Baseline protections it assumes as already in place everywhere (don't regress these; see
-[`compose-hardening.md`](reference/compose-hardening.md) for the full checklist): pinned images,
-`cap_drop: ALL`, `no-new-privileges`, resource limits, log rotation, tmpfs `/tmp`, internal networks for
-DB/cache tiers, TLS 1.3 + Cloudflare Authenticated Origin Pulls.
+Keep both the register and `doc/TODO.md` short: the current state and what is left to do, not the history of each decision.
 
 ## IPv6 migration plan
 

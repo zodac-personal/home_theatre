@@ -1,129 +1,26 @@
 name: Monthly Dependency Update
 
-# Moves every pinned version (.github/scripts/update_dependency_versions.sh), runs the whole gate on the result, and only then pushes it to
-# master. A failure leaves master untouched.
-#
-# It updates the tooling only: the sandbox, the linters, the scripts and the GitHub Actions. NEVER the deployed stack, whose images are bumped by
-# hand (.claude/reference/upgrades.md). Three things guard that: the updater leaves those files out, it fails if one of them changed
-# (PROTECTED in code-quality-config-overrides/update.conf), and `commit` refuses a patch that touches one.
-#
-# Two jobs, so the versions just moved to never run beside a token that can write: `update` runs them with read-only access and hands its
-# change over as a patch, and `commit`, which holds the write token, runs none of them.
-#
-# Needs the GH_INTEGRATION_APP_CLIENT_ID variable and the APP_PRIVATE_KEY secret. The App's token may push workflow changes, and its push
-# starts the other workflows; GITHUB_TOKEN can do neither.
+# Moves the versions of the tooling, through the workflow that all projects share: the sandbox, the linters, the scripts and the GitHub
+# Actions. It runs the whole gate on the result, and only then pushes it. NEVER the deployed stack, whose images are bumped by hand
+# (.claude/reference/upgrades.md). Three things guard that: the updater leaves those files out, it fails if one of them changed (PROTECTED
+# in code-quality-config-overrides/update.conf), and the job that pushes refuses a change to them (protected, below).
 on:
   schedule:
-    - cron: '30 3 2 * *'  # Monthly, on the 2nd at 03:30 UTC: a day after ai-sandbox and code-quality-config release theirs
+    - cron: "30 3 2 * *" # a day after code-quality-config and ai-sandbox release their own updates
   workflow_dispatch: # allows manual trigger
 
 permissions:
   contents: read
 
-concurrency:
-  group: monthly-version-update
-  cancel-in-progress: false
-
 jobs:
   update:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    outputs:
-      changed: ${{ steps.patch.outputs.changed }}
-      base: ${{ steps.patch.outputs.base }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: master
-          submodules: true
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Update all dependency versions
-        env:
-          GITHUB_TOKEN: ${{ github.token }} # read-only: raises the API rate limit
-          UPDATE_SUMMARY_FILE: ${{ runner.temp }}/update/summary.txt
-          UPDATE_NOTES_FILE: ${{ runner.temp }}/notes.txt
-        run: |
-          mkdir -p "${RUNNER_TEMP}/update"
-          touch "${UPDATE_SUMMARY_FILE}" "${UPDATE_NOTES_FILE}"
-          .github/scripts/update_dependency_versions.sh
-          {
-            echo "## New major versions, to apply by hand"
-            sed 's/^/- /' "${UPDATE_NOTES_FILE}"
-          } >> "${GITHUB_STEP_SUMMARY}"
-
-      - name: Make the patch
-        id: patch
-        run: |
-          git add -A
-          git diff --cached --binary > "${RUNNER_TEMP}/update/update.patch"
-          git diff --cached --stat
-          if [ -s "${RUNNER_TEMP}/update/update.patch" ]; then changed=true; else changed=false; fi
-          {
-            echo "changed=${changed}"
-            echo "base=$(git rev-parse HEAD)"
-          } >> "${GITHUB_OUTPUT}"
-
-      - name: Run all lints and tests
-        if: steps.patch.outputs.changed == 'true'
-        run: .github/scripts/lint_and_tests.sh
-
-      # Debian drops a superseded package from its repositories, so a pin can be dead
-      - name: Build the sandbox's image
-        if: steps.patch.outputs.changed == 'true'
-        run: ai-sandbox/sandbox.sh build
-
-      - name: Hand the patch to the commit job
-        if: steps.patch.outputs.changed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: dependency-update
-          path: ${{ runner.temp }}/update/
-          if-no-files-found: error
-          retention-days: 1
-
-  commit:
-    needs: update
-    if: needs.update.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
-        with:
-          client-id: ${{ vars.GH_INTEGRATION_APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: ${{ needs.update.outputs.base }}
-          token: ${{ steps.app-token.outputs.token }}
-
-      - name: Fetch the patch
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: dependency-update
-          path: ${{ runner.temp }}/update/
-
-      # A plain fast-forward: if master moved during the run the push is rejected, so what lands is what was tested
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git apply --index "${RUNNER_TEMP}/update/update.patch"
-          deployed="$(git diff --cached --name-only --no-renames -- compose docker 'docker-compose*.yml')"
-          if [ -n "${deployed}" ]; then
-            echo "::error::The update may never change the deployed stack: ${deployed//$'\n'/, }"
-            exit 1
-          fi
-          {
-            echo "[CI] Updating versions"
-            echo
-            sed 's/^/- /' "${RUNNER_TEMP}/update/summary.txt"
-          } | tee -a "${GITHUB_STEP_SUMMARY}" > "${RUNNER_TEMP}/message.txt"
-          git commit -F "${RUNNER_TEMP}/message.txt"
-          git push origin HEAD:master
+    uses: zodac/code-quality-config/.github/workflows/monthly_update.yml@1.9.0
+    with:
+      prove: ai-sandbox/sandbox.sh build
+      protected: |
+        compose
+        docker
+        docker-compose*.yml
+      commit-subject: "[CI] Updating versions"
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}

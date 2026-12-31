@@ -82,7 +82,8 @@ health/logs on Main before assuming the label is wrong.
 - `ai-sandbox/` (git submodule) + `ai-sandbox-configuration/` (repo root, not under `.claude/`) — a disposable
   Docker sandbox for running Claude Code itself against this repo with `--dangerously-skip-permissions`. It's
   tooling for working on the repo, not part of the deployed stack; see `ai-sandbox/README.md`.
-  `.github/scripts/update_dependency_versions.sh` bumps the sandbox's pins only — never `compose/`.
+- `code-quality-config/` (git submodule) + `code-quality-config-overrides/` — the shared linters and version updater, and this repo's settings
+  for them. `.github/scripts/update_dependency_versions.sh` bumps the tooling only — never `compose/`, `docker/` or `docker-compose*.yml`.
 
 For the actual service catalogue, auth-integration tables (forward-auth / OIDC / none, and 1FA vs
 2FA, per app), and backup/DB-upgrade runbooks, see `README.md` and `doc/` — this doc is about structure, not the

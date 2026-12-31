@@ -126,5 +126,7 @@ or whether something is worth doing now, weigh it against this list rather than 
 - `ai-sandbox/` (a git submodule, never edited here) + `ai-sandbox-configuration/` (this repo's settings for
   it) are a disposable Docker sandbox for running Claude Code itself against this repo — tooling for working
   on the repo, not part of the deployed stack. See `ai-sandbox/README.md`. Its pins (and the submodule tag)
-  are bumped by `.github/scripts/update_dependency_versions.sh`, which never touches `compose/`.
+  are bumped monthly by `.github/scripts/update_dependency_versions.sh`, which never touches the deployed stack.
+- `code-quality-config/` (a git submodule, never edited here) holds the shared linters and updater, and
+  `code-quality-config-overrides/` this repo's settings for them. See `.claude/reference/ci-and-linting.md`.
 - Backup and DB upgrade procedures live in `doc/backups.md` and `doc/database-upgrades.md`, not here.

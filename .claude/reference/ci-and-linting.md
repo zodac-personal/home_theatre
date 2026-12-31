@@ -3,21 +3,25 @@
 Load this when: editing `README.md` or `doc/`, adding a custom Dockerfile, touching the CI workflows themselves, or a daily CVE
 scan failed.
 
-Six workflows in `.github/workflows/`, on pushes to `master`. All but the secret scan are path-triggered (only run when
-relevant files change); the CVE scan also runs daily, and the Cloudflare check weekly:
+Six workflows in `.github/workflows/`. All but the monthly update run on pushes to `master`: the linters and the secret scan on every
+one, the others when relevant files change. The CVE scan also runs daily, and the Cloudflare check weekly:
 
-- **`doc.yml`** — triggers on changes to `README.md`, any Markdown file in `doc/`, `doc/.markdownlint.json`, or itself. Runs
-  `markdownlint-cli2` against `README.md` and `doc/**/*.md` with `doc/.markdownlint.json`.
-  - Notable non-default rules: ATX-style headings, dash-style bullets, 150-char line length (120 for
-    headings, 200 for code blocks, tables exempt), `----` as the thematic-break style, asterisk-style
-    emphasis, `<details>`/`<img>`/`<summary>` allowed as raw HTML.
+- **`lint.yml`**: runs on every push. `.github/scripts/lint_and_tests.sh` is the shared gate of the `code-quality-config` submodule
+  (`code-quality-config/scripts/README.md`), and `code-quality-config-overrides/` holds what this repo changes about it. Run it locally the
+  same way. It lints `README.md` and `doc/` with `doc/.markdownlint.json`, `docker/tandoor-recipe-book/Dockerfile` and the sandbox's
+  Dockerfile with `doc/.hadolint.yaml`, and the workflows with actionlint. ShellCheck and Ruff are skipped until the older scripts follow
+  the shared rules: `lint_and_tests.sh shell python` runs them anyway.
+    - Notable Markdown rules: ATX-style headings, dash-style bullets, 150-char line length (120 for headings, 200 for code blocks, tables
+      exempt), `----` as the thematic-break style, asterisk-style emphasis, `<details>`/`<img>`/`<summary>` allowed as raw HTML. Match them
+      while writing, rather than fixing failures afterward.
+    - `docker/tandoor-recipe-book/` is built on Main by `scripts/backup/exports/tandoor.sh`, not by a compose file: the CVE scan doesn't see
+      it, and its pins (Python, WeasyPrint) are bumped by hand. It runs with no network.
 
-If you're editing these files by hand, match the rules rather than writing freely and fixing lint failures
-afterward — the line-length and heading-style rules in particular are easy to violate accidentally in prose.
-
-- **`docker.yml`**: triggers on changes to any `docker/**/Dockerfile`, `doc/.hadolint.yaml`, or itself. Runs `hadolint` on every
-  Dockerfile in `docker/`. The only one is `docker/tandoor-recipe-book/`, built on Main by `scripts/backup/exports/tandoor.sh`, not by a
-  compose file: the CVE scan doesn't see it, and its pins (Python, WeasyPrint) are bumped by hand. It runs with no network.
+- **`monthly_version_update.yml`**: runs on the 2nd of the month, and by hand. `.github/scripts/update_dependency_versions.sh` moves the
+  submodules, the sandbox's packages, the GitHub Actions, the scanners and the draw.io image, then the gate and a build of the sandbox prove
+  the result before it is pushed to `master`. **It never touches the deployed stack** (`compose/`, `docker/`, `docker-compose*.yml`): the
+  updater leaves those out and fails if one changed, and the job that commits refuses such a patch. The owner wants it this way
+  (2026-12-31): images are only bumped by hand.
 
 - **`compose.yml`**: triggers on changes to `compose/**`, the root `docker-compose*.yml`, `env/**/*.template`,
   `.github/scripts/check_compose_baseline.py`, or itself. It copies each `env/**/*.template` to its real name, runs
@@ -69,4 +73,4 @@ afterward — the line-length and heading-style rules in particular are easy to 
 Every action is pinned by full commit SHA with its release tag as a comment (`uses: actions/checkout@<sha>  # v4.4.0`),
 as GitHub's security hardening guide recommends: a tag can be moved to other code, a commit can't. Keep that form when
 adding or bumping one, and take the SHA from the release's tag (`git ls-remote https://github.com/<owner>/<repo>
-refs/tags/<tag>`, the peeled `^{}` line if there is one). Bumped by hand, like the images.
+refs/tags/<tag>`, the peeled `^{}` line if there is one). The monthly update bumps them, in that form.

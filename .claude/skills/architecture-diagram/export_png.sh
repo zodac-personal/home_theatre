@@ -13,7 +13,7 @@
 #   DRAWIO_DESKTOP_COMMAND_TIMEOUT: the image's default 10s is too tight on a cold start
 set -euo pipefail
 
-DRAWIO_IMAGE="rlespinasse/drawio-desktop-headless:v1.80.0@sha256:f651eedf650c1a54703c0a6e4f6135c133a0b90213e0560913fd0bc823e2d733"
+DRAWIO_IMAGE="rlespinasse/drawio-desktop-headless:v1.81.0@sha256:85184c823d15c653bd2a358651f8d87d4005c0ec277ad6e98c8efafcf09bb21a"
 
 cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 input="${1:-doc/homelab.drawio}"

@@ -110,41 +110,8 @@ Notes from past review findings, worth checking against when writing a new rule:
 - `bypass` should cover only paths a genuinely external, unauthenticated caller needs (health checks, public
   webhooks). Services reachable from other containers over the Docker network don't need their API
   bypassed for that. No app has a bypass on its whole API any more: Bazarr's `^/api.*$` was the last (removed 2026-12-30).
-- Use `two_factor` only where a takeover is high-value, and `one_factor` elsewhere so family stay on a password.
-  Agreed scope (owner, 2026-12-18): everyone in the `grafana`, `dozzle`, `homebox` and `synology` policies, plus
-  `filebrowser_admins`, whose non-admin users and public shares are unaffected; and
-  (2026-12-19) the `servarr` policy, i.e. Radarr, Sonarr and (2026-12-30) Bazarr, whose API sits behind the app's API key rather than an
-  Authelia bypass; and (2026-12-24) the forward-auth `traefik` (SER's dashboard; Oracle's has no auth at all)
-  and `apprise` hosts, everyone in the `tracearr` policy, and `diurnal_admins` and `reitti_admins`, whose `*_users`
-  stay on `one_factor`. Reitti needed `DISABLE_LOCAL_LOGIN` for that to hold. Also (2026-12-24, security register #17) the
-  forward-auth `qbittorrent`, `torrent`, `lidarr`, `prowlarr` and `dispatcharr` hosts;
-  and (2026-12-25) `homarr_admins`, whose `homarr_users` stay on `one_factor` (Homarr's `AUTH_PROVIDERS` is `oidc` only);
-  and (2026-12-26, when it was added) `lancensus_admins`, who can port-scan the LAN, whose `lancensus_users` stay on
-  `one_factor` (LANCensus's `PASSWORD_AUTH_ENABLED` is off); and (2026-12-29, when it was added) `shelfmark_admins`, whose
-  `shelfmark_users` stay on `one_factor` (Shelfmark's `DISABLE_LOCAL_AUTH` is on); and (2026-12-30, when it was added) `beszel`, with
-  forward-auth over the whole host on top of OIDC. Its superuser password login can't be turned off, and blocking that path isn't enough:
-  the same login also answers under the collection's fixed ID (`/api/collections/pbc_3142635823/auth-with-password`, tested on 0.21.2). Main's agent gets one exact `GET` bypass,
-  `^/api/beszel/agent-connect$`, where the hub asks for a token;
-  and (2026-12-30) `sonarqube_admins`, who can install plugins (code that runs on Main), whose `sonarqube_users` stay on `one_factor`.
-  SonarQube can't turn its password login off, so its router's rule leaves out password requests, and only the LAN port takes them.
-  Also (2026-12-30) `romm_admins`, who can open the emulator containers' desktops, whose `romm_users` stay on `one_factor` (RomM's
-  `DISABLE_USERPASS_LOGIN` is on).
-  Also (2026-12-30) `tandoor_admins`, whose `tandoor_users` stay on `one_factor` (Tandoor's `SOCIALACCOUNT_ONLY` is on). Tandoor doesn't
-  read the groups, so its superusers (Django admin console) must be put in `tandoor_admins` by hand (`doc/apps/tandoor.md`).
-  Also (2026-12-31) AudioBookShelf's `admin` group, whose `user` group stays on `one_factor` (its password login is off, in its own
-  settings), and everyone in the `speedtest` policy, as the app has no roles.
-  A basic-auth service account (`nzb360`) can never pass `two_factor`, so where one is allowed it gets its own
-  `one_factor` rule by `user:`, placed *before* the group's `two_factor` rule (Authelia applies the first rule that
-  matches): on the whole host for both qBittorrents, on `/api` only for Lidarr and Prowlarr. Kept by `user:`, not by an
-  LDAP group such as `admin_service_accounts` (owner, 2026-12-24): with a group, anyone who can edit LLDAP groups could
-  put an account on `one_factor` without a change in git, and one group would give every service account the same
-  hosts. If more service accounts arrive, add a `user:` line per account to the rules it needs; switch to groups, one
-  per app (e.g. `qbittorrent_service_accounts`), only once listing users gets unwieldy. Deliberately left at
-  `one_factor`: Linkwarden (no admin role to protect) and Navidrome's `music` host (owner, 2026-12-24; security register
-  accepted risk 28).
-  For an OIDC app, MFA only holds if the app's own password login is off (checked for each of the above, except DSM).
-  DSM's stays on, as the way in by IP address on the LAN if Authelia is down, so its public route also has forward-auth
-  (`two_factor`) in front (owner, 2026-12-28; "Synology DSM" in `doc/reverse-proxy.md`).
+- Use `two_factor` where a takeover would do real damage (admin rights, control of a host or the downloads, sensitive data), and
+  `one_factor` for everyone else, so that family stay on a password. See [1FA and 2FA](#1fa-and-2fa) for each app.
 - Known quirk, not a bug: since any policy is `two_factor`, a user who opens `auth.<domain>` directly (no app to return
   to) is shown "Register your first device" after their password, even if nothing they use needs MFA. Authelia decides
   this instance-wide, and `default_redirection_url` doesn't help, as it only applies after the second factor
@@ -159,6 +126,28 @@ Notes from past review findings, worth checking against when writing a new rule:
   ([FAQ](https://www.authelia.com/integration/openid-connect/frequently-asked-questions/)).
 - Use a dedicated LDAP group per service (`<service>_admins`) rather than reusing an existing group, matching
   the existing one-group-per-service convention.
+
+## 1FA and 2FA
+
+| Factor                            | Apps                                                                                                                                                                  |
+|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **2FA for everyone**              | Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Lidarr, Prowlarr, both qBittorrents, Radarr, Sonarr, Speedtest, Synology DSM, Tracearr, Traefik (SER) |
+| **2FA for admins, 1FA for users** | AudioBookShelf, Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark, SonarQube, Tandoor                                                                  |
+| **1FA for everyone**              | Linkwarden (it has no admin role to protect), Navidrome's web page (the owner's choice, accepted risk 28)                                                             |
+
+LLDAP, Emby, Uptime Kuma and Oracle's Traefik dashboard don't use Authelia, so neither applies.
+
+For an OIDC app, 2FA only holds if the app's own password login is off. Check that for each new app. Exceptions and things to know:
+
+- **nzb360:** this service account uses basic auth, which can't pass `two_factor`. It has its own `one_factor` rule by `user:`, placed before
+  the group's rule, as the first match wins: the whole host for both qBittorrents, only `/api` for Lidarr and Prowlarr. Keep it by
+  `user:`, not by group, or anyone who can edit LLDAP groups could give an account `one_factor`.
+- **Radarr, Sonarr and Bazarr:** 2FA covers only the UI. Their APIs need only the API key (accepted risk 9).
+- **Synology DSM:** its password login stays on, for the LAN if Authelia is down, so its public route has forward-auth in front.
+- **Beszel:** its superuser password login can't be turned off, so forward-auth covers the whole host as well as OIDC. Blocking only the login's
+  path isn't enough, as it also answers under the collection's fixed ID. The agents get one exact `GET` bypass, `^/api/beszel/agent-connect$`.
+- **SonarQube:** its password login can't be turned off, so its router's rule leaves out password requests. Only the LAN port takes them.
+- **Tandoor:** it doesn't read groups, so put its superusers in `tandoor_admins` by hand (`doc/apps/tandoor.md`).
 
 ## Monitoring labels
 

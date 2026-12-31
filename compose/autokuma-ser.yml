@@ -84,6 +84,7 @@ services:
     networks:
       - autokuma-ser  # Needs egress, to reach Uptime Kuma on Oracle
       - autokuma-ser-socket-proxy
+    read_only: true  # Only writes are its database in /data and /tmp
     restart: unless-stopped
     secrets:
       - source: autokuma_config

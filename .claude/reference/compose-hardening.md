@@ -33,7 +33,7 @@ proxy. A service that genuinely can't meet a check goes in that script's
   they also take `PUID`/`PGID` instead of `user:` (LinuxServer's non-root mode isn't supported for the image).
   Images built on s6-overlay and run with `user:` under `no-new-privileges` need a `/run` they can write, or they
   refuse to start with "/run belongs to uid 0". RomM 5.5.1+ ships one (world-writable, so s6 runs in single-uid
-  mode), so it needs nothing extra; for an image that doesn't, mount a `/run` tmpfs owned by that UID (`uid=`/`gid=`,
+  mode), and only needs the mount because it's `read_only`; for an image that doesn't, mount a `/run` tmpfs owned by that UID (`uid=`/`gid=`,
   `mode=755`, explicit `exec`: s6 runs its init from there). A `/tmp` tmpfs is too small for apps that cache large
   files there: RomM's `ROMM_TMP_PATH` points its download/conversion caches at a volume instead.
   Check the image's own `TMPDIR` too (`docker image inspect`): linuxserver's *arr images set it to `/run/<app>-temp`, and the apps
@@ -244,15 +244,26 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 `read_only: true` is used on LLDAP, Traefik (SER and Oracle), traefik-kop, Dozzle (hub + agents), Beszel (hub + agents), every socket proxy, Speedtest
 Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
 its backup and poster-cache volumes), Navidrome, AudioBookShelf, Homebox, Uptime Kuma, FileBrowser, Unpackerr, Doplarr, Shelfmark, Bragibooks, the whole Authelia stack, the whole LANCensus stack (`lancensus` writes no files
-at all), the whole Linkwarden stack (`linkwarden` only writes its data volume and `/tmp`), and every `*-db`/`*-cache` service (PostgreSQL and Valkey only write
+at all), the whole Linkwarden stack (`linkwarden` only writes its data volume and `/tmp`), AutoKuma (Main
+and SER), Recyclarr, SonarQube, Tunarr, RomM, Emby, `dispatcharr-celery`, Bazarr, Lidarr, Prowlarr, qBittorrent, Radarr, Sonarr, and every
+`*-db`/`*-cache` service (PostgreSQL and Valkey only write
 their data volume, the socket tmpfs and `/tmp`). A PostgreSQL service needs a tmpfs on `/var/run/postgresql` for its
 socket and lock file, with `uid=`/`gid=` set to its `user:` (as `romm-db`). A `read_only` service takes its secrets as `file:` sources only (`secrets-and-env.md`).
 
 It works well for any stateless service: if you're adding one, set it there rather than waiting for a follow-up pass.
 Test it first: run the image with `--read-only` and the service's tmpfs mounts in the sandbox, exercise its real
 workload (for a database: a fresh init, a write, a restart), and check `docker diff` shows nothing outside its mounts.
-Not every image can take it, and those keep a comment with the reason beside their config. The ones not tried yet are in `doc/TODO.md`. A single file the entrypoint rewrites can be mounted on its own instead:
-`reitti-tile-cache` renders `/etc/nginx/nginx.conf` at every start, so that file is a host bind mount owned by its UID. A
+Not every image can take it, and those keep a comment with the reason beside their config: `dispatcharr`, `homarr`, `tandoor` and the two RomM webstations
+(all tested 2026-12-31). A single file the entrypoint rewrites can be mounted on its own instead:
+`reitti-tile-cache` renders `/etc/nginx/nginx.conf` at every start, so that file is a host bind mount owned by its UID. That needs a host
+step, which the owner no longer wants for this (2026-12-31), so Homarr and Tandoor stay writable. A
 failed startup may not name the path: Authelia only logged "Errors occurred performing startup checks" when it couldn't
 write `/app/.healthcheck.env` (fixed with its documented `server.disable_healthcheck` and a compose healthcheck), so
-run the image writable once and read `docker diff`.
+run the image writable once and read `docker diff`. A container that starts isn't proof either: the webstations
+do, but without their desktop lockdown, so read the log for "Read-only file system" too.
+
+**linuxserver images** (Bazarr, Lidarr, Prowlarr, qBittorrent, Radarr, Sonarr) support
+[read-only](https://docs.linuxserver.io/misc/read-only/) and [non-root](https://docs.linuxserver.io/misc/non-root/) each on their own, not
+together: every start logs "This combination of settings is not supported and may result in unwanted behaviour". The owner chose both
+anyway (2026-12-31), as read-only alone runs the app as linuxserver's own ID, 911. Ignore that message in log reviews, retest on image
+bumps, and drop `read_only` before reporting a problem to linuxserver.

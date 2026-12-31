@@ -73,15 +73,19 @@ services:
       - emby
     ports:
       - "${MAIN_HOST_IP}:8096:8096"
+    read_only: true  # Only writes are /config, /backup, the media and the tmpfs mounts below
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
     # Docker's 10s default kills Emby before it has checkpointed its SQLite WAL (a 387MB library.db-wal was left behind
     # on 2026-12-21), so give it time to close its databases cleanly
     stop_grace_period: 60s
-    # No tmpfs for transcoding: the transcoding temp path (Settings > Transcoding) is unset, so Emby uses
-    # /config/transcoding-temp (storage/emby/config/transcoding-temp on Main's disk). A tmpfs would count against the
-    # 4GB memory limit
+    # Not for transcoding: the transcoding temp path (Settings > Transcoding) is unset, so Emby uses
+    # /config/transcoding-temp (storage/emby/config/transcoding-temp on Main's disk). Never set it to /tmp: that is too
+    # small, and a tmpfs counts against the 4GB memory limit
+    tmpfs:
+      - /run:size=16m,exec,nosuid,nodev,mode=0755  # s6 runs its init from here, hence exec
+      - /tmp:size=64m,noexec,nosuid,nodev  # Only .NET's debug sockets (checked on 4.11.0.27)
     # Dedicated ID 2211 (same on every host, no host account), taken as the image's UID/GID env rather than `user:`. The
     # image starts as root under s6-overlay, and its run script (/etc/s6-overlay/s6-rc.d/emby-server/run) always drops to
     # UID/GID/GIDLIST with s6-applyuidgid, which needs SETGID/SETUID even when the container already runs as 2211: a
@@ -222,6 +226,8 @@ services:
       - dispatcharr-internal
     ports:
       - "${MAIN_HOST_IP}:9191:9191"
+    # No read_only: the entrypoint rewrites /etc/passwd, /etc/environment, /etc/profile.d and nginx's config at every start, and
+    # exits if it can't (checked on 0.35.1)
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
@@ -302,6 +308,7 @@ services:
     networks:
       - emby  # Downloads the M3U/EPG sources (IPTV provider and Tunarr)
       - dispatcharr-internal
+    read_only: true  # Only writes are /data, /app/media (volumes) and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
@@ -466,6 +473,7 @@ services:
       - emby
     ports:
       - "127.0.0.1:4019:8000"  # Main itself only, as Tunarr has no login. Dispatcharr uses http://tunarr:8000
+    read_only: true  # Only writes are /config/tunarr, /var/tmp/tunarr (volumes) and /tmp
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

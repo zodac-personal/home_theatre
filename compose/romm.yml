@@ -160,6 +160,7 @@ services:
       - romm-internal
     ports:
       - "${MAIN_HOST_IP}:4006:8080"
+    read_only: true  # Only writes are its volumes and the tmpfs mounts below
     restart: unless-stopped
     secrets:
       - romm_db_password
@@ -175,6 +176,8 @@ services:
     security_opt:
       - no-new-privileges=true
     tmpfs:
+      - /etc/nginx/conf.d:size=1m,noexec,nosuid,nodev,uid=2215,gid=2215,mode=0700  # nginx's config, rendered at every start
+      - /run:size=16m,exec,nosuid,nodev,uid=2215,gid=2215,mode=0700  # s6 runs its init from here, hence exec
       - /tmp:size=64m,noexec,nosuid,nodev
     # Dedicated ID 2215 (same on every host, no host account), shared with romm-db, romm-cache, and both
     # webstations (which take it as PUID rather than `user:`, with the media group as PGID). The NAS grants only the
@@ -297,6 +300,8 @@ services:
       - romm
     ports:
       - "${MAIN_HOST_IP}:4015:3000"  # HTTP for Traefik only; 3001 (self-signed HTTPS) is deliberately not published
+    # No read_only: the init applies HARDEN_DESKTOP and DISABLE_SUDO by changing files in /usr/bin and /etc. Read-only,
+    # those changes fail but the container still starts, without that lockdown (checked on romm-v0.18.0-ls58)
     restart: unless-stopped
     secrets:
       - romm_streaming_broker_secret
@@ -393,6 +398,7 @@ services:
       - romm
     ports:
       - "${MAIN_HOST_IP}:4022:3000"  # HTTP for Traefik only; 3001 (self-signed HTTPS) is deliberately not published
+    # No read_only: see romm-webstation
     restart: unless-stopped
     secrets:
       - romm_streaming_broker_secret

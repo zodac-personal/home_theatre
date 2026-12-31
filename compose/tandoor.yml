@@ -102,6 +102,9 @@ services:
       - tandoor-internal
     ports:
       - "${MAIN_HOST_IP}:4014:8080"
+    # No read_only: boot.sh renders nginx's config into /opt/recipes/http.d at every start, beside its template, so a tmpfs there
+    # would hide the template. It works with that one file (Recipes.conf) mounted from the host, owned by 2100 (checked on 2.7.9), but
+    # that needs a host step, which the owner doesn't want (2026-12-31)
     restart: unless-stopped
     secrets:
       - tandoor_db_password

@@ -86,6 +86,9 @@ services:
         max-file: "3"
     networks:
       - homarr
+    # No read_only: the entrypoint re-owns /etc/nginx at every start and exits if it can't. It works with user: 2006 instead of
+    # PUID/PGID, tmpfs mounts and nginx.conf mounted from the host (checked on v2.16.0), but that needs host steps (the file, and its
+    # secrets owned by 2006), which the owner doesn't want (2026-12-31)
     restart: unless-stopped
     secrets:
       - homarr_oidc_client_secret

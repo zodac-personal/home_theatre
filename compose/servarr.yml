@@ -91,6 +91,7 @@ services:
       - servarr
     ports:
       - "${MAIN_HOST_IP}:4000:7878"
+    read_only: true  # Works, but linuxserver doesn't support it with user: (compose-hardening.md)
     restart: unless-stopped
     secrets:
       - radarr_oidc_client_secret
@@ -191,6 +192,7 @@ services:
       - servarr
     ports:
       - "${MAIN_HOST_IP}:4001:8989"
+    read_only: true  # Works, but linuxserver doesn't support it with user: (compose-hardening.md)
     restart: unless-stopped
     secrets:
       - sonarr_oidc_client_secret
@@ -263,6 +265,7 @@ services:
         max-file: "3"
     networks:
       - servarr
+    read_only: true  # Only writes are its state, logs and the TRaSH guides in /config, and /tmp
     restart: unless-stopped
     secrets:
       - recyclarr_api_key
@@ -349,6 +352,7 @@ services:
       - servarr
     ports:
       - "${MAIN_HOST_IP}:4002:8686"
+    read_only: true  # Works, but linuxserver doesn't support it with user: (compose-hardening.md)
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

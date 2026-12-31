@@ -54,6 +54,7 @@ services:
     ports:
       - "${MAIN_HOST_IP}:9000:9000"
       - "${MAIN_HOST_IP}:9001:9001"  # BitTorrent listen port: must accept inbound peers on all interfaces
+    read_only: true  # Works, but linuxserver doesn't support it with user: (compose-hardening.md)
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

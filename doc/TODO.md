@@ -90,20 +90,6 @@ A database's password is only worth moving if its app reads it from a file too, 
   ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
 - **SonarQube database:** move it to PostgreSQL 19 once SonarQube supports it.
 
-## Hardening
-
-### Read-only root filesystems
-
-19 services still have a writable root filesystem. The owner wants dedicated time for this (2026-12-31), so don't start on it as part of
-other work. For each one: test it as in [Read-only root filesystem](../.claude/reference/compose-hardening.md#read-only-root-filesystem),
-then set `read_only: true`, or write the reason it can't be beside its config. Either way, update its entry in `EXCEPTIONS` in
-`.github/scripts/check_compose_baseline.py`.
-
-- **Probably simple:** AutoKuma (Main and SER), Recyclarr and `dispatcharr-celery`
-- **linuxserver images, run with `user:`:** Bazarr, Lidarr, Prowlarr, qBittorrent, Radarr and Sonarr. One that works should settle the rest
-- **Other apps:** Homarr, RomM, SonarQube, Tandoor and Tunarr
-- **Probably not possible:** Dispatcharr, Emby and the two RomM webstations, whose init starts as root and changes files in the image
-
 ## Maintenance
 
 - **Logs of every container:** repeat the review with the `log-review` Claude skill once the containers have run for a week. The first

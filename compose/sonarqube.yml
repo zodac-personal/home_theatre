@@ -72,6 +72,7 @@ services:
       - sonarqube-internal
     ports:
       - "${MAIN_HOST_IP}:4013:9000"
+    read_only: true  # Only writes are its four volumes and /tmp
     restart: unless-stopped
     secrets:
       # Replaces the image's own sonar.properties, which has only comments in it (checked in 26.12.0)

@@ -68,6 +68,7 @@ services:
       - servarr
     ports:
       - "${MAIN_HOST_IP}:4016:9696"
+    read_only: true  # Works, but linuxserver doesn't support it with user: (compose-hardening.md)
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true

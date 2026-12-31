@@ -71,6 +71,7 @@ services:
       - servarr
     ports:
       - "${MAIN_HOST_IP}:4009:6767"
+    read_only: true  # Works, but linuxserver doesn't support it with user: (compose-hardening.md)
     restart: unless-stopped
     # Bazarr's OIDC settings are in its own config, set in its UI: they point at this file (doc/apps/bazarr.md)
     secrets:

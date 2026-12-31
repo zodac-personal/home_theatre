@@ -28,7 +28,7 @@ FLOATING_TAGS = {"latest", "stable", "nightly", "develop", "dev", "edge", "main"
 SOCKET_PROXY_IMAGES = {"linuxserver/socket-proxy", "hectorm/cetusguard"}
 SOCKET_PATHS = ("/run/docker.sock", "/var/run/docker.sock")
 
-NOT_TRIED = "read_only not tried yet (doc/TODO.md, \"Read-only root filesystems\")"
+HOST_STEP = "read_only needs a config file created on the host, which the owner doesn't want"
 ROOT_INIT = "its init starts as root, chowns its folders, then drops to its own user"
 GPU = "hardware transcoding or rendering"
 
@@ -46,37 +46,29 @@ EXCEPTIONS = {
         ]
     },
     # Read-only root filesystem
-    **{
-        name: {"read_only": NOT_TRIED}
-        for name in [
-            "autokuma", "autokuma-ser", "bazarr", "dispatcharr-celery", "lidarr", "prowlarr", "qbittorrent", "radarr",
-            "recyclarr", "romm", "sonarqube", "sonarr", "tandoor",
-        ]
-    },
+    "tandoor": {"read_only": HOST_STEP},
     "dispatcharr": {
-        "read_only": NOT_TRIED,
+        "read_only": "its entrypoint rewrites /etc/passwd and other files in /etc at every start",
         **{f"cap_add:{cap}": ROOT_INIT for cap in ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]},
     },
     "emby": {
-        "tmpfs": "/tmp may be its transcode dir (security register #25), and a tmpfs counts against its memory limit",
-        "read_only": NOT_TRIED,
         "cap_add:SETGID": ROOT_INIT,
         "cap_add:SETUID": ROOT_INIT,
         "device:/dev/dri": GPU,
     },
     "homarr": {
-        "read_only": NOT_TRIED,
+        "read_only": HOST_STEP,
         **{f"cap_add:{cap}": ROOT_INIT for cap in ["CHOWN", "SETGID", "SETUID"]},
     },
     **{
         name: {
-            "read_only": NOT_TRIED,
+            "read_only": "its init applies HARDEN_DESKTOP by changing files in the image",
             "device:/dev/dri": GPU,
             **{f"cap_add:{cap}": ROOT_INIT for cap in ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]},
         }
         for name in ["romm-webstation", "romm-webstation-retro"]
     },
-    "tunarr": {"read_only": NOT_TRIED, "device:/dev/dri": GPU},
+    "tunarr": {"device:/dev/dri": GPU},
     "beszel-agent-ser": {"device:/dev/zfs": "reads the ZFS pool's figures"},
     "lancensus": {
         "healthcheck": "uses the image's own HEALTHCHECK",

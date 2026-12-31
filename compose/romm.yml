@@ -227,10 +227,13 @@ services:
     image: lscr.io/linuxserver/webstation:romm-v0.18.0-ls58  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation
     hostname: romm-webstation
-    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID
+    # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID. KILL lets
+    # it signal the services it runs as PUID: without it they never get the stop, and Docker kills the container (checked on romm-v0.18.0-ls58)
+    cap_add:
       - CHOWN
       - DAC_OVERRIDE
       - FOWNER
+      - KILL
       - SETGID
       - SETUID
     cap_drop:
@@ -329,10 +332,11 @@ services:
     image: lscr.io/linuxserver/webstation:romm-v0.18.0-ls58  # https://github.com/linuxserver/docker-webstation/releases (romm-* tags)
     container_name: romm-webstation-retro
     hostname: romm-webstation-retro
-    cap_add:  # LinuxServer init starts as root, writes into /config (owned by PUID, e.g. its ssl/ cert) and chown's it, then drops to PUID
+    cap_add:  # As for romm-webstation
       - CHOWN
       - DAC_OVERRIDE
       - FOWNER
+      - KILL
       - SETGID
       - SETUID
     cap_drop:

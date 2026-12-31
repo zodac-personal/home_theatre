@@ -30,6 +30,7 @@ SOCKET_PATHS = ("/run/docker.sock", "/var/run/docker.sock")
 
 HOST_STEP = "read_only needs a config file created on the host, which the owner doesn't want"
 ROOT_INIT = "its init starts as root, chowns its folders, then drops to its own user"
+INIT_SIGNALS = "its init is root and its app isn't, so without it a stop never reaches the app"
 GPU = "hardware transcoding or rendering"
 
 # Service name -> {check: reason}. Keep the reasons in step with the comments beside each service's config. A capability,
@@ -52,6 +53,7 @@ EXCEPTIONS = {
         **{f"cap_add:{cap}": ROOT_INIT for cap in ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]},
     },
     "emby": {
+        "cap_add:KILL": INIT_SIGNALS,
         "cap_add:SETGID": ROOT_INIT,
         "cap_add:SETUID": ROOT_INIT,
         "device:/dev/dri": GPU,
@@ -63,6 +65,7 @@ EXCEPTIONS = {
     **{
         name: {
             "read_only": "its init applies HARDEN_DESKTOP by changing files in the image",
+            "cap_add:KILL": INIT_SIGNALS,
             "device:/dev/dri": GPU,
             **{f"cap_add:{cap}": ROOT_INIT for cap in ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]},
         }

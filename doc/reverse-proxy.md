@@ -184,8 +184,8 @@ Origin Pulls above, without which anyone could skip it by connecting to the orig
   to one. SonarQube's own login protects the API (accepted risk 37 in the
   [security register](../.claude/security-register.md)). When Cloudflare blocks the scanner, its errors wrongly blame the
   token:
-  - `Failed to query server version: ... HTTP 403 Forbidden`: `/api/` is blocked.
-  - `You're not authorized to analyze this project`: `/batch/project.protobuf` is blocked, the one path it needs outside `/api/`.
+    - `Failed to query server version: ... HTTP 403 Forbidden`: `/api/` is blocked.
+    - `You're not authorized to analyze this project`: `/batch/project.protobuf` is blocked, the one path it needs outside `/api/`.
 - **Before travelling**, add the destination's country, or use a VPN that exits at home. The rule doesn't apply
   to the Cloudflare dashboard, so it can be fixed from anywhere.
 - **To allow one IP from a blocked country**, add `and not ip.src in {203.0.113.10}` to the expression.

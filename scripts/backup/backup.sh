@@ -9,7 +9,8 @@
 #
 # Each container group (one compose/<container-group>.yml: its services, storage, databases and env files) is stopped
 # only while it is copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
-# dwarfs the rest, goes last, on its own. While it runs, an Uptime Kuma maintenance window is on.
+# dwarfs the rest, goes last, on its own. If a critical one (CRITICAL_GROUPS in lib.sh) doesn't come back up, the run
+# pauses. While it runs, an Uptime Kuma maintenance window is on.
 #
 # Setup (once): env/backup.env.template, then doc/backups.md. Restore with scripts/backup/restore.sh.
 set -Eeuo pipefail
@@ -22,7 +23,8 @@ usage() {
   cat >&2 <<EOF
 Usage: $(basename "$0") [options]
 
-  -y, --yes            Don't ask before starting (still asks if a compose or env file has changes not deployed yet)
+  -y, --yes            Don't ask before starting (still asks if a compose or env file has changes not deployed yet, or if
+                       a critical container group doesn't come back up)
   -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
   --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
   --container-group <name>
@@ -86,6 +88,15 @@ group_cleanup() {
   start_again "${CURRENT_HOST}" "${STOPPED[@]}" || error "Couldn't start them: check by hand"
 }
 
+readonly STOP_FAILED=3  # backup_group's exit code when a service couldn't be stopped
+
+# 'stop_services <host> <service>...': only in backup_group
+stop_services() {
+  local host="$1"
+  shift
+  host_compose "${host}" stop "$@" || { error "Couldn't stop: $*"; exit "${STOP_FAILED}"; }
+}
+
 # Only in a subshell (run_isolated): its EXIT trap starts anything it stopped if it fails.
 backup_group() {
   local host="$1" group="$2" plan="$3" start root work
@@ -103,6 +114,7 @@ backup_group() {
   mapfile -t paths < <(plan_paths "${plan}" "${group}")
   mapfile -t dirs_only < <(plan_empty_paths "${plan}" "${group}")
   mapfile -t running < <(running_services "${host}" | grep -Fx -f <(printf '%s\n' "${services[@]}") || true)
+  printf '%s\n' "${running[@]}" >"${RUN_DIR}/running"  # For critical_check, if this fails
 
   # Only storage and databases need the services stopped; env files, secrets and certificates don't change
   local needs_stop=false
@@ -136,7 +148,7 @@ backup_group() {
   if [[ "${needs_stop}" == true && ${#apps[@]} -gt 0 ]]; then
     log "Stopping ${apps[*]}"
     STOPPED+=("${apps[@]}")
-    host_compose "${host}" stop "${apps[@]}"
+    stop_services "${host}" "${apps[@]}"
   fi
 
   local db
@@ -150,8 +162,8 @@ backup_group() {
     host_compose "${host}" exec -T "${db}" pg_restore -l <"${work}/${db}.dump" >/dev/null ||
       die "The dump of ${db} can't be read back"
     log "  $(du -h "${work}/${db}.dump" | cut -f1)"
-    host_compose "${host}" stop "${db}"
     if [[ " ${running[*]} " == *" ${db} "* ]]; then STOPPED+=("${db}"); fi
+    stop_services "${host}" "${db}"
   done
 
   # Anything else still running (caches)
@@ -161,7 +173,7 @@ backup_group() {
   done
   if [[ "${needs_stop}" == true && ${#rest[@]} -gt 0 ]]; then
     STOPPED+=("${rest[@]}")
-    host_compose "${host}" stop "${rest[@]}"
+    stop_services "${host}" "${rest[@]}"
   fi
 
   jq --arg g "${group}" --arg created "$(date -Iseconds)" --argjson running "$(printf '%s\n' "${running[@]}" | jq -R . | jq -s 'map(select(length > 0))')" \
@@ -269,6 +281,62 @@ run_isolated() {
   set -e
 }
 
+# --- Critical container groups (CRITICAL_GROUPS in lib.sh) ---------------------------------------------------------------
+
+# 'critical_check <host>': whether everything that was running in the group just backed up is running and healthy, after
+# trying to start whatever isn't
+critical_check() {
+  local host="$1" services
+  mapfile -t services < <(grep . "${RUN_DIR}/running" 2>/dev/null || true)
+  [[ ${#services[@]} -gt 0 ]] || return 0  # It failed before it stopped anything, or nothing was running
+  log "Checking that these are running and healthy: ${services[*]}"
+  host_compose "${host}" start --wait --wait-timeout "600" "${services[@]}"
+}
+
+# 'critical_pause <host> <group> <exit code>': after a critical group's backup failed. Returns at once if it's back up (and
+# could be stopped), otherwise once it is, or once told to carry on. With no terminal to ask on, or if it's closed, the run
+# ends here.
+critical_pause() {
+  local host="$1" group="$2" rc="$3" name problem choice title
+  name="$(host_name "${host}")/${group}"
+  if critical_check "${host}"; then
+    [[ "${rc}" -eq "${STOP_FAILED}" ]] || { log "${name} is up: carrying on"; return 0; }
+    problem="couldn't be stopped (it is running)"
+  else
+    problem="isn't running and healthy"
+  fi
+
+  step "Paused: ${name} is critical, and ${problem}"
+  # Its monitors are under maintenance: end that, so that Uptime Kuma can report it while this waits
+  local windows=("${ACTIVE_WINDOWS[@]}")
+  ACTIVE_WINDOWS=()
+  for title in "${windows[@]}"; do kuma_maintenance "${title}" pause; done
+  [[ -t 0 ]] || die "Stopped, as there is no terminal to ask on. Nothing after ${name} was backed up"
+  cat >&2 <<EOF
+Nothing else is stopped while this waits. In another terminal, on $(host_name "${host}"), from the repo root:
+  docker compose -f $(host_compose_file "${host}") ps -a
+  docker compose -f $(host_compose_file "${host}") logs --tail 50 <container>
+Then choose:
+  r  Check it again, and carry on if it's running and healthy
+  c  Carry on anyway, with whatever is left to back up
+  s  Stop here (anything left isn't backed up)
+EOF
+  while true; do
+    read -r -p "What next? [r/c/s] " choice || choice=s
+    case "${choice,,}" in
+      r)
+        if critical_check "${host}"; then success "${name} is running and healthy"; break; fi
+        warn "${name} still isn't running and healthy"
+        ;;
+      c) warn "Carrying on without ${name}"; break ;;
+      s) die "Stopped at ${name}. Nothing after it was backed up" ;;
+      *) ;;
+    esac
+  done
+  for title in "${windows[@]}"; do kuma_maintenance "${title}" resume; done
+  ACTIVE_WINDOWS=("${windows[@]}")
+}
+
 # --- Main --------------------------------------------------------------------------------------------------------
 
 require_root "${SCRIPT_ARGS[@]}"
@@ -369,7 +437,9 @@ for host in "${HOSTS[@]}"; do
       "${CONFIG_GROUP}") echo "  ${group}: env files, secrets and certificates" >&2 ;;
       "${EXTRAS_GROUP}") echo "  ${group}: ${BACKUP_EXTRA_PATHS[*]}" >&2 ;;
       *)
-        echo "  ${group}: $(plan_services "${plan}" "${group}" | paste -sd' ')" >&2
+        critical=""
+        if is_critical "${host}" "${group}"; then critical=" (critical)"; fi
+        echo "  ${group}: $(plan_services "${plan}" "${group}" | paste -sd' ')${critical}" >&2
         if [[ "${DRY_RUN}" == true ]]; then
           export_command "${group}" | sed "1s|^${REPO_ROOT}/|      export: |; 2s/^/        only: /" >&2
           plan_db_services "${plan}" "${group}" | sed 's/^/      dump: /' >&2
@@ -476,6 +546,7 @@ for host in "${HOSTS[@]}"; do
       kuma_maintenance "${BACKUP_KUMA_MAINTENANCE}" pause
       ACTIVE_WINDOWS=("${BACKUP_KUMA_MAINTENANCE_EMBY}")
     fi
+    rm -f "${RUN_DIR}/running"
     case "${group}" in
       "${CONFIG_GROUP}") run_isolated backup_config "${host}" ;;
       "${EXTRAS_GROUP}") run_isolated backup_extras ;;
@@ -483,10 +554,13 @@ for host in "${HOSTS[@]}"; do
     esac
     if [[ "${LAST_RC}" -eq 130 ]]; then die "Cancelled during $(host_name "${host}")/${group}"; fi
     if [[ "${LAST_RC}" -ne 0 ]]; then
-      suffix=""
-      if [[ "${TARGETS}" -gt 1 ]]; then suffix="; carrying on with the rest"; fi
-      error "$(host_name "${host}")/${group} failed (exit code ${LAST_RC})${suffix}"
       FAILED+=("${host}/${group}")
+      critical=false
+      if is_critical "${host}" "${group}"; then critical=true; fi
+      suffix=""
+      if [[ "${TARGETS}" -gt 1 && "${critical}" == false ]]; then suffix="; carrying on with the rest"; fi
+      error "$(host_name "${host}")/${group} failed (exit code ${LAST_RC})${suffix}"
+      if [[ "${critical}" == true ]]; then critical_pause "${host}" "${group}" "${LAST_RC}"; fi
     fi
   done
   HOST_SECONDS["${host}"]=$(($(date +%s) - host_start))

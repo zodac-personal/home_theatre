@@ -22,6 +22,11 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Each container group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the
   snapshot taken, then everything that was running is started again before the next one. Emby goes last, on its own. One
   that fails is started again and reported at the end; the rest carry on.
+- **Critical container groups:** Authelia, LLDAP and Traefik on SER, and Emby on Main, listed in `CRITICAL_GROUPS` in
+  `scripts/backup/lib.sh`. If one can't be stopped, or isn't running and healthy again after its backup, the script
+  pauses before it does anything else, even with `-y`. It ends the Uptime Kuma maintenance window while it waits, so
+  alerts work, and asks whether to check again (`r`), carry on anyway (`c`) or stop (`s`). With no terminal to ask on,
+  it stops.
 - **Exports:** a container group can also have the app's own export, taken through its API before anything is stopped,
   by a script at `scripts/backup/exports/<name>.sh` (how to write one is in `scripts/backup/lib.sh`, "Exports"). The
   file goes into the snapshot under `backup_work/<name>/`, beside the dumps, for the app's own import: `restore.sh`
@@ -49,7 +54,7 @@ certificates. It runs on Main, the only host that can reach the others, and copi
   `--container`) flags,
   at the start and again at the end, what the scripts know by name that a compose file no longer has: a container group
   with snapshots but no `compose/<name>.yml` on that host (a removed, renamed or moved service, whose snapshots are all
-  kept), `EMBY_GROUP`/`EMBY_EXCLUDES` in `lib.sh`, and an export script whose container group no compose file has (in a
+  kept), `EMBY_GROUP`/`EMBY_EXCLUDES`/`CRITICAL_GROUPS` in `lib.sh`, and an export script whose container group no compose file has (in a
   run of every host). Containers outside the compose files are never flagged.
   A new service's monitor also has to be added to the Uptime Kuma maintenance windows by hand.
 

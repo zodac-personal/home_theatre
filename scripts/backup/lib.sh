@@ -36,6 +36,18 @@ readonly RESTIC_TAG="homelab"
 # Emby's storage dwarfs everything else, so its group is backed up last, on its own, once the rest of Main is back up.
 readonly EMBY_GROUP="emby"
 
+# The container groups that matter most, as '<host>/<container group>'. If one can't be stopped, or isn't running and healthy
+# again after its backup, backup.sh pauses before it does anything else, until it's fixed or told to carry on (-y doesn't
+# skip that). Any other failure of one, such as its snapshot's, is only reported at the end, like any container group's.
+readonly CRITICAL_GROUPS=(
+  ser/authelia  # Every forward-auth and OIDC login
+  ser/lldap  # Authelia's and Emby's users
+  ser/traefik  # Every app's public address
+  main/emby  # Goes last, so this only holds back the end of the run
+)
+# 'is_critical <host> <target>': whether the group, or the group that the container is in, is one of them
+is_critical() { [[ " ${CRITICAL_GROUPS[*]} " == *" $1/${2%%/*} "* ]]; }
+
 # Exports: an app's own backup, made through its API while it's still running. A container group with one has a script
 # at exports/<container-group>.sh, which backup.sh runs before it stops anything, as
 #   bash exports/<container-group>.sh <host> <output dir>
@@ -594,7 +606,7 @@ plan_paths() {
 # --- Drift: what the scripts know by name, against the compose files -------------------------------------------------
 # A plan comes from the compose files, so an added or removed service needs no change to these scripts, except for what
 # they know by name: the groups the repository has snapshots of (a group no longer in a compose file keeps all its
-# snapshots, as backup.sh applies BACKUP_RETENTION only to current groups), EMBY_GROUP/EMBY_EXCLUDES above, and the
+# snapshots, as backup.sh applies BACKUP_RETENTION only to current groups), EMBY_GROUP/EMBY_EXCLUDES and CRITICAL_GROUPS above, and the
 # export scripts' names. check_drift (per host) and check_exports (across all hosts) flag any of those that the compose
 # files no longer have. Only that way round: the hosts run other containers
 # outside the compose files, which are none of the backup's business.
@@ -621,6 +633,11 @@ check_drift() {
       done
     fi
   fi
+  for group in "${CRITICAL_GROUPS[@]}"; do
+    [[ "${group}" == "${host}/"* ]] || continue
+    plan_has "${plan}" "${group#*/}" ||
+      echo "CRITICAL_GROUPS in scripts/backup/lib.sh has '${group}', but ${file} has no compose/${group#*/}.yml"
+  done
   groups="$(snapshot_groups "${host}")" || { echo "Couldn't list the repository's snapshots of ${host}"; return 0; }
   while read -r group; do
     [[ -n "${group}" && "${group}" != "${CONFIG_GROUP}" && "${group}" != "${EXTRAS_GROUP}" ]] || continue

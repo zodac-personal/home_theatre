@@ -64,8 +64,9 @@ config, so most changes need no edit, but check:
   whole hosts (not with `--container-group` or `--container`).
   The owner keeps them on purpose, to be able to roll back: never forget, prune away or otherwise delete an obsolete
   group's snapshots, and don't suggest it.
-- **Names the scripts hard-code:** `EMBY_GROUP` and `EMBY_EXCLUDES` in `scripts/backup/lib.sh` and the export scripts
-  `scripts/backup/exports/<container-group>.sh` (all three also flagged by `backup.sh`), the "App exports"
+- **Names the scripts hard-code:** `EMBY_GROUP`, `EMBY_EXCLUDES` and `CRITICAL_GROUPS` (what the backup pauses for if it doesn't come back
+  up: add a service that others depend on) in `scripts/backup/lib.sh`, and the export scripts
+  `scripts/backup/exports/<container-group>.sh` (all also flagged by `backup.sh`), the "App exports"
   table in `doc/backups.md`, and the Uptime Kuma maintenance windows (`env/backup.env.template`): those list monitors by hand in Uptime Kuma, so a
   new service's monitor must be added to them by the owner.
 - **Storage or databases that change shape:** data outside `storage/`, a database that isn't a `*-db` service, or one

@@ -114,6 +114,17 @@ authentication_backend:
 access_control:
   default_policy: 'deny'
   rules:
+    # AdGuard Home. Traefik signs in to it as its only admin, so this is the only login. The image is Uptime Kuma's check
+    - domain: 'dns.{{ env "DOMAIN_NAME" }}'
+      resources:
+        - '^/assets/favicon\.svg$'
+      policy: 'bypass'
+      methods:
+        - 'GET'
+    - domain: 'dns.{{ env "DOMAIN_NAME" }}'
+      policy: 'two_factor'
+      subject:
+        - [ "group:adguard_admins" ]
     # Apprise
     - domain: 'apprise.{{ env "DOMAIN_NAME" }}'
       resources:

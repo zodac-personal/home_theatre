@@ -1,0 +1,82 @@
+networks:
+  adguard-home:
+    name: adguard-home
+    driver: bridge
+
+services:
+
+  # Ad-blocking DNS server for the home network
+  adguard-home:
+    image: adguard/adguardhome:v1.0.3  # https://github.com/AdguardTeam/AdGuardHome/releases
+    container_name: adguard-home
+    hostname: adguard-home
+    # The binary carries this capability itself, for port 53, and doesn't start without it, whatever the port (checked on v1.0.3)
+    cap_add:
+      - NET_BIND_SERVICE
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "512M"  # Uses about 150M with its default blocklist
+          pids: 128
+    environment:
+      # Base config
+      TZ: "${TIMEZONE:?Timezone missing}"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      # AdGuard answers this reserved name by itself, so an internet or router outage doesn't make the container unhealthy
+      test: [ "CMD", "nslookup", "-type=a", "healthcheck.adguardhome.test.", "127.0.0.1" ]
+      timeout: 5s
+    labels:
+      # Reverse proxy config
+      traefik.enable: "true"
+      traefik.docker.network: "adguard-home"
+      traefik.http.routers.adguard-home.rule: "Host(`dns.${DOMAIN_NAME}`)"
+      traefik.http.routers.adguard-home.entrypoints: "websecure"
+      traefik.http.routers.adguard-home.tls: "true"
+      # After Authelia, Traefik signs in to AdGuard itself (docker/traefik/config/dynamic_configs/middleware_adguard-home-login.yml), so never drop
+      # forward-auth
+      traefik.http.routers.adguard-home.middlewares: "authelia-forward-auth@file,adguard-home-login@file"
+      traefik.http.services.adguard-home.loadbalancer.server.port: "3000"
+      # Redirect from 'adguard' subdomain to 'dns' subdomain
+      traefik.http.routers.adguard-home-redirect.rule: "Host(`adguard.${DOMAIN_NAME}`)"
+      traefik.http.routers.adguard-home-redirect.entryPoints: "websecure"
+      traefik.http.routers.adguard-home-redirect.tls: "true"
+      traefik.http.routers.adguard-home-redirect.middlewares: "adguard-home-redirect-regex"
+      traefik.http.middlewares.adguard-home-redirect-regex.redirectregex.regex: "^https://adguard\\.${DOMAIN_NAME}(.*)"
+      traefik.http.middlewares.adguard-home-redirect-regex.redirectregex.replacement: "https://dns.${DOMAIN_NAME}$${1}"
+      traefik.http.middlewares.adguard-home-redirect-regex.redirectregex.permanent: "true"
+      # Monitor config: only the admin page, as Uptime Kuma is outside the home network and can't test the DNS itself
+      kuma.adguard-home.http.name: "AdGuard Home (Ad-blocking DNS)"
+      kuma.adguard-home.http.url: "https://dns.${DOMAIN_NAME}/assets/favicon.svg"
+      kuma.adguard-home.http.interval: "60"  # AutoKuma's default is 300
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - adguard-home
+    ports:
+      # DNS, for the whole home network. Never forward it on the router. The admin page has no published port: Traefik uses the network
+      - "${REVERSE_PROXY_HOST_IP}:53:53/tcp"
+      - "${REVERSE_PROXY_HOST_IP}:53:53/udp"
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev,mode=1777  # Writable by the non-root user
+    # Dedicated ID 2013 (same on every host, no host account).
+    # Host setup, from the repo root on SER (doc/apps/adguard-home.md has the rest):
+    #   One-off:
+    #     sudo install -d -o 2013 -g 2013 -m 700 storage/adguard-home storage/adguard-home/conf storage/adguard-home/work storage/adguard-home/work/logs
+    user: "2013:2013"
+    volumes:
+      # Persistent volumes
+      - ../storage/adguard-home/conf/:/opt/adguardhome/conf/  # AdGuardHome.yaml, which AdGuard rewrites. It must exist before the first start
+      - ../storage/adguard-home/work/:/opt/adguardhome/work/  # Blocklists and statistics, with the query log in logs/

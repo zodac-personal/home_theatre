@@ -123,6 +123,7 @@ Rules:
 | `2010`        | `grafana`, `grafana-loki`, `grafana-alloy`, `grafana-geoip` (SER)                 | done                                         |
 | `2011`        | Every `*-socket-proxy` (all hosts)                                                | done                                         |
 | `2012`        | `beszel`, `beszel-agent-ser` (SER), `beszel-agent` (Main)                         | done                                         |
+| `2013`        | `adguard-home`                                                                    | done                                         |
 | **2100–2199** | **Household / tools**                                                             |                                              |
 | `2100`        | `tandoor`, `tandoor-db`                                                           | done                                         |
 | `2101`        | `homebox`, `homebox-db`                                                           | done                                         |
@@ -243,7 +244,7 @@ don't fill the proxy logs with 403s. Recheck logs, stats and a restart after eve
 ## Read-only root filesystem
 
 `read_only: true` is used on LLDAP, Traefik (SER and Oracle), traefik-kop, Dozzle (hub + agents), Beszel (hub + agents), every socket proxy, Speedtest
-Watcher, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
+Watcher, AdGuard Home, Apprise, Whisper, `traefik-provider`, the whole Reitti stack, the whole Tracearr stack (`tracearr` only writes
 its backup and poster-cache volumes), Navidrome, AudioBookShelf, Homebox, Uptime Kuma, FileBrowser, Unpackerr, Doplarr, Shelfmark, Bragibooks, the whole Authelia stack, the whole LANCensus stack (`lancensus` writes no files
 at all), the whole Linkwarden stack (`linkwarden` only writes its data volume and `/tmp`), AutoKuma (Main
 and SER), Recyclarr, SonarQube, Tunarr, RomM, Emby, `dispatcharr-celery`, Bazarr, Lidarr, Prowlarr, qBittorrent, Radarr, Sonarr, and every

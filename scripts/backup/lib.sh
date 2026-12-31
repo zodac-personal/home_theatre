@@ -40,6 +40,7 @@ readonly EMBY_GROUP="emby"
 # again after its backup, backup.sh pauses before it does anything else, until it's fixed or told to carry on (-y doesn't
 # skip that). Any other failure of one, such as its snapshot's, is only reported at the end, like any container group's.
 readonly CRITICAL_GROUPS=(
+  ser/adguard-home  # The home network's DNS
   ser/authelia  # Every forward-auth and OIDC login
   ser/lldap  # Authelia's and Emby's users
   ser/traefik  # Every app's public address

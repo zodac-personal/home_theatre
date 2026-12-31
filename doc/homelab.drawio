@@ -299,7 +299,7 @@
           <mxGeometry height="10" width="10" x="110" as="geometry" />
         </mxCell>
         <mxCell id="Tl25KXTgNwVIgyIWhWGG-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;opacity=30;container=0;" value="" vertex="1">
-          <mxGeometry height="250" width="160" x="760" y="240" as="geometry" />
+          <mxGeometry height="290" width="160" x="760" y="240" as="geometry" />
         </mxCell>
         <mxCell id="ROIVXRoGKlTalxw2WbaJ-31" connectable="0" parent="1" style="group" value="" vertex="1">
           <mxGeometry height="40" width="120" x="640" y="760" as="geometry" />
@@ -642,12 +642,14 @@
         <mxCell id="UYMDBSI0UF6C3ezeTIK2-8" parent="UYMDBSI0UF6C3ezeTIK2-7" style="rounded=1;whiteSpace=wrap;html=1;" value="&lt;a href=&quot;https://github.com/louislam/uptime-kuma&quot;&gt;Uptime Kuma&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Monitoring and Alerting&lt;/sub&gt;&lt;/i&gt;" vertex="1">
           <mxGeometry height="40" width="120" as="geometry" />
         </mxCell>
-        <mxCell id="ROIVXRoGKlTalxw2WbaJ-3" edge="1" parent="1" source="ROIVXRoGKlTalxw2WbaJ-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="UYMDBSI0UF6C3ezeTIK2-8">
+        <mxCell id="ROIVXRoGKlTalxw2WbaJ-3" edge="1" parent="1" source="ROIVXRoGKlTalxw2WbaJ-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="UYMDBSI0UF6C3ezeTIK2-8">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
+              <mxPoint x="620" y="550" />
+              <mxPoint x="980" y="550" />
+              <mxPoint x="980" y="500" />
               <mxPoint x="1590" y="500" />
             </Array>
-            <mxPoint x="780" y="340" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="PuI25buu_hDiTpB9Viq5-12" edge="1" parent="1" source="ROIVXRoGKlTalxw2WbaJ-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="UYMDBSI0UF6C3ezeTIK2-8">
@@ -864,6 +866,15 @@
       </mxCell>
           <mxCell id="bragibooks" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cdcdcd;strokeColor=#666666;fontColor=#333333;" value="&lt;a href=&quot;https://github.com/djdembeck/bragibooks&quot;&gt;Bragibooks&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Audiobook Converter&lt;/sub&gt;&lt;/i&gt;" vertex="1">
         <mxGeometry height="40" width="120" x="1120" y="760" as="geometry" />
+      </mxCell>
+      <mxCell id="adguardHomeGroup" connectable="0" parent="1" style="group" value="" vertex="1">
+        <mxGeometry height="40" width="120" x="780" y="480" as="geometry" />
+      </mxCell>
+      <mxCell id="adguardHome" parent="adguardHomeGroup" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=12 12;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;a href=&quot;https://github.com/AdguardTeam/AdGuardHome&quot;&gt;AdGuard Home&lt;/a&gt;&lt;br&gt;&lt;i&gt;&lt;sub&gt;Ad-blocking DNS&lt;/sub&gt;&lt;/i&gt;" vertex="1">
+        <mxGeometry height="40" width="120" as="geometry" />
+      </mxCell>
+      <mxCell id="adguardHomeSso" parent="adguardHomeGroup" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#fff2cc;strokeColor=#d6b656;" value="" vertex="1">
+        <mxGeometry height="10" width="10" x="110" as="geometry" />
       </mxCell>
 </root>
     </mxGraphModel>

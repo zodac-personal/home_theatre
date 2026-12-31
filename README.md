@@ -76,6 +76,7 @@ In every document, `<domain>` is `DOMAIN_NAME` in `env/base.env`.
 
 | Logo                                                                            | App                                                | What it does                           | Host               | Address              |
 |---------------------------------------------------------------------------------|----------------------------------------------------|----------------------------------------|--------------------|----------------------|
+| <img src="logos/adguard-home.png" alt="AdGuard Home logo" width="24">           | [AdGuard Home](doc/apps/adguard-home.md)           | Ad-blocking DNS server (on trial)      | SER                | `dns.<domain>`       |
 | <img src="logos/apprise.png" alt="Apprise logo" width="24">                     | [Apprise](doc/apps/apprise.md)                     | Sends notifications to Discord         | SER                | `apprise.<domain>`   |
 | <img src="logos/autokuma.png" alt="AutoKuma logo" width="24">                   | [AutoKuma](doc/apps/autokuma.md)                   | Creates Uptime Kuma's monitors         | Main, SER          | -                    |
 | <img src="logos/beszel.png" alt="Beszel logo" width="24">                       | [Beszel](doc/apps/beszel.md)                       | Host status, history and alerts        | SER, Main, NAS     | `dash.<domain>`      |
@@ -112,7 +113,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 ### Second factor by app
 
-- **2FA for everyone**: Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr,
+- **2FA for everyone**: AdGuard Home, Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Radarr, Sonarr,
   Speedtest Watcher, Synology DSM, Tracearr, Traefik dashboard (SER)
 - **2FA for everyone but the `nzb360` account**: Lidarr, Prowlarr, qBittorrent (both). nzb360 logs in with basic
   auth, which can't do 2FA, so that account alone stays on 1FA ([nzb360](doc/apps/nzb360.md))
@@ -125,6 +126,7 @@ infrastructure tools); 1FA everywhere else, so family members only need a passwo
 
 | App                        | Host       | Authelia                 | Factor                | Notes                                                                                           |
 |----------------------------|------------|--------------------------|-----------------------|-------------------------------------------------------------------------------------------------|
+| AdGuard Home               | SER        | Forward-auth             | 2FA                   | Traefik signs in to its only account; see [AdGuard Home](doc/apps/adguard-home.md)              |
 | Apprise                    | SER        | Forward-auth             | 2FA                   | `POST /notify/<key>` is open, for the apps that send notifications                              |
 | AudioBookShelf             | Main       | OIDC                     | Admins 2FA, users 1FA | Its password login is off                                                                       |
 | Bazarr                     | Main       | OIDC                     | 2FA                   | Only users listed in Bazarr; the API needs only its API key                                     |

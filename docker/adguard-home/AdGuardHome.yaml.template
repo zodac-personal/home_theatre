@@ -1,0 +1,37 @@
+# First configuration of AdGuard Home (compose/adguard-home.yml), which can't start as a non-root user without one. AdGuard adds every
+# other setting at its first start, and rewrites the file whenever a setting changes in its UI. So this is only for a new instance: the live
+# file is storage/adguard-home/conf/AdGuardHome.yaml. doc/apps/adguard-home.md ("Setup") fills in the two <placeholders>.
+http:
+  address: 0.0.0.0:3000
+users:
+  - name: admin
+    password: <bcrypt hash>  # Of env/secrets/adguard_home_password
+dns:
+  bind_hosts:
+    - 0.0.0.0
+  upstream_dns:
+    - <router IP>
+  fallback_dns:  # Only used when the router doesn't answer
+    - https://dns.quad9.net/dns-query
+  bootstrap_dns:  # Finds the fallback's address
+    - 9.9.9.9
+  local_ptr_upstreams:  # The router knows the names of the devices
+    - <router IP>
+  # Off: the default is 20 lookups a second for a whole /24, so for the whole house together, and it silently drops the rest. In its place,
+  # only private addresses are answered, so this can't be used in attacks even if port 53 is ever forwarded by mistake
+  ratelimit: 0
+  allowed_clients:
+    - 127.0.0.0/8
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+querylog:
+  interval: 7d
+  # A 'logs' directory, which the backups leave out: they would keep everyone's lookups for far longer than 7 days
+  dir_path: /opt/adguardhome/work/logs
+filters:
+  - enabled: true
+    id: 1
+    name: AdGuard DNS filter
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+schema_version: 35

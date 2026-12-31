@@ -132,6 +132,8 @@ avoid that:
 - **Secret file read by the container's shell, for apps that only take environment variables** (`shelfmark`): `command:` sets the
   variable from the file (`$$(cat ...)`) and then `exec`s the image's own command. The value is in the process's environment, but not in
   `docker inspect`.
+- **Secret in a Traefik dynamic config** (`adguard_home_password`): those files can read environment variables but not other files, so
+  Traefik's `command:` exports the value from the secret file before it `exec`s Traefik. Its dashboard shows the value, to `traefik_admins`.
 - **Directory of secret files, for Spring Boot apps with no `*_FILE` option** (`reitti`): `SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"`
   makes Spring read each file there as a setting named after the file, so each secret's `target:` is the name of the variable it replaces.
   A trailing newline is dropped. The variable itself must not be set too, as it wins over the file.

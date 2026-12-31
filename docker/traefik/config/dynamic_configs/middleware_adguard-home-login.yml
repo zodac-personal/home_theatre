@@ -1,0 +1,14 @@
+# Signs in to AdGuard Home with its own account, so that nobody types a second password after Authelia. AdGuard can't take a user from
+# Authelia (AdGuardHome#8663), and its login stays on because Main's instance will publish its admin port on the LAN.
+#
+# Goes after authelia-forward-auth@file, never on its own: whoever gets this far is AdGuard's admin. It replaces any
+# Authorization header that the client sent.
+#
+# The value is made at start from env/secrets/adguard_home_password (compose/traefik.yml). It isn't a label, as those show in
+# 'docker inspect', but Traefik's dashboard shows it to traefik_admins. Without a value, the header is only removed, and AdGuard asks for its login.
+http:
+  middlewares:
+    adguard-home-login:
+      headers:
+        customRequestHeaders:
+          Authorization: "{{ env "ADGUARD_HOME_AUTHORIZATION" }}"

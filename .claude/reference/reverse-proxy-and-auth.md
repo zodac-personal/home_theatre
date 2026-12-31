@@ -129,16 +129,18 @@ Notes from past review findings, worth checking against when writing a new rule:
 
 ## 1FA and 2FA
 
-| Factor                            | Apps                                                                                                                                                                  |
-|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **2FA for everyone**              | Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Lidarr, Prowlarr, both qBittorrents, Radarr, Sonarr, Speedtest, Synology DSM, Tracearr, Traefik (SER) |
-| **2FA for admins, 1FA for users** | AudioBookShelf, Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark, SonarQube, Tandoor                                                                  |
-| **1FA for everyone**              | Linkwarden (it has no admin role to protect), Navidrome's web page (the owner's choice, accepted risk 28)                                                             |
+| Factor                            | Apps                                                                                                                                                                                |
+|-----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **2FA for everyone**              | AdGuard Home, Apprise, Bazarr, Beszel, Dispatcharr, Dozzle, Grafana, Homebox, Lidarr, Prowlarr, both qBittorrents, Radarr, Sonarr, Speedtest, Synology DSM, Tracearr, Traefik (SER) |
+| **2FA for admins, 1FA for users** | AudioBookShelf, Diurnal, FileBrowser, Homarr, LANCensus, Reitti, RomM, Shelfmark, SonarQube, Tandoor                                                                                |
+| **1FA for everyone**              | Linkwarden (it has no admin role to protect), Navidrome's web page (the owner's choice, accepted risk 28)                                                                           |
 
 LLDAP, Emby, Uptime Kuma and Oracle's Traefik dashboard don't use Authelia, so neither applies.
 
 For an OIDC app, 2FA only holds if the app's own password login is off. Check that for each new app. Exceptions and things to know:
 
+- **AdGuard Home:** it can't take a user from Authelia, so `adguard-home-login@file` sends its own `admin` password after forward-auth. Never use
+  that middleware without forward-auth in front of it.
 - **nzb360:** this service account uses basic auth, which can't pass `two_factor`. It has its own `one_factor` rule by `user:`, placed before
   the group's rule, as the first match wins: the whole host for both qBittorrents, only `/api` for Lidarr and Prowlarr. Keep it by
   `user:`, not by group, or anyone who can edit LLDAP groups could give an account `one_factor`.

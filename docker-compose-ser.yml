@@ -4,6 +4,8 @@ name: homelab-ser
 # Each file is interpolated only from the env files listed with it (see .claude/reference/secrets-and-env.md).
 # Don't keep a root '.env' as well: Compose would apply it to every file below, overriding these.
 include:
+  - path: ./compose/adguard-home.yml
+    env_file: [ ./env/base.env ]
   - path: ./compose/apprise.yml
     env_file: [ ./env/base.env, ./env/apprise.env ]
   - path: ./compose/authelia.yml

@@ -22,7 +22,7 @@ certificates. It runs on Main, the only host that can reach the others, and copi
 - **Each container group is down only while it is copied.** Its apps are stopped, its databases dumped and stopped, the
   snapshot taken, then everything that was running is started again before the next one. Emby goes last, on its own. One
   that fails is started again and reported at the end; the rest carry on.
-- **Critical container groups:** Authelia, LLDAP and Traefik on SER, and Emby on Main, listed in `CRITICAL_GROUPS` in
+- **Critical container groups:** AdGuard Home, Authelia, LLDAP and Traefik on SER, and Emby on Main, listed in `CRITICAL_GROUPS` in
   `scripts/backup/lib.sh`. If one can't be stopped, or isn't running and healthy again after its backup, the script
   pauses before it does anything else, even with `-y`. It ends the Uptime Kuma maintenance window while it waits, so
   alerts work, and asks whether to check again (`r`), carry on anyway (`c`) or stop (`s`). With no terminal to ask on,

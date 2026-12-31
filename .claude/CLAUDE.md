@@ -112,6 +112,11 @@ can be dropped. Load it for anything touching IPv6 ingress, DDNS, CGNAT or qBitt
 Main in place of the ports published for Traefik on SER. Load it before touching those ports, traefik-kop's backend URLs
 or the apps' trusted-proxy IPs.
 
+## AdGuard Home plan
+
+[`adguard-home.md`](adguard-home.md) is the plan for network-wide ad blocking, with AdGuard Home on SER (written) and Main (not started). Load it for
+anything touching DNS on the home network, or the router's DHCP and DNS settings.
+
 ## Current priorities
 
 In this order, per the owner (2026-09-17; the README reorganisation, once third, was done on 2026-12-27) — if asked what to work on,

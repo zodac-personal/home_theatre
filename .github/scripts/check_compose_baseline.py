@@ -46,6 +46,7 @@ EXCEPTIONS = {
             "reitti-tile-cache", "shelfmark", "uptime-kuma", "whisper",
         ]
     },
+    "adguard-home": {"cap_add:NET_BIND_SERVICE": "its binary has the capability set, for port 53, and doesn't start without it"},
     # Read-only root filesystem
     "tandoor": {"read_only": HOST_STEP},
     "dispatcharr": {

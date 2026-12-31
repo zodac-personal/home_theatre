@@ -12,6 +12,8 @@ networks:
 # by 2000, the ID traefik and traefik-provider share (host commands above traefik-provider's 'user:').
 # traefik-kop on Main holds the same value as TRAEFIK_PROVIDER_PASSWORD in env/shared/traefik-provider.env.
 secrets:
+  adguard_home_password:
+    file: ../env/secrets/adguard_home_password
   traefik_provider_password:
     file: ../env/secrets/traefik_provider_password
 
@@ -35,6 +37,9 @@ services:
         umask 077
         password="$$(cat /run/secrets/traefik_provider_password)"
         [ -n "$$password" ] || { echo "traefik_provider_password secret is empty" >&2; exit 1; }
+        # For middleware_adguard-home-login.yml. Dynamic configs can read an environment variable but not a file
+        ADGUARD_HOME_AUTHORIZATION="Basic $$(printf 'admin:%s' "$$(cat /run/secrets/adguard_home_password)" | base64 -w0)"
+        export ADGUARD_HOME_AUTHORIZATION
         sed "s|__REDIS_PASSWORD__|$$password|" /config/traefik.yml > /tmp/traefik.yml
         exec traefik --configFile=/tmp/traefik.yml
     cap_drop:
@@ -92,6 +97,7 @@ services:
         max-size: "50m"
         max-file: "5"
     networks:
+      - adguard-home
       - apprise
       - authelia
       - beszel
@@ -108,6 +114,7 @@ services:
     read_only: true  # Only writes are the rendered static config (tmpfs /tmp) and the mounted access log dir
     restart: unless-stopped
     secrets:
+      - adguard_home_password  # Sent to AdGuard Home by adguard-home-login@file
       - traefik_provider_password  # Substituted into the static config at boot - see the command above
     security_opt:
       - no-new-privileges=true
@@ -122,6 +129,8 @@ services:
     #   One-off, access log ownership:
     #     sudo chown -R 2000:2000 storage/traefik/logs
     #     sudo find storage/traefik/logs -type d -exec chmod 750 {} + && sudo find storage/traefik/logs -type f -exec chmod 640 {} +
+    #   One-off, and again whenever AdGuard Home's password changes (doc/apps/adguard-home.md makes the file):
+    #     sudo chown 2000:2000 env/secrets/adguard_home_password && sudo chmod 400 env/secrets/adguard_home_password
     #   As needed - the access log is never rotated (Traefik doesn't, and there's no host logrotate by choice).
     #   Truncate in place; don't rm it, or Traefik keeps writing to the deleted file until it restarts:
     #     sudo truncate -s 0 storage/traefik/logs/access/access.log

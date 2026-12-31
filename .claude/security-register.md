@@ -23,6 +23,7 @@ Don't weaken any of these. Exceptions are in `EXCEPTIONS` in `.github/scripts/ch
   and the two RomM webstations.
 - **Docker socket:** no app mounts it. Each one that needs it has a filtering proxy of its own.
 - **Networks:** databases and caches are on internal networks. Ports are bound to one host address, not to every interface.
+- **DNS:** AdGuard Home's port 53 is open to the whole LAN, but it only answers private addresses. It must never be forwarded on the router.
 - **Images:** all pinned to a version, and Traefik, Authelia, LLDAP and the socket proxies to a digest too
   ([`upgrades.md`](reference/upgrades.md)).
 - **Public access** ([`reverse-proxy.md`](../doc/reverse-proxy.md)): only through Cloudflare, with a country whitelist (except

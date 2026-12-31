@@ -41,8 +41,8 @@ System**, as `sonar-users` is everyone.
 ## Scans from GitHub Actions
 
 GitHub's runners are outside the allowed countries, so Cloudflare's [country whitelist](../reverse-proxy.md#country-whitelist) has an
-exception for them, for `/api/` only. If a scan fails with `403 Forbidden`, look for the request in Cloudflare under **Security** >
-**Analytics** > **Events** before changing the token.
+exception for them, for the scanner's paths only. If a scan fails with `403 Forbidden` or `You're not authorized to analyze this project`,
+look for the request in Cloudflare under **Security** > **Analytics** > **Events** before changing the token.
 
 If the scan fails with `Failed to load global settings: HTTP code 403`, and the blocked request is for the status page's address instead of
 SonarQube's, Traefik's router has refused the token and redirected the scanner there. The scanner sends its token as `Bearer` at first, then

@@ -167,7 +167,8 @@ Oracle. It lives only in the Cloudflare dashboard, not in this repo: a WAF custo
 
 ```text
 (not ip.src.country in {"AA" "BB"}
- and not (http.host eq "sonarqube.<domain>" and starts_with(http.request.uri.path, "/api/")))
+ and not (http.host eq "sonarqube.<domain>"
+          and (starts_with(http.request.uri.path, "/api/") or http.request.uri.path eq "/batch/project.protobuf")))
 ```
 
 The codes are the allowed countries ([ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2), e.g.
@@ -180,9 +181,11 @@ Origin Pulls above, without which anyone could skip it by connecting to the orig
   `curl -4 -s https://www.cloudflare.com/cdn-cgi/trace | grep loc=` (and again with `-6` if it has IPv6).
 - **SonarQube's API is open to every country**, as the projects' releases send their analysis to it from GitHub's runners.
   Those are mostly in the US, and on more than one network (Microsoft's and Amazon's so far), so don't limit the exception
-  to one. Without it, the scanner fails with `Failed to query server version: ... HTTP 403 Forbidden`, and wrongly suggests
-  checking the token. SonarQube's own login protects the API (accepted risk 37 in the
-  [security register](../.claude/security-register.md)).
+  to one. SonarQube's own login protects the API (accepted risk 37 in the
+  [security register](../.claude/security-register.md)). When Cloudflare blocks the scanner, its errors wrongly blame the
+  token:
+  - `Failed to query server version: ... HTTP 403 Forbidden`: `/api/` is blocked.
+  - `You're not authorized to analyze this project`: `/batch/project.protobuf` is blocked, the one path it needs outside `/api/`.
 - **Before travelling**, add the destination's country, or use a VPN that exits at home. The rule doesn't apply
   to the Cloudflare dashboard, so it can be fixed from anywhere.
 - **To allow one IP from a blocked country**, add `and not ip.src in {203.0.113.10}` to the expression.

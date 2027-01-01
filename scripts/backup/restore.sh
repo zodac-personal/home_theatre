@@ -202,6 +202,7 @@ check_db_versions() {
 EOF
       choice=s  # What the end of the input (Ctrl-D) means
       read -r -p "What next? [s/m/a] " choice || choice=s
+      progress answer "${choice}"
       case "${choice,,}" in
         s)
           rm -rf "${TMP:?}"  # The snapshot's dumps
@@ -304,6 +305,7 @@ for path in "${PATHS[@]}"; do
 done
 PATHS=("${EXISTING[@]}")
 
+progress task "${NAME}" "${GROUP}"
 step "Restore ${NAME}/${GROUP}${NAMED_ONLY:+ (${SERVICES[*]})} from snapshot ${SNAPSHOT} (${SNAPSHOT_TIME})"
 [[ ${#STOP[@]} -eq 0 ]] || echo "  Stop:          ${STOP[*]}" >&2
 [[ ${#PATHS[@]} -eq 0 ]] || printf '  Replace:       %s\n' "${PATHS[@]}" >&2

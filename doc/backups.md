@@ -70,14 +70,28 @@ Setup, once, on Main (`sudo apt install restic jq rsync`):
 3. Check it with a dry run, which stops nothing: `scripts/backup/backup.sh --dry-run`.
 
 Both scripts run themselves with `sudo` (root is needed to read every container's files), and keep a log of each run in
-`backup_logs/` in the checkout (gitignored, readable only by you). The console shows the same output as it happens.
-Closing the terminal doesn't stop a run: it carries on to the end, and the log has the rest.
+`backup_logs/` in the checkout (gitignored, readable only by you). Closing the terminal doesn't stop a run: it carries on to the end, and
+the log has the rest.
+
+The console shows a backup's progress: a line for each finished host, one for each container group of the current host, and a bar with the
+time elapsed and about how long is left: the median of the last five times in the logs for each container group still to do. A container
+group's output is hidden unless it has a warning or an error, or the backup stops to ask something: then all of it is printed. `--verbose`
+prints everything as it happens instead, as does a run without a terminal. To follow the details during a run, use `tail -f` on its log,
+whose path is printed at the start.
+
+The log has everything, whatever the console shows, with the time, level (`INFO`, `WARN` or `ERROR`) and container group on each line, so
+`grep -E ' (WARN|ERROR) '` finds the problems, and `grep '/authelia\]'` what happened to one container group:
+
+```text
+2026-12-31 15:07:23 INFO  [SER/authelia] Stopping authelia
+```
 
 ```bash
 scripts/backup/backup.sh                          # Everything (asks first; -y mostly doesn't)
 scripts/backup/backup.sh --container-group romm   # One container group, e.g. before upgrading it
 scripts/backup/backup.sh --container dispatcharr  # One app with its helpers, e.g. while Emby keeps running
 scripts/backup/backup.sh --host ser               # One host
+scripts/backup/backup.sh --verbose                # Print everything, instead of the progress view
 ```
 
 ### Browsing the backup share

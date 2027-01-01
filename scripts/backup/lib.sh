@@ -163,6 +163,7 @@ confirm() {
   [[ "${ASSUME_YES:-false}" == true ]] && return 0
   local response
   read -r -p "$1 [Y/n] " response
+  progress answer "${response}"
   response="${response:-y}"
   [[ "${response,,}" == y || "${response,,}" == yes ]] || die "Cancelled"
 }
@@ -173,6 +174,7 @@ confirm_always() {
   local response=""
   [[ -t 0 ]] || die "Stopped: this needs an answer at a terminal, and -y doesn't skip it"
   read -r -p "$1 [y/N] " response || true
+  progress answer "${response}"
   [[ "${response,,}" == y || "${response,,}" == yes ]] || die "Cancelled"
 }
 
@@ -298,12 +300,56 @@ require_root() {
 
 LOG_FILE=""
 LOG_PID=""
+PROGRESS=false  # Set before start_log: the console shows progress.sh's live view instead of everything
 
-# 'start_log <name>': from here on, everything the script prints also goes to <log dir>/<name>_<time>.log (without
-# colours), and the console shows it as before. The log directory is BACKUP_LOG_DIR, or backup_logs/ in this checkout
-# (gitignored), and belongs to the user who ran sudo: the logs hold paths, names and timings, never a secret's value.
-# tee and sed ignore Ctrl-C, and the script and both of them ignore the terminal closing, so whatever happens next
-# (starting what was stopped) is still done and logged.
+# 'progress <event> <field>...': tells the live view and the log what is happening (the events are in progress.sh)
+progress() {
+  [[ -n "${LOG_PID}" ]] || return 0
+  local IFS=$'\x1f'
+  printf '\x1e%s\n' "$*" >&2
+}
+
+# 'write_log <name>': writes what the script prints (stdin) as a log, one line each:
+#   2026-12-31 15:07:23 INFO  [SER/authelia] Stopping authelia
+# In brackets is the container group being worked on (from the 'progress' events), or <name> when there is none. Blank
+# lines, colours and the console's own times and '==' are left out. previous_durations in backup.sh reads these logs.
+write_log() {
+  set +e
+  local name="$1" scope="$1" line event level fields
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    event=""
+    if [[ "${line}" == *$'\x1e'* ]]; then  # It can follow a prompt, whose line is never ended
+      event="${line#*$'\x1e'}"
+      line="${line%%$'\x1e'*}"
+    fi
+    while [[ "${line}" =~ ^([^$'\e']*)$'\e'\[[0-9\;]*m(.*)$ ]]; do line="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; done
+    if [[ "${line}" =~ ^[0-9]{2}:[0-9]{2}:[0-9]{2}\ (.*)$ ]]; then line="${BASH_REMATCH[1]}"; fi
+    line="${line#== }"
+    line="${line%"${line##*[![:space:]]}"}"
+    level=INFO
+    case "${line}" in
+      "WARNING: "*) level=WARN line="${line#WARNING: }" ;;
+      "ERROR: "*) level=ERROR line="${line#ERROR: }" ;;
+      "Fatal: "*) level=ERROR ;;
+      *) ;;
+    esac
+    if [[ -n "${line}" ]]; then printf '%(%F %T)T %-5s [%s] %s\n' -1 "${level}" "${scope}" "${line}"; fi
+    [[ -n "${event}" ]] || continue
+    IFS=$'\x1f' read -r -a fields <<<"${event}"
+    case "${fields[0]}" in
+      task) scope="${fields[1]:+${fields[1]}/}${fields[2]}" ;;
+      host_done | end) scope="${name}" ;;
+      answer) printf '%(%F %T)T %-5s [%s] Answer: %s\n' -1 INFO "${scope}" "${fields[1]:-(none)}" ;;
+      *) ;;
+    esac
+  done
+}
+
+# 'start_log <name>': from here on, everything the script prints also goes to <log dir>/<name>_<time>.log (see
+# write_log), and to the console through progress.sh: as it is, or as the live view with PROGRESS=true. The log
+# directory is BACKUP_LOG_DIR, or backup_logs/ in this checkout (gitignored), and belongs to the user who ran sudo: the
+# logs hold paths, names and timings, never a secret's value. All of these processes ignore Ctrl-C and, like the script,
+# the terminal closing, so whatever happens next (starting what was stopped) is still done and logged.
 start_log() {
   local dir="${BACKUP_LOG_DIR:-${REPO_ROOT}/backup_logs}"
   mkdir -p "${dir}"
@@ -314,7 +360,13 @@ start_log() {
   trap '' HUP
   exec > >(
     trap '' INT HUP
-    exec tee --output-error=warn >(trap '' INT HUP; exec sed -u $'s/\e\\[[0-9;]*m//g' >>"${LOG_FILE}")
+    exec {log_fd}> >(write_log "$1" >>"${LOG_FILE}")
+    log_pid=$!
+    # tee carries on writing the log if progress.sh fails
+    tee --output-error=warn "/dev/fd/${log_fd}" |
+      "${BASH}" "${REPO_ROOT}/scripts/backup/progress.sh" "${PROGRESS}" || true
+    exec {log_fd}>&-
+    wait "${log_pid}"
   ) 2>&1
   LOG_PID=$!
   log "Log: ${LOG_FILE}"

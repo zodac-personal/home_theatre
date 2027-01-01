@@ -5,7 +5,8 @@
 #   scripts/backup/backup.sh [options]
 #
 # It runs itself with sudo, and keeps a log of each run in backup_logs/. Closing the terminal
-# doesn't stop it.
+# doesn't stop it. The console shows a live view of the run (progress.sh), and the full output only of a container group
+# that has a problem; the log always has everything.
 #
 # Each container group (one compose/<container-group>.yml: its services, storage, databases and env files) is stopped
 # only while it is copied, and started again before the next one. So the stack is never all down at once, and Emby, whose storage
@@ -25,6 +26,8 @@ Usage: $(basename "$0") [options]
 
   -y, --yes            Don't ask before starting (still asks if a compose or env file has changes not deployed yet, or if
                        a critical container group doesn't come back up)
+  -v, --verbose        Print everything as it happens, instead of the live progress view (also without a terminal). The log in
+                       backup_logs/ always has everything
   -n, --dry-run        Show what would be backed up (and check SSH, restic and Uptime Kuma), change nothing
   --host <host>        Only this host: ${ALL_HOSTS[*]}, or its BACKUP_<HOST>_NAME (repeatable; default all)
   --container-group <name>
@@ -41,6 +44,7 @@ EOF
 
 ASSUME_YES=false  # -y; read by confirm() in lib.sh
 DRY_RUN=false
+VERBOSE=false
 MAINTENANCE=true
 FORGET=true
 SELECTED_HOSTS=()
@@ -52,6 +56,7 @@ while [[ $# -gt 0 ]]; do
       # shellcheck disable=SC2034  # Read by confirm() in lib.sh, which shellcheck sees only with -x
       ASSUME_YES=true
       ;;
+    -v | --verbose) VERBOSE=true ;;
     -n | --dry-run) DRY_RUN=true ;;
     --host) [[ $# -ge 2 ]] || usage; SELECTED_HOSTS+=("$2"); shift ;;  # Checked once the names are loaded
     --container-group) [[ $# -ge 2 ]] || usage; SELECTED_GROUPS+=("$2"); shift ;;
@@ -306,6 +311,7 @@ critical_pause() {
     problem="isn't running and healthy"
   fi
 
+  progress pause
   step "Paused: ${name} is critical, and ${problem}"
   # Its monitors are under maintenance: end that, so that Uptime Kuma can report it while this waits
   local windows=("${ACTIVE_WINDOWS[@]}")
@@ -323,6 +329,7 @@ Then choose:
 EOF
   while true; do
     read -r -p "What next? [r/c/s] " choice || choice=s
+    progress answer "${choice}"
     case "${choice,,}" in
       r)
         if critical_check "${host}"; then success "${name} is running and healthy"; break; fi
@@ -335,6 +342,55 @@ EOF
   done
   for title in "${windows[@]}"; do kuma_maintenance "${title}" resume; done
   ACTIVE_WINDOWS=("${windows[@]}")
+  progress resume
+}
+
+# --- Live view (progress.sh) ---------------------------------------------------------------------------------------------
+
+# '<name>/<group><TAB><seconds>' for every container group in the logs, and 'retention' for the retention and check: the
+# median of the last 5 times each was backed up, so that one unusual run doesn't matter. A failed backup has no time.
+# Logs from before write_log have the same text, without what it puts before each line.
+previous_durations() {
+  local logs=() newest_first=() i
+  shopt -s nullglob
+  logs=("$(dirname -- "${LOG_FILE}")"/backup_[0-9]*.log)
+  shopt -u nullglob
+  for ((i = ${#logs[@]} - 1; i >= 0 && ${#newest_first[@]} < 50; i--)); do
+    if [[ "${logs[i]}" != "${LOG_FILE}" ]]; then newest_first+=("${logs[i]}"); fi
+  done
+  [[ ${#newest_first[@]} -gt 0 ]] || return 0
+  awk '
+    function report(name, time,   parts, n, i, seconds) {
+      if (count[name] >= 5) return
+      n = split(time, parts, " ")
+      for (i = 1; i <= n; i++) seconds += parts[i] * (parts[i] ~ /h$/ ? 3600 : parts[i] ~ /m$/ ? 60 : 1)
+      for (i = ++count[name]; i > 1 && times[name, i - 1] > seconds; i--) times[name, i] = times[name, i - 1]
+      times[name, i] = seconds
+    }
+    { sub(/^[0-9-]+ [0-9:]+ [A-Z]+ +\[[^]]*\] /, "") }
+    / backed up in ([0-9]+[hms] ?)+$/ { time = $0; sub(/.* backed up in /, "", time); sub(/ backed up in .*/, ""); report($0, time) }
+    /^  Retention and check  / { sub(/^  Retention and check +/, ""); report("retention", $0) }
+    END {
+      for (name in count) {
+        n = count[name]
+        printf "%s\t%d\n", name, (times[name, int((n + 1) / 2)] + times[name, int((n + 2) / 2)]) / 2
+      }
+    }
+  ' "${newest_first[@]}"
+}
+
+# Tells the live view what this run will do, and starts it
+start_progress() {
+  [[ "${PROGRESS}" == true ]] || return 0
+  local -A seconds=()
+  local name value host group
+  while IFS=$'\t' read -r name value; do seconds["${name}"]="${value}"; done < <(previous_durations || true)
+  for host in "${HOSTS[@]}"; do
+    name="$(host_name "${host}")"
+    for group in ${HOST_GROUPS[${host}]}; do progress target "${name}" "${group}" "${seconds["${name}/${group}"]:-}"; done
+  done
+  if [[ "${FULL_RUN}" == true && "${FORGET}" == true ]]; then progress tail "${seconds[retention]:-0}"; fi
+  progress start
 }
 
 # --- Main --------------------------------------------------------------------------------------------------------
@@ -352,6 +408,10 @@ for host in "${ALL_HOSTS[@]}"; do
 done
 [[ "${MAINTENANCE}" == true ]] || BACKUP_KUMA_CLI=""
 preflight_main
+if [[ "${VERBOSE}" == false && "${DRY_RUN}" == false && -t 1 && -t 2 && "${TERM:-dumb}" != dumb ]]; then
+  # shellcheck disable=SC2034  # Read by start_log and progress in lib.sh, which shellcheck sees only with -x
+  PROGRESS=true
+fi
 if [[ "${DRY_RUN}" == true ]]; then start_log backup-dry-run; else start_log backup; fi
 if [[ -n "${BACKUP_KUMA_CLI:-}" ]]; then
   step "Checking Uptime Kuma"
@@ -363,13 +423,14 @@ ACTIVE_WINDOWS=()
 on_exit() {
   local rc=$?
   local title
+  progress end "${rc}"
   for title in "${ACTIVE_WINDOWS[@]}"; do kuma_maintenance "${title}" pause; done
   rm -rf "${RUN_DIR:?}"
   end_log
   exit "${rc}"
 }
 trap on_exit EXIT
-trap 'exit 130' INT TERM
+trap 'error "Cancelled"; exit 130' INT TERM
 
 step "Checking the hosts"
 for host in "${HOSTS[@]}"; do
@@ -528,6 +589,7 @@ else
   confirm "Back up the above? Each is stopped only while it is copied."
 fi
 START="$(date +%s)"
+start_progress
 
 if kuma_enabled; then
   kuma_maintenance "${BACKUP_KUMA_MAINTENANCE}" resume
@@ -547,11 +609,13 @@ for host in "${HOSTS[@]}"; do
       ACTIVE_WINDOWS=("${BACKUP_KUMA_MAINTENANCE_EMBY}")
     fi
     rm -f "${RUN_DIR}/running"
+    progress task "$(host_name "${host}")" "${group}"
     case "${group}" in
       "${CONFIG_GROUP}") run_isolated backup_config "${host}" ;;
       "${EXTRAS_GROUP}") run_isolated backup_extras ;;
       *) run_isolated backup_group "${host}" "${group}" "${RUN_DIR}/${host}.json" ;;
     esac
+    progress finished "${LAST_RC}"
     if [[ "${LAST_RC}" -eq 130 ]]; then die "Cancelled during $(host_name "${host}")/${group}"; fi
     if [[ "${LAST_RC}" -ne 0 ]]; then
       FAILED+=("${host}/${group}")
@@ -564,6 +628,7 @@ for host in "${HOSTS[@]}"; do
     fi
   done
   HOST_SECONDS["${host}"]=$(($(date +%s) - host_start))
+  progress host_done "$(host_name "${host}")"
   success "$(host_name "${host}") done in $(duration "${HOST_SECONDS[${host}]}")"
 done
 
@@ -573,6 +638,7 @@ ACTIVE_WINDOWS=()
 RETENTION_SECONDS=""
 if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; then
   retention_start="$(date +%s)"
+  progress task "" "Retention and check"
   step "Retention: ${BACKUP_RETENTION[*]}"
   # Only the groups this run backed up (each host's compose groups, config, extras): a group no longer in a compose file
   # (a removed, renamed or moved service) is never passed to forget, so all its snapshots are kept, whatever
@@ -588,11 +654,15 @@ if [[ "${FULL_RUN}" == true && "${FORGET}" == true && ${#FAILED[@]} -eq 0 ]]; th
       restic forget --host "${host}" --tag "${RESTIC_TAG},group=${group}" --group-by host "${BACKUP_RETENTION[@]}"
     done
   done
+  progress step "Deleting unused data"
   restic prune
+  progress step "Checking the repository"
   restic check
+  progress finished 0
   RETENTION_SECONDS=$(($(date +%s) - retention_start))
 fi
 
+progress end 0
 step "Done"
 summary=()
 for host in "${HOSTS[@]}"; do

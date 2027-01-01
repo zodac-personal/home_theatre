@@ -276,6 +276,8 @@ services:
           cpus: "2"
           memory: "3072M"
           pids: 512
+    # This script ignores the stop signal, so every stop takes the full 10s and ends in a kill (exit code 137). Remove this
+    # comment once fixed upstream: https://github.com/Dispatcharr/Dispatcharr/issues/2163
     entrypoint: [ "/app/docker/entrypoint.celery.sh" ]
     environment:
       # Base config

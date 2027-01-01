@@ -16,7 +16,8 @@ Secrets in URLs are masked on Main, in memory, before anything is saved:
 That is best effort, and the files still hold IPs, usernames and the domain: delete drafts/access-logs/ after the review.
 """
 import collections
-import datetime
+import datetime as dt
+import functools
 import gzip
 import hashlib
 import json
@@ -162,7 +163,7 @@ def loki(alias, endpoint, **parameters):
     # Loki is only on an internal Docker network, so it's asked from inside the Grafana container
     url = f"{LOKI}{endpoint}?{urllib.parse.urlencode(parameters)}"
     answer = subprocess.run(ssh(alias, "docker", "exec", "grafana", "wget", "-qO-", url), stdin=subprocess.DEVNULL,
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, check=False)
     if answer.returncode != 0:
         raise RuntimeError(f"Loki query failed: {answer.stderr.strip()[:300]}")
     return json.loads(answer.stdout)["data"]["result"]
@@ -172,9 +173,9 @@ def collect_loki(alias, now, days, names, target):
     """Asks one day at a time, which keeps each query small and under Loki's limits."""
     places, unmasked, notes, failed_logins = {}, collections.defaultdict(dict), [], 0
     pattern = rf'(?i)(?:[?&]|\\u0026)(?:{names})=[^*"&\\]'
-    with open(target / "authelia.jsonl", "w", encoding="ascii") as output:
+    with pathlib.Path(target / "authelia.jsonl").open("w", encoding="ascii") as output:
         for back in range(days):
-            end = now - datetime.timedelta(days=back)
+            end = now - dt.timedelta(days=back)
             stamp = int(end.timestamp())
             day = f"{end:%Y-%m-%d}"
             for series in loki(alias, "query", time=stamp, query=(
@@ -194,7 +195,7 @@ def collect_loki(alias, now, days, names, target):
                 labels = stream["stream"]
                 for time, line in stream["values"]:
                     lines += 1
-                    when = datetime.datetime.fromtimestamp(int(time) // 10**9, datetime.timezone.utc)
+                    when = dt.datetime.fromtimestamp(int(time) // 10**9, dt.UTC)
                     output.write(json.dumps({"t": f"{when:%Y-%m-%dT%H:%M:%S}", "ip": labels.get("client_ip"),
                                              "user": labels.get("user"), "line": line[:600]}) + "\n")
             failed_logins += lines
@@ -214,8 +215,8 @@ def main():
     ser, oracle, known = settings()
     names = secret_names()
     masker = Masker(names)
-    now = datetime.datetime.now(datetime.timezone.utc)
-    cutoff = f"{now - datetime.timedelta(days=days):%Y-%m-%dT%H:%M:%S}"
+    now = dt.datetime.now(dt.UTC)
+    cutoff = f"{now - dt.timedelta(days=days):%Y-%m-%dT%H:%M:%S}"
 
     target = OUT.with_name(OUT.name + ".new")
     shutil.rmtree(target, ignore_errors=True)
@@ -238,7 +239,7 @@ def main():
             print(f"== {host}: skipped, no SSH alias in env/backup.env", file=sys.stderr)
             continue
         stats = attempt(f"{host}: requests of the last {days} days",
-                        lambda: collect_requests(host, alias, container, cutoff, masker, target))
+                        functools.partial(collect_requests, host, alias, container, cutoff, masker, target))
         if stats:
             meta["hosts"][host] = stats
             print(f"   {stats['kept']} requests, {stats['first']} to {stats['last']}"
@@ -257,7 +258,7 @@ def main():
         else:
             (target / "authelia.jsonl").unlink(missing_ok=True)
         prefixes = subprocess.run(ssh(ser, "docker", "exec", "grafana-alloy", "printenv", "HOME_IP_PREFIXES"),
-                                  stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False).stdout
         meta["home_prefixes"] = [prefix.strip() for prefix in prefixes.split(",") if prefix.strip()]
         if not meta["home_prefixes"]:
             meta["problems"].append("no HOME_IP_PREFIXES, so home traffic counts as external")

@@ -9,10 +9,10 @@ Usage (run with python3 -I, from the repo root):
 import argparse
 import collections
 import concurrent.futures
-import glob
 import gzip
 import json
 import os
+import pathlib
 import re
 
 LOGS = "drafts/logs"
@@ -23,9 +23,9 @@ STACK_FRAME = re.compile(r'\s+at |\s+File "')
 PROBLEM = re.compile(
     r"\bwarn(ing)?\b|\berr(or)?s?\b|fail|exception|denied|time(d)? ?out|unable|cannot|can't|refused|missing|invalid"
     r"|unreachable|corrupt|expired|fatal|critical|panic|is full|locked|read-only"
-    r"|\"level\":(40|50)", re.I)
+    r"|\"level\":(40|50)", re.IGNORECASE)
 # Matches PROBLEM but isn't one: '0 failed', 'failed=0', 'level=info ... error'-free settings and the like
-HARMLESS = re.compile(r"\b0 (failed|errors?)\b|(failed|errors?)[\"']?[=:] ?0\b", re.I)
+HARMLESS = re.compile(r"\b0 (failed|errors?)\b|(failed|errors?)[\"']?[=:] ?0\b", re.IGNORECASE)
 
 
 def normalise(line):
@@ -36,9 +36,9 @@ def normalise(line):
 def summarise(path, problems_only):
     counts, first, last, total = collections.Counter(), {}, {}, 0
     with gzip.open(path, "rt", errors="replace") as log:
-        for line in log:
+        for raw in log:
             total += 1
-            line = ANSI.sub("", line.rstrip("\n"))
+            line = ANSI.sub("", raw.rstrip("\n"))
             match = DOCKER_TIME.match(line)
             if match:
                 line = line[match.end():]
@@ -67,10 +67,10 @@ def report(paths, problems_only, limit, width):
 
 
 def state():
-    for listing in sorted(glob.glob(f"{LOGS}/*/containers.jsonl")):
-        host = listing.split("/")[-2]
+    for listing in sorted(pathlib.Path(LOGS).glob("*/containers.jsonl")):
+        host = listing.parent.name
         print(f"## {host}")
-        for container in sorted(map(json.loads, open(listing)), key=lambda c: c["name"]):
+        for container in sorted(map(json.loads, listing.read_text(encoding="utf-8").splitlines()), key=lambda c: c["name"]):
             name, now = container["name"].lstrip("/"), container["state"]
             health = now.get("Health") or {}
             failed = sum(check["ExitCode"] != 0 for check in health.get("Log") or [])

@@ -68,6 +68,8 @@ Check these when upgrading the app.
   [`secrets-and-env.md`](../.claude/reference/secrets-and-env.md).
 - **Shelfmark:** remove `docker/shelfmark/scripts/write_metadata.py` once AudioBookShelf can prefer an ebook's metadata and cover over the
   audiobook's, and Shelfmark can write the series itself ([shelfmark#866](https://github.com/calibrain/shelfmark/issues/866)).
+- **Python types:** nothing checks yet that the types in `docker/` are right, only that they are there. Add a type checker once
+  `code-quality-config` has one (it is in its `TODO.md`).
 - **SonarQube:** move its database to PostgreSQL 19 once SonarQube supports it.
 - **Tracearr:** manage its roles through LLDAP groups once it can
   ([discussion #1564](https://github.com/connorgallopo/Tracearr/discussions/1564)). Add the `groups` scope to its Authelia client, split

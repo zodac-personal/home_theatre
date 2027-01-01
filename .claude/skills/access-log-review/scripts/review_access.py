@@ -17,10 +17,10 @@ Options: -n N (rows per table), --host ser|oracle, --service NAME, --ip PREFIX, 
 """
 import argparse
 import collections
-import glob
 import gzip
 import ipaddress
 import json
+import pathlib
 import re
 
 DIR = "drafts/access-logs"
@@ -37,8 +37,7 @@ PROBE = re.compile(r"(?i)/\.(env|git|aws|ssh|svn|ds_store|vscode|docker)|/wp-|wo
 
 
 def load_meta():
-    with open(f"{DIR}/meta.json") as file:
-        return json.load(file)
+    return json.loads(pathlib.Path(DIR, "meta.json").read_text(encoding="utf-8"))
 
 
 META = load_meta()
@@ -68,19 +67,19 @@ PLACES = {}
 
 
 def requests(args, hide_home=True):
-    for path in sorted(glob.glob(f"{DIR}/*.jsonl.gz")):
-        host = path.rsplit("/", 1)[1].split(".")[0]
+    for path in sorted(pathlib.Path(DIR).glob("*.jsonl.gz")):
+        host = path.name.split(".")[0]
         if args.host and host != args.host:
             continue
         with gzip.open(path, "rt") as file:
             for line in file:
                 row = json.loads(line)
-                if row["t"] < args.since or args.until and row["t"] >= args.until:
+                if row["t"] < args.since or (args.until and row["t"] >= args.until):
                     continue
                 row["down"] = row["svc"] == GATEWAY_ERROR
                 if row["down"]:
                     row["svc"] = f"{str(row['h']).split('.')[0]} (host)"
-                if args.service and row["svc"] != args.service or args.ip and not row["ip"].startswith(args.ip):
+                if (args.service and row["svc"] != args.service) or (args.ip and not row["ip"].startswith(args.ip)):
                     continue
                 row["host"] = host
                 row["who"], row["home"] = visitor(row["ip"])
@@ -168,9 +167,8 @@ def overview(args):
     rows.sort(key=lambda row: -row[3])
     table("Services", rows, 200, ("host", "service", "home", "external", "ext. 2xx", "ext. visitors", "ext. 4xx", "ext. 5xx"))
     names = set()
-    for path in glob.glob("compose/*.yml"):
-        with open(path) as file:
-            names.update(re.findall(r"^\s+traefik\.http\.services\.([\w-]+)\.", file.read(), re.M))
+    for path in pathlib.Path("compose").glob("*.yml"):
+        names.update(re.findall(r"^\s+traefik\.http\.services\.([\w-]+)\.", path.read_text(encoding="utf-8"), re.MULTILINE))
     show("## In compose/ but with no request at all: " + (", ".join(sorted(names - {key[1] for key in services})) or "none"))
     # Uptime Kuma checks every service from outside, so a service only it uses would otherwise look used
     quiet = sorted(service for (_, service), (_, group) in services.items()
@@ -206,10 +204,10 @@ def logins(args):
           args.n, ("service", "visitor", "where", "requests", "statuses", "seen", "paths"))
     attempts = collections.defaultdict(list)
     try:
-        with open(f"{DIR}/authelia.jsonl") as file:
+        with pathlib.Path(DIR, "authelia.jsonl").open(encoding="utf-8") as file:
             for line in file:
                 row = json.loads(line)
-                if row["t"] < args.since or args.until and row["t"] >= args.until:
+                if row["t"] < args.since or (args.until and row["t"] >= args.until):
                     continue
                 who, home = visitor(row["ip"] or "")
                 if args.all or not home:
@@ -270,7 +268,7 @@ def secrets(args):
 
 
 def find(args):
-    pattern, matched = re.compile(args.pattern, re.I), 0
+    pattern, matched = re.compile(args.pattern, re.IGNORECASE), 0
     for row in requests(args, hide_home=False):
         line = f"{row['ip']} {row['m']} {row['h']}{row['p']} {row['s']} {row['svc']}"
         if pattern.search(line):

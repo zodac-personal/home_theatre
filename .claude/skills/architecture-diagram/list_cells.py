@@ -67,6 +67,10 @@ def kind(style):
     return "service"
 
 
+def name(cid):
+    return f"{label(cells[cid]) or '(area/group)'} [{cid}]" if cid in cells else "(free end)"
+
+
 shown = set()
 print("# id | kind | x y w h (absolute) | label")
 for cid, c in cells.items():
@@ -87,5 +91,4 @@ for cid, c in cells.items():
     if area and s not in shown and t not in shown:
         continue
     flags = ",".join(f for f in ("dashed=1",) if f in (c.get("style") or ""))
-    name = lambda i: f"{label(cells[i]) or '(area/group)'} [{i}]" if i in cells else "(free end)"
     print(f"{cid} | {name(s)} -> {name(t)} | {flags}")

@@ -125,8 +125,8 @@ def check_isolation(service, internal_networks):
         problems["read_only"] = "no `read_only: true`"
     if service.get("privileged"):
         problems["privileged"] = "is `privileged`"
-    for cap in service.get("cap_add") or []:
-        cap = cap.upper().removeprefix("CAP_")
+    for added in service.get("cap_add") or []:
+        cap = added.upper().removeprefix("CAP_")
         problems[f"cap_add:{cap}"] = f"adds the {cap} capability"
     for key in ("network_mode", "pid", "ipc", "uts", "userns_mode", "cgroup"):
         value = str(service.get(key) or "")
@@ -141,7 +141,7 @@ def check_isolation(service, internal_networks):
     for rule in service.get("device_cgroup_rules") or []:
         problems[f"device_cgroup_rule:{rule}"] = f"has a device rule (`{rule}`)"
     for port in service.get("ports") or []:
-        if port.get("host_ip", "") in ("", "0.0.0.0", "::"):
+        if port.get("host_ip", "") in ("", "0.0.0.0", "::"):  # ruff: ignore[hardcoded-bind-all-interfaces] looks for it, binds nothing
             published = port.get("published") or "random"
             problems[f"port:{published}"] = f"publishes port {published} on every interface, not on one host IP"
 
@@ -188,7 +188,8 @@ def check_service(service, internal_networks):
 
     tmpfs = service.get("tmpfs") or []
     tmpfs_volumes = [v for v in service.get("volumes") or [] if v.get("type") == "tmpfs"]
-    if not any(t.split(":", 1)[0] == "/tmp" for t in tmpfs) and not any(v.get("target") == "/tmp" for v in tmpfs_volumes):
+    mounted = {t.split(":", 1)[0] for t in tmpfs} | {v.get("target") for v in tmpfs_volumes}
+    if "/tmp" not in mounted:  # ruff: ignore[hardcoded-temp-file] the path in the container, nothing is written here
         problems["tmpfs"] = "no tmpfs on /tmp"
 
     user = str(service.get("user", ""))
@@ -222,15 +223,11 @@ def main():
             seen |= {name, host_name}
             problems = check_service(service, internal_networks)
             allowed = {**EXCEPTIONS.get(name, {}), **EXCEPTIONS.get(host_name, {})}
-            for check, problem in problems.items():
-                if check not in allowed:
-                    errors.append(f"{compose_file}: {name}: {problem}")
-            for check in allowed:
-                if check not in problems:
-                    errors.append(f"{compose_file}: {name}: passes '{check}' now, so remove its exception")
+            errors += [f"{compose_file}: {name}: {problem}" for check, problem in problems.items() if check not in allowed]
+            errors += [f"{compose_file}: {name}: passes '{check}' now, so remove its exception" for check in allowed if check not in problems]
 
-    for name in sorted(set(EXCEPTIONS) - seen) if compose_files == ROOT_COMPOSE_FILES else []:
-        errors.append(f"EXCEPTIONS lists '{name}', which isn't a service in {', '.join(compose_files)}")
+    if compose_files == ROOT_COMPOSE_FILES:
+        errors += [f"EXCEPTIONS lists '{name}', which isn't a service in {', '.join(compose_files)}" for name in sorted(set(EXCEPTIONS) - seen)]
 
     if errors:
         print("Compose baseline check failed (see .claude/reference/compose-hardening.md):")

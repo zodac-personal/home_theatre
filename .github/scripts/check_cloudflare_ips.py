@@ -11,6 +11,7 @@ Standard library only. Run from the repo root: check_cloudflare_ips.py [config f
 """
 
 import ipaddress
+import pathlib
 import re
 import sys
 import urllib.request
@@ -26,8 +27,9 @@ COMMENT = re.compile(r"^\s*#")
 def cloudflare_ranges():
     ranges = set()
     for url in CLOUDFLARE_LISTS:
-        request = urllib.request.Request(url, headers={"User-Agent": "traefik-trusted-ips-check"})
-        with urllib.request.urlopen(request, timeout=30) as response:
+        # Both are always CLOUDFLARE_LISTS' own https addresses
+        request = urllib.request.Request(url, headers={"User-Agent": "traefik-trusted-ips-check"})  # ruff: ignore[suspicious-url-open-usage]
+        with urllib.request.urlopen(request, timeout=30) as response:  # ruff: ignore[suspicious-url-open-usage]
             for line in response.read().decode().splitlines():
                 if line.strip():
                     ranges.add(ipaddress.ip_network(line.strip()))
@@ -38,7 +40,7 @@ def cloudflare_ranges():
 
 def trusted_ip_lists(path):
     """Every trustedIPs list in the file, as (line number, set of networks)."""
-    lines = open(path, encoding="utf-8").read().splitlines()
+    lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
     found = []
     for number, line in enumerate(lines, start=1):
         if line.strip() != "trustedIPs:":

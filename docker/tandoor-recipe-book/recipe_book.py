@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Turns Tandoor's recipes into one PDF: a title page, the contents, then each recipe from a new page.
 
 Reads a tar on stdin, made by scripts/backup/exports/tandoor.sh: 'recipe-<id>.json' (GET /api/recipe/<id>/), and the
@@ -14,6 +15,7 @@ import tarfile
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 from weasyprint import HTML
 
@@ -40,22 +42,25 @@ img { display: block; margin: 3mm 0; max-height: 70mm; max-width: 100% }
 """
 
 
-def text(value):
+def text(value: object) -> str:
+    """Return a value as HTML text, and nothing at all as an empty one."""
     return html.escape(str(value or "").strip())
 
 
-def number(value):
+def number(value: float | str) -> str:
+    """Return an amount with two decimals at most, and none that are zero."""
     return f"{float(value):.2f}".rstrip("0").rstrip(".")
 
 
-def name(item, amount):
-    """A food's or unit's name, in the plural unless there is one of it, as Tandoor shows it."""
+def name(item: dict[str, Any] | None, amount: float | None) -> str:
+    """Return a food's or unit's name, in the plural unless there is one of it, as Tandoor shows it."""
     if not item:
         return ""
-    return text(item["name"] if amount in (None, 1) or not item.get("plural_name") else item["plural_name"])
+    return text(item["name"] if amount in {None, 1} or not item.get("plural_name") else item["plural_name"])
 
 
-def ingredient(item):
+def ingredient(item: dict[str, Any]) -> str:
+    """Return an ingredient, or the heading of a group of them, as a row of the table."""
     if item["is_header"]:
         return f"<tr><th colspan=2>{text(item['note'])}</th></tr>"
     amount = None if item["no_amount"] else float(item["amount"])
@@ -64,25 +69,28 @@ def ingredient(item):
     return f"<tr><td>{quantity} {name(item['unit'], amount)}</td><td>{name(item['food'], amount)}{note}</td></tr>"
 
 
-def instructions(markup):
-    """Tandoor's HTML, with the tags its web page fills in replaced by their values, and without pictures (not in the tar)."""
+def instructions(markup: str | None) -> str:
+    """Return Tandoor's HTML, with the tags its web page fills in replaced by their values, and without pictures (not in the tar)."""
 
-    def attribute(tag, key):
+    def attribute(tag: str, key: str) -> str:
         return html.unescape(re.search(rf"{key}=[\"']([^\"']*)", tag)[1])
 
-    def plural(match):
-        return html.escape(attribute(match[1], "singular" if float(attribute(match[1], "amount")) == 1 else "plural"))
+    def plural(match: re.Match[str]) -> str:
+        is_one = float(attribute(match[1], "amount")) == 1  # ruff: ignore[float-equality-comparison] read from text, not worked out
+        return html.escape(attribute(match[1], "singular" if is_one else "plural"))
 
     markup = re.sub(r"<img\b[^>]*>", "", markup or "")
     markup = re.sub(r"<scalable-number\b([^>]*)>(</scalable-number>)?", lambda m: number(attribute(m[1], "number")), markup)
     return re.sub(r"<plural-name\b([^>]*)>(</plural-name>)?", plural, markup)
 
 
-def picture(path):
+def picture(path: Path) -> str:
+    """Return the picture, or nothing if it isn't in the tar."""
     return f"<img src='{path.as_uri()}'>" if path.is_file() else ""
 
 
-def step(item, folder):
+def step(item: dict[str, Any], folder: Path) -> str:
+    """Return a step of a recipe, with the steps of the recipe it uses, if any."""
     parts = []
     minutes = f" ({item['time']} min)" if item["time"] else ""
     if text(item["name"]) or minutes:
@@ -101,7 +109,8 @@ def step(item, folder):
     return f"<section>{''.join(parts)}</section>"
 
 
-def recipe(item, folder):
+def recipe(item: dict[str, Any], folder: Path) -> str:
+    """Return a whole recipe, which starts a new page."""
     servings = f"{item['servings']} {text(item['servings_text']) or ('serving' if item['servings'] == 1 else 'servings')}" if item["servings"] else ""
     facts = [servings, item["working_time"] and f"{item['working_time']} min work",
              item["waiting_time"] and f"{item['waiting_time']} min wait",
@@ -116,13 +125,13 @@ def recipe(item, folder):
     return f"<article id=recipe-{item['id']}>{''.join(parts)}</article>"
 
 
-def sort_key(item):
-    """By name, ignoring case, and with numbers in order (2 before 10)."""
+def sort_key(item: dict[str, Any]) -> list[int | str]:
+    """Return what sorts recipes by name, ignoring case, and with numbers in order (2 before 10)."""
     return [int(part) if part.isdecimal() else part for part in re.split(r"(\d+)", item["name"].casefold())]
 
 
-def report_left_out(recipes, folder):
-    """Lists on stderr, for the backup's log, what a reader would need Tandoor for."""
+def report_left_out(recipes: list[dict[str, Any]], folder: Path) -> None:
+    """List on stderr, for the backup's log, what a reader would need Tandoor for."""
     for item in recipes:
         nested = [s for outer in item["steps"] for s in (outer.get("step_recipe_data") or {}).get("steps", [])]
         files = [s["file"] for s in item["steps"] + nested if s["file"]]
@@ -130,10 +139,11 @@ def report_left_out(recipes, folder):
         if not item["internal"]:
             left_out.append("the recipe itself, which is a file")
         if left_out:
-            print(f"  Not in the book: {item['name']}: {', '.join(left_out)}", file=sys.stderr)
+            sys.stderr.write(f"  Not in the book: {item['name']}: {', '.join(left_out)}\n")
 
 
-def main():
+def main() -> None:
+    """Read the tar on stdin, and write the PDF to stdout."""
     logging.getLogger("weasyprint").setLevel(logging.ERROR)
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory)

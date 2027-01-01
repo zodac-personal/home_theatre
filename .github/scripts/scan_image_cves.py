@@ -28,12 +28,12 @@ Usage: scan_image_cves.py [--sbom-dir .sboms]
 import argparse
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
 
 import yaml
-
 from check_compose_baseline import ROOT_COMPOSE_FILES, resolved_config
 
 IGNORE_FILE = ".github/cve-ignore.yml"
@@ -50,9 +50,9 @@ def deployed_images():
 
 
 def load_suppressions():
-    if not os.path.exists(IGNORE_FILE):
+    if not pathlib.Path(IGNORE_FILE).exists():
         return {}
-    with open(IGNORE_FILE, encoding="utf-8") as file:
+    with pathlib.Path(IGNORE_FILE).open(encoding="utf-8") as file:
         data = yaml.safe_load(file) or {}
     for image, entries in data.items():
         for cve_id, reason in (entries or {}).items():
@@ -62,7 +62,7 @@ def load_suppressions():
 
 
 def sbom_path(sbom_dir, image):
-    return os.path.join(sbom_dir, re.sub(r"[^A-Za-z0-9._-]", "_", image) + ".syft.json")
+    return pathlib.Path(sbom_dir) / (re.sub(r"[^A-Za-z0-9._-]", "_", image) + ".syft.json")
 
 
 def last_error_line(result):
@@ -71,22 +71,21 @@ def last_error_line(result):
 
 def build_sbom(image, path):
     # The only step that downloads the image: a pinned tag doesn't change, so its SBOM is built once and cached
-    partial = f"{path}.partial"
+    partial = pathlib.Path(f"{path}.partial")
     result = subprocess.run(
         ["syft", f"registry:{image}", "--platform", "linux/amd64", "--output", f"syft-json={partial}", "--quiet"],
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        if os.path.exists(partial):
-            os.remove(partial)
+        partial.unlink(missing_ok=True)
         return f"SBOM: {last_error_line(result)}"
-    os.replace(partial, path)
+    partial.replace(path)
     return None
 
 
 def scan(image, sbom_dir):
     path = sbom_path(sbom_dir, image)
-    if not os.path.exists(path):
+    if not path.exists():
         print("  Building its SBOM (not cached)", flush=True)
         error = build_sbom(image, path)
         if error:
@@ -101,10 +100,9 @@ def scan(image, sbom_dir):
 
 def prune_sboms(sbom_dir, images):
     wanted = {sbom_path(sbom_dir, image) for image in images}
-    for name in os.listdir(sbom_dir):
-        path = os.path.join(sbom_dir, name)
+    for path in pathlib.Path(sbom_dir).iterdir():
         if path not in wanted:
-            os.remove(path)
+            path.unlink()
 
 
 def finding(match):
@@ -133,7 +131,7 @@ def report(lines):
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        with open(summary, "a", encoding="utf-8") as file:
+        with pathlib.Path(summary).open("a", encoding="utf-8") as file:
             file.write(text)
 
 
@@ -144,7 +142,7 @@ def main():
 
     suppressions = load_suppressions()
     images = deployed_images()
-    os.makedirs(args.sbom_dir, exist_ok=True)
+    pathlib.Path(args.sbom_dir).mkdir(exist_ok=True, parents=True)
     prune_sboms(args.sbom_dir, images)
     failures, suppressed, scan_errors, stale = [], [], [], []
 
@@ -194,7 +192,7 @@ def main():
         lines += [
             f"| `{image}` | {f['id']} | {f['severity']} | {f['score'] if f['score'] is not None else 'n/a'} | "
             f"{f['package']} | {f['fixed_in']} |"
-            for image, f in sorted(failures, key=lambda item: (item[0], item[1]['id']))
+            for image, f in sorted(failures, key=lambda item: (item[0], item[1]["id"]))
         ]
         lines.append("")
     if scan_errors:
@@ -209,7 +207,7 @@ def main():
         lines += [f"### {len(suppressed)} suppressed finding(s)", ""]
         lines += [
             f"- `{image}` {f['id']}: {suppressions[image][f['id']]}"
-            for image, f in sorted(suppressed, key=lambda item: (item[0], item[1]['id']))
+            for image, f in sorted(suppressed, key=lambda item: (item[0], item[1]["id"]))
         ]
         lines.append("")
     if not (failures or scan_errors or stale):

@@ -27,8 +27,9 @@ Don't weaken any of these. Exceptions are in `EXCEPTIONS` in `.github/scripts/ch
 - **Images:** all pinned to a version, and Traefik, Authelia, LLDAP and the socket proxies to a digest too
   ([`upgrades.md`](reference/upgrades.md)).
 - **Public access** ([`reverse-proxy.md`](../doc/reverse-proxy.md)): only through Cloudflare, with a country whitelist (except
-  SonarQube's API: accepted risk 37), Authenticated Origin Pulls and TLS 1.3. Traefik adds a rate limit and security headers, and
-  removes forged identity headers.
+  SonarQube's API: accepted risk 37), a rate limit on LLDAP's and Emby's logins, a browser challenge
+  for LLDAP from outside home, Authenticated Origin Pulls and TLS 1.3. Traefik adds a rate limit and security headers, and removes forged
+  identity headers.
 - **Sign-in** ([`reverse-proxy-and-auth.md`](reference/reverse-proxy-and-auth.md)): Authelia denies by default, and bans after three failed
   logins. High-value apps and most apps' admins need a second factor. Basic auth works only on the routers nzb360 needs.
 - **Secrets** ([`secrets-and-env.md`](reference/secrets-and-env.md)): never in git, and read from files wherever the app supports it.
@@ -42,8 +43,10 @@ Decided by the owner. Raise one again only if its "Revisit if" has happened. The
 
 - **1. Oracle's Traefik dashboard has no login.** Port `5555` is open to the internet, but the API is read-only, so it only discloses the
   routing, container IPs and version. Revisit if anything sensitive is routed through Oracle.
-- **2. LLDAP's admin page has a public login.** Authelia can't protect it, as it needs LLDAP to log anyone in. Only the shared rate limit
-  (100 requests a second per IP) slows password guessing; a stricter one was declined.
+- **2. LLDAP's admin page has a public login.** Authelia can't protect it, as it needs LLDAP to log anyone in. Cloudflare's
+  [login rate limit](../doc/reverse-proxy.md#login-rate-limit) (3 attempts in 10 seconds per IP) stops fast password guessing, and its
+  [challenge](../doc/reverse-proxy.md#lldap-challenge) stops most scripts from outside home, but neither is a lockout. Blocking the page
+  from outside was declined, as the owner needs it while away.
 - **7. Dozzle can start, stop and restart containers.** This is a requirement. Only `dozzle_admins` can sign in, with a second factor.
 - **8. Oracle's Dozzle agent is published on every interface.** The hub on SER reaches it over the internet. Oracle's security list allows
   only the home IP, and the agent requires our own client certificate. Revisit if the home IP stops being static, the list is
@@ -87,8 +90,8 @@ Decided by the owner. Raise one again only if its "Revisit if" has happened. The
 - **35. The git history holds credentials from 2022.** All of them were replaced, and rewriting history can't take back what was copied.
   Revisit if one turns out to be in use.
 - **36. Emby's login is public, and outside Authelia.** Its TV and mobile apps can't use Authelia. It checks passwords against LLDAP, so
-  Authelia's ban doesn't apply to guesses there, and a guessed password also works on that user's `one_factor` apps. It's behind Traefik, with
-  the shared rate limit.
+  Authelia's ban doesn't apply to guesses there, and a guessed password also works on that user's `one_factor` apps. Cloudflare's
+  login rate limit covers it, as in #2, but its apps can't complete a challenge.
 - **37. SonarQube's API is open to every country.** GitHub's runners send analyses to it, from networks and addresses that change too often to
   list. Only `/api/` and `/batch/project.protobuf` skip the country whitelist. SonarQube's login protects it, and Traefik refuses passwords
   there and limits the request rate. Revisit if scans stop coming from GitHub's runners, or SonarQube has a flaw that can be used without

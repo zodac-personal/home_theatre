@@ -2,7 +2,8 @@
 
 How requests reach the apps, and what stops anyone from going around it:
 
-1. **Cloudflare** receives every request, and blocks those from [countries that aren't allowed](#country-whitelist).
+1. **Cloudflare** receives every request, and blocks those from [countries that aren't allowed](#country-whitelist). It also
+   [limits login attempts](#login-rate-limit) on LLDAP and Emby, and [challenges visitors to LLDAP](#lldap-challenge) from outside home.
 2. **Traefik** only accepts connections from Cloudflare ([Authenticated Origin Pulls](#authenticated-origin-pulls)).
 3. **Traefik's routes** for the apps on Main come from a Valkey instance that only Main can write to
    ([Valkey](#valkey-traefik-provider-authentication)).
@@ -194,3 +195,49 @@ Origin Pulls above, without which anyone could skip it by connecting to the orig
 - It doesn't cover anything that bypasses Cloudflare, such as torrent ports or other router port-forwards.
 - Use *Block*, not *Managed Challenge*: native apps (Emby, Navidrome clients, OwnTracks, nzb360) can't complete a
   browser challenge.
+
+## Login rate limit
+
+LLDAP's and Emby's logins are public and outside Authelia, so its ban doesn't protect them. Cloudflare limits them instead: an IP that
+makes more than 3 login attempts in 10 seconds is blocked from those paths for 10 seconds. Like the country whitelist, it lives only in
+the Cloudflare dashboard: a rate limiting rule named `Login rate limit` (Security → Security rules), counted by IP, with the action
+*Block* and this expression:
+
+```text
+(http.request.uri.path contains "/auth/simple/login")
+or (http.request.uri.path contains "/auth/opaque/login/start")
+or (lower(http.request.uri.path) contains "/users/" and lower(http.request.uri.path) contains "/authenticate")
+```
+
+The first two paths are LLDAP's, and the last line is Emby's.
+
+- **It has no hostname**, as the Free plan can only match the path in these rules. It also allows only one rule, and fixes both times
+  at 10 seconds.
+- **It isn't a lockout.** It stops fast guessing, but an IP can still make about 26,000 attempts a day, and each IP is counted separately.
+- **To test it**, send 15 wrong logins from Main. The `401`s should turn into `429`s after the first few:
+
+  ```bash
+  for i in $(seq 15); do
+    curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' \
+      -d '{"username":"ratelimit-test","password":"wrong"}' https://lldap.<domain>/auth/simple/login
+    sleep 0.5
+  done
+  ```
+
+- **After upgrading LLDAP or Emby**, check that the login paths haven't changed if the release notes mention sign-in.
+
+## LLDAP challenge
+
+Visitors to LLDAP from outside home must pass Cloudflare's browser check first, which stops most password-guessing scripts. It's a WAF custom
+rule named `LLDAP challenge`, only in the Cloudflare dashboard (Security → Security rules), placed after `Country whitelist`, with the
+action *Managed Challenge* and this expression:
+
+```text
+(http.host eq "lldap.<domain>" and not ip.src in {<home-public-ip> <oracle-public-ip>})
+```
+
+- **Oracle's IP is exempt for Uptime Kuma**, which checks LLDAP from there and can't pass a challenge. Without it, LLDAP shows as down.
+- **If the home or Oracle IP changes**, update the rule. These are the public addresses, as Cloudflare never sees the LAN ones.
+- **If saving fails while away from home**, reload the page: the check has probably expired, and LLDAP's background requests can't show a new one.
+- **Scripts can't use LLDAP's public address** from anywhere else.
+- **Don't add Emby to it**, as its TV and mobile apps can't complete a challenge.

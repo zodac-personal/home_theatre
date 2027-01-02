@@ -39,19 +39,29 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
     nslookup example.org "${router}"
     ```
 
-3. In the same terminal, create the password, the storage and the first configuration:
+3. In the same terminal, run `sudo -v`, so that `sudo` doesn't ask for your password in the middle of the next block. Then create the password, the
+   storage and the first configuration. This is only for a new instance, as it replaces the configuration. Carry on only if it prints `Setup OK`:
 
     ```bash
-    out="$(docker compose -f docker-compose-ser.yml exec -T authelia authelia crypto hash generate bcrypt \
-      --cost 10 --random --random.length 64 --random.charset alphanumeric)"
-    (umask 077 && sed -n 's/^Random Password: //p' <<<"${out}" > env/secrets/adguard_home_password)
-    hash="$(sed -n 's/^Digest: //p' <<<"${out}")"
-    dir=storage/adguard-home
-    sudo install -d -o 2013 -g 2013 -m 700 "${dir}" "${dir}/conf" "${dir}/work" "${dir}/work/logs"
-    sed "s|<bcrypt hash>|${hash}|; s|<router IP>|${router}|" docker/adguard-home/AdGuardHome.yaml.template |
-      sudo tee "${dir}/conf/AdGuardHome.yaml" > /dev/null
-    sudo chown 2013:2013 "${dir}/conf/AdGuardHome.yaml" && sudo chmod 600 "${dir}/conf/AdGuardHome.yaml"
-    sudo chown 2000:2000 env/secrets/adguard_home_password && sudo chmod 400 env/secrets/adguard_home_password
+    {
+      dir=storage/adguard-home
+      out="$(docker compose -f docker-compose-ser.yml exec -T authelia authelia crypto hash generate bcrypt \
+        --cost 10 --random --random.length 64 --random.charset alphanumeric < /dev/null)"
+      password="$(sed -n 's/^Random Password: //p' <<<"${out}")"
+      hash="$(sed -n 's/^Digest: //p' <<<"${out}")"
+      [ -n "${router}" ] && [ -n "${password}" ] && [ -n "${hash}" ] &&
+      sudo install -d -o 2013 -g 2013 -m 700 "${dir}" "${dir}/conf" "${dir}/work" "${dir}/work/logs" &&
+      sed "s|<bcrypt hash>|${hash}|; s|<router IP>|${router}|" docker/adguard-home/AdGuardHome.yaml.template |
+        sudo tee "${dir}/conf/AdGuardHome.yaml" > /dev/null &&
+      sudo chown 2013:2013 "${dir}/conf/AdGuardHome.yaml" &&
+      sudo chmod 600 "${dir}/conf/AdGuardHome.yaml" &&
+      sudo rm -f env/secrets/adguard_home_password &&
+      (umask 077 && printf '%s\n' "${password}" > env/secrets/adguard_home_password) &&
+      sudo chown 2000:2000 env/secrets/adguard_home_password &&
+      sudo chmod 400 env/secrets/adguard_home_password &&
+      echo "Setup OK" || echo "Setup FAILED"
+      unset password out
+    }
     ```
 
 4. Start it, then recreate Authelia for its new rule and Traefik for its new network and password. Every app's address is down for a few
@@ -86,11 +96,25 @@ If a site or app breaks, look for its blocked names in the **Query Log**, and un
 
 On SER, from the repo root:
 
-1. Delete the old password with `sudo rm env/secrets/adguard_home_password`, then run the first three commands of [setup](#setup) step 3, and its last
-   one.
-2. Print the new hash with `echo "${hash}"`.
-3. Stop `adguard-home`, set the hash as `password` under `users` in `storage/adguard-home/conf/AdGuardHome.yaml`, and start it again.
-4. Recreate Traefik, which reads the password only when it starts:
+1. Run `sudo -v`, then create the new password. This prints its hash:
+
+    ```bash
+    {
+      out="$(docker compose -f docker-compose-ser.yml exec -T authelia authelia crypto hash generate bcrypt \
+        --cost 10 --random --random.length 64 --random.charset alphanumeric < /dev/null)"
+      password="$(sed -n 's/^Random Password: //p' <<<"${out}")"
+      [ -n "${password}" ] &&
+      sudo rm -f env/secrets/adguard_home_password &&
+      (umask 077 && printf '%s\n' "${password}" > env/secrets/adguard_home_password) &&
+      sudo chown 2000:2000 env/secrets/adguard_home_password &&
+      sudo chmod 400 env/secrets/adguard_home_password &&
+      sed -n 's/^Digest: //p' <<<"${out}" || echo "FAILED"
+      unset password out
+    }
+    ```
+
+2. Stop `adguard-home`, set the hash as `password` under `users` in `storage/adguard-home/conf/AdGuardHome.yaml`, and start it again.
+3. Recreate Traefik, which reads the password only when it starts:
 
     ```bash
     docker compose -f docker-compose-ser.yml up -d --force-recreate traefik --wait

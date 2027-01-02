@@ -2,7 +2,7 @@
 
 Load this when: working on AdGuard Home, DNS for the home network, or the router's DHCP and DNS settings.
 
-**Status: phase 1 is written and tested in the sandbox, but not deployed (2027-01-01).** Tick the boxes as phases complete, and delete this file once it's done and
+**Status: phase 1 is done, and the trial is next (2027-01-02).** Tick the boxes as phases complete, and delete this file once it's done and
 `doc/apps/adguard-home.md` covers it.
 
 ## Goal
@@ -72,8 +72,8 @@ Admin   -> Cloudflare -> Traefik -> Authelia (2FA) -> either admin page
 
 - [ ] **0. Prepare.** The router and port 53 are checked (above). Still to do: note the router's current primary DNS value, for undoing phase 4, and
   set the router as each host's own DNS.
-- [ ] **1. SER.** Written: follow the setup in [`doc/apps/adguard-home.md`](../doc/apps/adguard-home.md#setup). *Gate:* the page opens
-  after Authelia only, `nslookup` against SER's IP blocks an ad domain, and the query log shows the device's own IP.
+- [x] **1. SER.** Running since 2027-01-02, set up as in [`doc/apps/adguard-home.md`](../doc/apps/adguard-home.md#setup). It blocks an ad domain,
+  and the query log shows each device's own IP.
 - [ ] **2. Trial.** Set SER as the DNS server by hand on one or two devices. *Gate:* a week or two with nothing broken.
 - [ ] **3. Main.** `compose/adguard-home-main.yml`, the sync, `dns2.<domain>` and its monitor. *Gate:* a rule added on SER works on Main; with
   either one stopped, devices still resolve names; Main's admin port refuses a request without the password.

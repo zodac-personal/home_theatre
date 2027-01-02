@@ -95,8 +95,14 @@ Left for phase 3 (phase 1's are done):
 - **Documentation:** the app's page, the README's tables and the architecture diagram, for the second instance.
 - **Secrets:** the sync needs AdGuard's password too. `env/secrets/adguard_home_password` is readable only by Traefik's user (`2000`).
 
-## Why not Technitium
+## Decided: AdGuard Home, not Technitium
 
-It has a real cluster, OIDC with group mapping, and needs no added capability (it ran hardened and blocked ads in the sandbox; its cluster and
-OIDC weren't tested). But its nodes need direct HTTPS to each other on the LAN, per-device rules and the searchable query log are add-on apps, the
-former set up as JSON, and nearly all of its code is by one developer. Reconsider it if one console for both servers matters more than that.
+Decided by the owner on 2027-01-02, after comparing both. **Don't raise it again unless something changes**, such as AdGuard dropping a feature
+used here, its sync to Main not working out, or an integration that can't be given read-only access any other way.
+
+- **Accepted in AdGuard:** no OIDC (Authelia's forward-auth protects it instead), one admin account with no read-only access, and a third-party
+  sync instead of a cluster. For a read-only integration, such as LANCensus, a Traefik route that only allows `GET` on the statistics and query
+  log could add the password itself (not tested).
+- **Technitium's advantages** (15.6.2, tested in the sandbox): read-only API tokens, and a real cluster. It also has OIDC (not tested).
+- **Its drawbacks:** per-device rules are an add-on set up as JSON, no safe search or one-click service blocking was found, its servers need direct HTTPS
+  to each other on the LAN, and nearly all of its code is by one developer.

@@ -233,11 +233,14 @@ rule named `LLDAP challenge`, only in the Cloudflare dashboard (Security → Sec
 action *Managed Challenge* and this expression:
 
 ```text
-(http.host eq "lldap.<domain>" and not ip.src in {<home-public-ip> <oracle-public-ip>})
+(http.host eq "lldap.<domain>" and not ip.src in {<home-public-ip> <home-ipv6-prefix>::/64 <oracle-public-ip>})
 ```
 
 - **Oracle's IP is exempt for Uptime Kuma**, which checks LLDAP from there and can't pass a challenge. Without it, LLDAP shows as down.
 - **If the home or Oracle IP changes**, update the rule. These are the public addresses, as Cloudflare never sees the LAN ones.
+- **If the challenge appears at home**, the home IPv6 prefix has probably changed, as browsers prefer IPv6. The address Cloudflare saw is under
+  Security → Analytics → Events: put its first four groups in the rule, followed by `::/64`. A single address isn't enough, as each device has
+  its own and changes it regularly.
 - **If saving fails while away from home**, reload the page: the check has probably expired, and LLDAP's background requests can't show a new one.
 - **Scripts can't use LLDAP's public address** from anywhere else.
 - **Don't add Emby to it**, as its TV and mobile apps can't complete a challenge.

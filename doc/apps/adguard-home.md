@@ -18,13 +18,21 @@ It is on trial: only devices set to use it by hand do. The plan for the rest is 
 
 ## How it works
 
-- **Lookups** go from the device to AdGuard, then to the router. If the router doesn't answer, AdGuard asks Quad9, over HTTPS.
+- **Lookups** go from the device to AdGuard, then to the router. If the router doesn't answer, AdGuard asks Quad9, over HTTPS. That
+  takes about 4 seconds, as the upstream timeout is 2 seconds: with the default of 10, devices give up first.
+- **Names looked up in the last 12 hours** are answered from the cache at once, even if they have expired, and refreshed afterwards (optimistic
+  caching). A site that has just moved may get its old address once.
 - **Sign-in** is Authelia only. AdGuard has one account of its own, `admin`, and Traefik signs in with it after Authelia, so nobody types that
   password. **Sign out** in AdGuard therefore does nothing.
 - **What it can't see:** a device that uses another DNS server, encrypted DNS, or an IP address with no lookup.
 - **Devices are known by IP address.** For a device with rules of its own, reserve its address in the router first.
 - **Only private addresses are answered.** Even so, never forward port 53 on the router.
-- **The query log** keeps 7 days, and isn't backed up, as the backups would keep everyone's lookups for much longer.
+- **Names that point into the home network** are blocked (HaGeZi's DNS Rebind Protection), so that a website can't use one to reach a device here. If
+  a service needs one, unblock it from the **Query Log**. AdGuard's own rewrites aren't affected.
+- **iCloud Private Relay** is blocked by two custom filtering rules, as it goes around AdGuard. Apple devices may say that it's unavailable on this
+  network.
+- **The statistics** keep 7 days.
+- **The query log** keeps 7 days too, and isn't backed up, as the backups would keep everyone's lookups for much longer.
 
 ## Setup
 
@@ -87,8 +95,7 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
 ## Trying it on a device
 
 Set the device's DNS server to SER's LAN IP, as the only one: with a second, it may use either, and skip the blocking. Turn off **Private DNS**
-on Android, and **iCloud Private Relay** on Apple devices, as both go around it. If SER is down, that device can't open anything until its
-DNS setting is put back to automatic.
+on Android, as it goes around it. If SER is down, that device can't open anything until its DNS setting is put back to automatic.
 
 If a site or app breaks, look for its blocked names in the **Query Log**, and unblock them from there.
 

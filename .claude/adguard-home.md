@@ -32,7 +32,7 @@ Admin   -> Cloudflare -> Traefik -> Authelia (2FA) -> either admin page
 - **Query log:** 7 days, per device.
 - **DHCP:** stays on the router, which can reserve only about 20 addresses. Reserve them for the hosts and for devices with rules of their own;
   everything else gets the default rules.
-- **Blocklist:** AdGuard's default filter only, to start with. Add others once that has run without breaking anything.
+- **Blocklists:** AdGuard's default filter and HaGeZi's small DNS Rebind Protection, to start with. Add others once that has run without breaking anything.
 
 ## Verified (2026-12-31, in the sandbox, AdGuard Home 1.0.3)
 

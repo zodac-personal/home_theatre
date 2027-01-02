@@ -13,6 +13,9 @@ dns:
     - <router IP>
   fallback_dns:  # Only used when the router doesn't answer
     - https://dns.quad9.net/dns-query
+  # The default of 10s makes a lookup take 20s to reach the fallback when the router is silent, and devices give up first. This takes 4s
+  upstream_timeout: 2s
+  cache_optimistic: true  # Answers from expired entries (up to 12 hours old) while refreshing them, even if the router is silent
   bootstrap_dns:  # Finds the fallback's address
     - 9.9.9.9
   local_ptr_upstreams:  # The router knows the names of the devices
@@ -29,9 +32,18 @@ querylog:
   interval: 7d
   # A 'logs' directory, which the backups leave out: they would keep everyone's lookups for far longer than 7 days
   dir_path: /opt/adguardhome/work/logs
+statistics:
+  interval: 7d  # As long as the query log
 filters:
   - enabled: true
     id: 1
     name: AdGuard DNS filter
     url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+  - enabled: true  # Stops a website pointing its own name at a device on the home network. Rewrites to LAN addresses still work
+    id: 2
+    name: HaGeZi's DNS Rebind Protection
+    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_71.txt
+user_rules:  # iCloud Private Relay, which goes around AdGuard. Apple devices turn it off on this network when they get this answer
+  - "||mask.icloud.com^$dnsrewrite=NXDOMAIN;;"
+  - "||mask-h2.icloud.com^$dnsrewrite=NXDOMAIN;;"
 schema_version: 35

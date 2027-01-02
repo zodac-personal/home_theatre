@@ -48,6 +48,25 @@ Put the smart home devices on a VLAN of their own, so that one that is hacked ca
 - Until then, the router's **Condition Pool** can give a type of device its own range of addresses, which AdGuard can apply rules to. That only
   groups them: it doesn't separate them.
 
+## Direct access to Main's apps at home
+
+**Not confirmed:** to investigate once all the other [AdGuard Home](apps/adguard-home.md) work is done ([its plan](../.claude/adguard-home.md)).
+
+At home, the public names of Main's apps would go straight to Main, not out through Cloudflare and SER. Each app keeps one address everywhere, and
+streaming no longer depends on SER, which is on Wi-Fi. AdGuard would answer those names with Main's LAN IP, where a second Traefik listens on port
+443, as DNS can't give a port. Away from home, nothing changes.
+
+- **Traefik on Main:** on the LAN IP only, and never forwarded on the router. Test whether it can use the apps' existing labels, which
+  `traefik-kop` reads. It needs LAN versions of the settings that rely on Cloudflare: the client certificate and the rate limit. TVs may need
+  looser TLS settings.
+- **Certificate:** a wildcard one from Let's Encrypt, through a DNS challenge. Its Cloudflare API token can edit the domain's DNS.
+- **AdGuard:** one rewrite per app, and its redirect names. Tested on 1.0.3: a rewritten name gets no `AAAA` or `HTTPS` answer, so devices don't
+  find Cloudflare that way.
+- **Leave on the public route:** SER's and Oracle's apps, and the five that ask Authelia about every request (Dispatcharr, Lidarr, Navidrome,
+  Prowlarr and qBittorrent).
+- **Still needs SER:** new sign-ins through Authelia or LLDAP, Emby's LDAP users included.
+- **Check** that the apps see each device's real IP. Start with Emby and Sonarr, on one device.
+
 ## Waiting for a release
 
 Check these when upgrading the app.

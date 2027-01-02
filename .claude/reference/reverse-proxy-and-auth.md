@@ -65,6 +65,8 @@ tables:
   Prowlarr; `doc/apps/nzb360.md`).
   The `lldap` router is a deliberate, accepted exception: Authelia needs LLDAP to log anyone in.
 
+The [traefik-oidc-auth](https://github.com/sevensolutions/traefik-oidc-auth) plugin was reviewed (2027-01-03) and declined: it adds too little over forward-auth.
+
 Both chains already include the rate limit and security headers. A router that uses neither chain needs
 `rate-limit@file,secure-headers@file` itself, or `secure-headers-app-policy@file` if the app sends its own CSP (as the
 `authelia` router does).

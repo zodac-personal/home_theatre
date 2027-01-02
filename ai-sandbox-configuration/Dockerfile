@@ -14,7 +14,7 @@
 # The pins are bumped by .github/scripts/update_dependency_versions.sh, which keeps the BEGIN/END
 # DEBIAN PACKAGES block's shape (one `name="version" \` per line, both --mount flags on the RUN line).
 
-ARG BASE_IMAGE
+ARG BASE_IMAGE=ai-sandbox-base:unset
 
 FROM ${BASE_IMAGE}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]

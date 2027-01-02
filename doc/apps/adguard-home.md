@@ -18,8 +18,12 @@ It is on trial: only devices set to use it by hand do. The plan for the rest is 
 
 ## How it works
 
-- **Lookups** go from the device to AdGuard, then to the router. If the router doesn't answer, AdGuard asks Quad9, over HTTPS. That
-  takes about 4 seconds, as the upstream timeout is 2 seconds: with the default of 10, devices give up first.
+- **Lookups** go from the device to AdGuard, then to Quad9 over HTTPS, so the ISP can't read them. If Quad9 doesn't answer, AdGuard asks
+  Cloudflare, also over HTTPS. The upstream timeout is 2 seconds: with the default of 10, devices give up first.
+- **The router** is only asked for the names of devices on the home network (**Private reverse DNS resolvers**), to show them in the query log.
+- **Encryption** shows as `None` in the query log, as that is only about the device's own connection to AdGuard.
+- **Quad9 blocks malicious names** itself. Those show as `NXDOMAIN` in the query log, not as blocked.
+- **DNSSEC** is off in AdGuard, as Quad9 checks the signatures itself.
 - **Names looked up in the last 12 hours** are answered from the cache at once, even if they have expired, and refreshed afterwards (optimistic
   caching). A site that has just moved may get its old address once.
 - **Sign-in** is Authelia only. AdGuard has one account of its own, `admin`, and Traefik signs in with it after Authelia, so nobody types that
@@ -40,7 +44,7 @@ On SER, from the repo root, after pulling this repo's changes. If Cloudflare has
 `adguard`.
 
 1. In LLDAP, create the group `adguard_admins`, and add yourself to it.
-2. Check that the router answers lookups, as AdGuard sends them there. This should show an address:
+2. Check that the router answers lookups, as AdGuard asks it for the names of devices. This should show an address:
 
     ```bash
     router="$(ip -4 route show default | awk '{print $3; exit}')"

@@ -12,7 +12,7 @@ Network-wide ad blocking, with DNS that keeps working while one host is down (a 
 ## Design
 
 ```text
-Devices -> SER:53 or Main:53 (AdGuard Home) -> the router -> the ISP's DNS
+Devices -> SER:53 or Main:53 (AdGuard Home) -> Quad9 over HTTPS
 Admin   -> Cloudflare -> Traefik -> Authelia (2FA) -> either admin page
 ```
 
@@ -28,7 +28,8 @@ Admin   -> Cloudflare -> Traefik -> Authelia (2FA) -> either admin page
 - **Sign-in:** `authelia-forward-auth@file`, 2FA for a new `adguard_admins` group. AdGuard's own password stays on, on both, so Main's LAN port is
   protected. A Traefik middleware after Authelia adds that password, so nobody types it. It is a file on SER, not a label: labels
   show in `docker inspect`, and traefik-kop copies Main's to Valkey.
-- **Upstream:** the router. Quad9 over HTTPS is AdGuard's own fallback, for when the router's DNS doesn't answer.
+- **Upstream:** Quad9 over HTTPS, with Cloudflare over HTTPS as the fallback (since 2027-01-03, in place of the router), so the ISP can't read the
+  lookups. Both answered from in or near New Zealand, and HTTPS was at most 5 ms slower than plain DNS. The router is only asked for device names.
 - **Query log:** 7 days, per device.
 - **DHCP:** stays on the router, which can reserve only about 20 addresses. Reserve them for the hosts and for devices with rules of their own;
   everything else gets the default rules.
@@ -61,7 +62,8 @@ Admin   -> Cloudflare -> Traefik -> Authelia (2FA) -> either admin page
   the test, 90% of them at 200 a second. The setting is safe to turn off only because port 53 isn't open to the internet.
 - **The hosts must not use AdGuard for their own DNS.** SER gets its address by DHCP, so it would be given AdGuard too, and couldn't pull an image
   while AdGuard is down. Set the router as DNS on both hosts before phase 4.
-- **Never set the router's own (Internet) DNS to AdGuard.** With the router as the upstream, that is a loop.
+- **Never set the router's own (Internet) DNS to AdGuard.** The router's own lookups would then depend on SER, and lookups of device names
+  that it passes on would loop.
 - **Never give devices a public DNS server as the second address.** They may use either one, which skips the blocking.
 - **Don't point `<domain>` at SER on the LAN.** Traefik only accepts Cloudflare's connections.
 - **Never run two DHCP servers at once.** AdGuard's would also need the host's network, and leave new devices without an address while SER

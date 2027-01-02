@@ -9,16 +9,18 @@ users:
 dns:
   bind_hosts:
     - 0.0.0.0
-  upstream_dns:
-    - <router IP>
-  fallback_dns:  # Only used when the router doesn't answer
+  upstream_dns:  # Over HTTPS, so the ISP can't read the lookups
     - https://dns.quad9.net/dns-query
-  # The default of 10s makes a lookup take 20s to reach the fallback when the router is silent, and devices give up first. This takes 4s
+  fallback_dns:  # Only used when Quad9 doesn't answer. Not the router, which would send the lookups to the ISP unencrypted
+    - https://cloudflare-dns.com/dns-query
+  # With the default of 10s, a lookup takes so long to reach the fallback when the upstream is silent that devices give up first
   upstream_timeout: 2s
-  cache_optimistic: true  # Answers from expired entries (up to 12 hours old) while refreshing them, even if the router is silent
-  bootstrap_dns:  # Finds the fallback's address
+  cache_optimistic: true  # Answers from expired entries (up to 12 hours old) while refreshing them, even if the upstream is silent
+  bootstrap_dns:  # Only finds the addresses of the two services above. One of each, so that either can be down
     - 9.9.9.9
-  local_ptr_upstreams:  # The router knows the names of the devices
+    - 1.1.1.1
+  enable_dnssec: false  # Quad9 checks the signatures itself
+  local_ptr_upstreams:  # The router knows the names of the devices. Only asked for the names of private addresses
     - <router IP>
   # Off: the default is 20 lookups a second for a whole /24, so for the whole house together, and it silently drops the rest. In its place,
   # only private addresses are answered, so this can't be used in attacks even if port 53 is ever forwarded by mistake

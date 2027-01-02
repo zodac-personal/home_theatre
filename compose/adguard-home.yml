@@ -62,7 +62,10 @@ services:
     networks:
       - adguard-home
     ports:
-      # DNS, for the whole home network. Never forward it on the router. The admin page has no published port: Traefik uses the network
+      # Admin page, for LANCensus alone: it's on the host's network, so it can use SER's loopback, which the LAN can't. Traefik uses the network.
+      # Never publish it on another address: it's plain HTTP
+      - "127.0.0.1:3000:3000/tcp"
+      # DNS, for the whole home network. Never forward it on the router
       - "${REVERSE_PROXY_HOST_IP}:53:53/tcp"
       - "${REVERSE_PROXY_HOST_IP}:53:53/udp"
     read_only: true
